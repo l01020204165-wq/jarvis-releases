@@ -1,0 +1,845 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#020a12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="JARVIS">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="icon" href="/icon-192.png">
+<title>J.A.R.V.I.S.</title>
+<style>
+  :root{
+    --bg:#020a12; --panel:rgba(0,40,60,.35); --line:rgba(0,220,255,.35);
+    --cyan:#00e5ff; --cyan2:#7ff6ff; --text:#cfefff; --dim:#5f8ea3; --warn:#ffb84d;
+  }
+  *{box-sizing:border-box}
+  body{--accent:#00e5ff;--accent-rgb:0,229,255;transition:--accent .6s}
+  body[data-state=listening]{--accent:#28ffaa;--accent-rgb:40,255,170}
+  body[data-state=thinking]{--accent:#ffb228;--accent-rgb:255,178,40}
+  body[data-state=search]{--accent:#9682ff;--accent-rgb:150,130,255}
+  body[data-state=file]{--accent:#ffd25a;--accent-rgb:255,210,90}
+  body[data-state=speaking]{--accent:#6eebff;--accent-rgb:110,235,255}
+  body[data-state=error]{--accent:#ff3c50;--accent-rgb:255,60,80}
+  body[data-state=offline]{--accent:#50646e;--accent-rgb:80,100,110}
+  #bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+  .app{position:relative;z-index:1}
+  @keyframes msgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  @keyframes caret{50%{opacity:0}}
+  @keyframes scanH{from{background-position:-200px 0}to{background-position:calc(100% + 200px) 0}}
+  @keyframes flash{0%,100%{opacity:1}50%{opacity:.35}}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+    font-family:"Segoe UI","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;overflow:hidden}
+  body{background:
+    radial-gradient(circle at 50% 40%,rgba(0,140,200,.18),transparent 60%),
+    repeating-linear-gradient(0deg,rgba(0,229,255,.03) 0 1px,transparent 1px 40px),
+    repeating-linear-gradient(90deg,rgba(0,229,255,.03) 0 1px,transparent 1px 40px),var(--bg)}
+  .app{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;height:100%;height:100dvh;max-width:1200px;margin:0 auto;
+    padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+  header{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;letter-spacing:.2em;color:var(--dim)}
+  header{position:relative;padding-bottom:8px}
+  header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;
+    background:linear-gradient(90deg,transparent,rgba(var(--accent-rgb),.8),transparent) no-repeat;background-size:200px 1px;animation:scanH 6s linear infinite;
+    box-shadow:0 0 8px rgba(var(--accent-rgb),.6)}
+  header b{color:var(--accent);font-size:16px;letter-spacing:.4em;text-shadow:0 0 12px rgba(var(--accent-rgb),.7);transition:color .6s}
+  header .sub{display:inline}
+  @media (max-width:760px){header .sub{display:none}}
+  header button{background:none;border:1px solid var(--line);color:var(--cyan);padding:6px 10px;border-radius:4px;cursor:pointer;letter-spacing:.1em;transition:.2s}
+  header button:hover,.btn:hover{border-color:var(--accent);box-shadow:0 0 14px rgba(var(--accent-rgb),.45)}
+  main{display:grid;grid-template-columns:minmax(260px,380px) 1fr;gap:16px;min-height:0;padding:12px 0}
+  @media (max-width:760px){main{grid-template-columns:1fr;grid-template-rows:220px 1fr}}
+  @media (prefers-reduced-motion: reduce){header::after,.msg{animation:none}}
+  @media (max-width:520px){
+    main{grid-template-rows:170px 1fr;gap:10px;padding:8px 0}
+    #clock{display:none}
+    header b{font-size:14px;letter-spacing:.25em}
+    footer{gap:6px} .btn{min-width:44px;padding:0 10px}
+    header > div:last-child{white-space:nowrap}
+    .status{font-size:11px}
+    .log{padding:12px}
+  }
+  .core{position:relative;display:flex;align-items:center;justify-content:center;min-height:0}
+  #hud{width:100%;height:100%;max-height:440px;display:block}
+  .status{position:absolute;bottom:4px;width:100%;text-align:center;font-size:12px;letter-spacing:.3em;color:var(--accent);text-shadow:0 0 10px rgba(var(--accent-rgb),.8);transition:color .6s}
+  .status.flash{animation:flash .6s 3;color:var(--warn)}
+  .tele{position:absolute;font-size:10px;letter-spacing:.18em;color:var(--dim);line-height:1.5;pointer-events:none}
+  .tele b{display:block;color:var(--accent);font-weight:600;font-size:12px;letter-spacing:.12em;transition:color .6s}
+  .tele.tl{top:6px;left:6px}.tele.tr{top:6px;right:6px;text-align:right}.tele.bl{bottom:28px;left:6px}.tele.br{bottom:28px;right:6px;text-align:right}
+  .tele::before{content:"";position:absolute;width:10px;height:10px;border-color:rgba(var(--accent-rgb),.6);border-style:solid;border-width:0}
+  .tele.tl::before{left:-6px;top:-6px;border-left-width:1px;border-top-width:1px}.tele.tr::before{right:-6px;top:-6px;border-right-width:1px;border-top-width:1px}
+  .tele.bl::before{left:-6px;bottom:-6px;border-left-width:1px;border-bottom-width:1px}.tele.br::before{right:-6px;bottom:-6px;border-right-width:1px;border-bottom-width:1px}
+  @media (max-width:760px){.tele{display:none}}
+  .log{background:linear-gradient(180deg,rgba(0,40,60,.45),rgba(0,20,32,.55));border:1px solid rgba(var(--accent-rgb),.35);border-radius:6px;overflow-y:auto;padding:14px;min-height:0;
+    box-shadow:inset 0 0 30px rgba(var(--accent-rgb),.07),0 0 18px rgba(var(--accent-rgb),.08);backdrop-filter:blur(3px);transition:border-color .6s,box-shadow .6s;
+    scrollbar-width:thin;scrollbar-color:rgba(var(--accent-rgb),.4) transparent}
+  .msg{animation:msgIn .35s ease-out}
+  .msg.j{border-left:2px solid rgba(var(--accent-rgb),.55);padding-left:10px}
+  .msg.u{border-left:2px solid rgba(255,255,255,.15);padding-left:10px}
+  .msg.streaming .t::after{content:"▋";color:var(--accent);margin-left:2px;animation:caret 1s steps(1) infinite}
+  .msg{margin:0 0 14px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+  .msg .who{font-size:11px;letter-spacing:.25em;color:var(--dim);display:block;margin-bottom:2px}
+  .msg.j .who{color:var(--accent);transition:color .6s}
+  .msg.u{color:#e9f8ff}
+  .msg.err{color:var(--warn)}
+  .tools{font-size:12px;color:var(--dim);margin:2px 0 4px;letter-spacing:.03em}
+  .tools div::before{content:"▸ ";color:var(--cyan)}
+  footer{display:flex;gap:8px}
+  .update-bar{position:fixed;z-index:20;left:50%;transform:translateX(-50%);top:max(10px,env(safe-area-inset-top));display:none;align-items:center;gap:10px;
+    background:#03202d;border:1px solid var(--cyan);border-radius:8px;padding:8px 10px 8px 14px;box-shadow:0 0 24px rgba(0,229,255,.35);font-size:13px;max-width:calc(100vw - 24px)}
+  .update-bar.show{display:flex}
+  .update-bar b{color:var(--cyan)}
+  .update-bar button{background:var(--cyan);color:#001018;border:none;border-radius:5px;padding:6px 12px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .update-bar button.later{background:none;color:var(--dim);font-weight:400;padding:6px 4px}
+  .attach-bar{display:none;gap:8px;flex-wrap:wrap;padding:0 0 8px}
+  .attach-bar.show{display:flex}
+  .chip{display:flex;align-items:center;gap:6px;background:rgba(0,229,255,.08);border:1px solid var(--line);border-radius:6px;padding:4px 6px 4px 4px;font-size:12px;max-width:220px}
+  .chip img,.chip .ic{width:36px;height:36px;object-fit:cover;border-radius:4px;flex:none;display:flex;align-items:center;justify-content:center;background:#02202e;font-size:18px}
+  .chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chip button{background:none;border:none;color:var(--dim);font-size:16px;cursor:pointer;padding:0 2px}
+  .thumbs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
+  .thumbs img{max-width:140px;max-height:140px;border-radius:6px;border:1px solid var(--line)}
+  .thumbs .f{font-size:12px;color:var(--cyan2);border:1px solid var(--line);border-radius:6px;padding:4px 8px}
+  .app.drag .log{border-color:var(--cyan);box-shadow:0 0 24px rgba(0,229,255,.35)}
+  footer input{flex:1;width:0;background:rgba(0,30,45,.6);border:1px solid var(--line);color:var(--text);padding:12px 14px;border-radius:6px;font-size:16px;outline:none;min-width:0}
+  footer input:focus{border-color:var(--accent);box-shadow:0 0 14px rgba(var(--accent-rgb),.35)}
+  .btn{background:rgba(0,229,255,.1);border:1px solid var(--cyan);color:var(--cyan);border-radius:6px;padding:0 16px;min-width:52px;min-height:48px;cursor:pointer;font-size:20px;touch-action:manipulation}
+  .btn{transition:.2s}
+  .btn.on{background:var(--accent);border-color:var(--accent);color:#001018;box-shadow:0 0 18px var(--accent)}
+  dialog{background:#03141f;color:var(--text);border:1px solid var(--cyan);border-radius:8px;width:min(440px,92vw)}
+  dialog::backdrop{background:rgba(0,0,0,.6)}
+  dialog label{display:block;font-size:12px;color:var(--dim);margin:12px 0 4px;letter-spacing:.1em}
+  dialog .row{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px}
+  dialog small{color:var(--dim);display:block;margin-top:6px;line-height:1.5;word-break:break-all}
+  dialog menu{display:flex;justify-content:flex-end;gap:8px;padding:0;margin:16px 0 0}
+  dialog input[type=text]{width:100%;background:#021019;border:1px solid var(--line);color:var(--text);padding:10px;border-radius:4px;font-size:16px}
+  dialog menu button{background:none;border:1px solid var(--cyan);color:var(--cyan);padding:6px 14px;border-radius:4px;cursor:pointer}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div class="update-bar" id="updateBar"><span id="updateText"></span><button id="updateBtn">업데이트</button><button class="later" id="updateLater">나중에</button></div>
+<div class="app">
+  <header>
+    <div><b>J.A.R.V.I.S.</b><span class="sub">&nbsp; JUST A RATHER VERY INTELLIGENT SYSTEM</span></div>
+    <div><span id="clock"></span> &nbsp;<button id="newBtn">새 대화</button> <button id="settingsBtn">설정</button></div>
+  </header>
+  <main>
+    <div class="core">
+      <canvas id="hud"></canvas>
+      <div class="tele tl">SYSTEM<b id="tState">ONLINE</b></div>
+      <div class="tele tr">LOCAL TIME<b id="tTime">--:--:--</b></div>
+      <div class="tele bl">UPTIME<b id="tUp">00:00:00</b></div>
+      <div class="tele br">BUILD<b id="tVer">-</b></div>
+      <div class="status" id="status">STANDBY</div>
+    </div>
+    <div class="log" id="log"></div>
+  </main>
+  <div class="attach-bar" id="attachBar"></div>
+  <footer>
+    <button class="btn" id="micBtn" title="음성 입력">🎙</button>
+    <button class="btn" id="attachBtn" title="사진·파일 보내기">📎</button>
+    <input type="file" id="fileInput" multiple hidden accept="image/*,.pdf,.txt,.csv,.md,.json,.log">
+    <input id="input" placeholder="자비스에게 말하거나 입력하세요…" autocomplete="off">
+    <button class="btn" id="sendBtn" title="전송">➤</button>
+  </footer>
+</div>
+
+<dialog id="settings">
+  <form method="dialog">
+    <h3 style="margin:0;color:var(--cyan);letter-spacing:.2em">SYSTEM CONFIG</h3>
+    <label>저장 폴더 (내 PC)</label>
+    <small id="homePath">-</small>
+    <small>성격·방향성은 이 폴더의 CLAUDE.md 파일에서 수정합니다.</small>
+    <label>모델</label>
+    <small id="modelName">-</small>
+    <label>버전</label>
+    <small><span id="verInfo">-</span> &nbsp;<button type="button" id="checkUpdBtn" style="background:none;border:1px solid var(--line);color:var(--cyan);border-radius:4px;padding:2px 8px;cursor:pointer">업데이트 확인</button></small>
+    <small id="updInfo"></small>
+    <label>Siri 단축어 주소</label>
+    <small id="siriUrl">-</small>
+    <small id="siriKey"></small>
+    <div class="row"><input type="checkbox" id="tts"> 음성으로 대답하기</div>
+    <div class="row"><input type="checkbox" id="wake"> "자비스" 호출어 상시 대기</div>
+    <menu><button type="button" id="quitBtn" style="margin-right:auto;display:none">자비스 끄기</button><button value="cancel">닫기</button><button id="saveBtn" value="ok">저장</button></menu>
+  </form>
+</dialog>
+
+<dialog id="pair">
+  <form id="pairForm">
+    <h3 style="margin:0;color:var(--cyan);letter-spacing:.2em">DEVICE PAIRING</h3>
+    <small>PC의 자비스 창에 표시된 <b>접속 키</b>를 입력하세요. 한 번만 입력하면 이 기기는 계속 기억합니다.</small>
+    <label>접속 키</label>
+    <input id="pairKey" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <small id="pairErr" style="color:var(--warn)"></small>
+    <menu><button type="submit">연결</button></menu>
+  </form>
+</dialog>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const store = {
+    get(k, d){ try { const v = localStorage.getItem('jarvis.'+k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v){ try { localStorage.setItem('jarvis.'+k, JSON.stringify(v)); } catch {} }
+  };
+  const cfg = { tts: store.get('tts', true), wake: store.get('wake', false) };
+
+  // ---------- 기기 연결(태블릿) ----------
+  let pairWaiters = [];
+  async function pair(key){
+    const r = await fetch('/api/pair', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ key }) });
+    if (!r.ok){ const j = await r.json().catch(() => ({})); throw new Error(j.error || '연결 실패'); }
+  }
+  function askPair(){
+    return new Promise(res => {
+      pairWaiters.push(res);
+      if (!$('pair').open) $('pair').showModal();
+      setTimeout(() => $('pairKey').focus(), 50);
+    });
+  }
+  $('pairForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    try { await pair($('pairKey').value); $('pair').close(); $('pairErr').textContent = ''; pairWaiters.splice(0).forEach(f => f()); }
+    catch (err){ $('pairErr').textContent = err.message; }
+  });
+  async function api(url, opts){
+    for (;;){
+      const r = await fetch(url, opts);
+      if (r.status !== 401) return r;
+      await askPair();
+    }
+  }
+  let state = 'idle', busy = false;
+
+  // ---------- UI ----------
+  const log = $('log');
+  function addMsg(kind, text){
+    const d = document.createElement('div');
+    d.className = 'msg ' + kind;
+    d.innerHTML = '<span class="who"></span><div class="thumbs"></div><div class="tools"></div><span class="t"></span>';
+    d.querySelector('.who').textContent = kind === 'j' ? 'JARVIS' : kind === 'u' ? 'YOU' : 'SYSTEM';
+    d.querySelector('.t').textContent = text;
+    log.appendChild(d); log.scrollTop = log.scrollHeight;
+    return d;
+  }
+  const STATE_LABEL = { idle:'STANDBY', listening:'LISTENING…', thinking:'PROCESSING…', speaking:'SPEAKING', error:'SYSTEM ERROR', offline:'OFFLINE' };
+  let toolKind = null, statusFlashT = 0;
+  function setState(s, label){
+    state = s;
+    $('status').textContent = label || STATE_LABEL[s] || s;
+    $('micBtn').classList.toggle('on', s === 'listening');
+    document.body.dataset.state = hudMode();
+    const ts = document.getElementById('tState'); if (ts) ts.textContent = ({idle:'ONLINE',listening:'AUDIO IN',thinking:'COMPUTING',search:'NET SCAN',file:'DATA I/O',speaking:'VOICE OUT',error:'FAULT',offline:'OFFLINE'})[hudMode()] || 'ONLINE';
+  }
+  function flashStatus(msg){
+    const el = $('status'), prev = el.textContent;
+    el.textContent = msg; el.classList.add('flash'); clearTimeout(statusFlashT);
+    statusFlashT = setTimeout(() => { el.classList.remove('flash'); if (el.textContent === msg) el.textContent = prev; }, 1800);
+  }
+  setInterval(() => {
+    const d = new Date();
+    $('clock').textContent = d.toLocaleTimeString('ko-KR');
+    $('tTime').textContent = [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2,'0')).join(':');
+    const up = Math.floor((Date.now() - BOOT) / 1000);
+    $('tUp').textContent = String(Math.floor(up/3600)).padStart(2,'0') + ':' + String(Math.floor(up/60)%60).padStart(2,'0') + ':' + String(up%60).padStart(2,'0');
+  }, 1000);
+  const BOOT = Date.now();
+
+  // ---------- HUD (상태별 애니메이션) ----------
+  // 상태: idle 대기 · listening 듣기 · thinking 생각 · search 웹검색 · file 자료 · speaking 말하기 · error 오류
+  function hudMode(){
+    if (state === 'thinking' && toolKind) return toolKind;
+    return state;
+  }
+  const MODES = {
+    //          색상(RGB)        회전   에너지  입자속도 파동
+    idle:      { c:[0,229,255],   spin:1,   energy:.12, orbit:1,   wave:0 },
+    listening: { c:[40,255,170],  spin:.6,  energy:.45, orbit:.6,  wave:1 },
+    thinking:  { c:[255,178,40],  spin:4.5, energy:.55, orbit:3.5, wave:0 },
+    search:    { c:[150,130,255], spin:2.5, energy:.6,  orbit:2,   wave:0 },
+    file:      { c:[255,210,90],  spin:2,   energy:.5,  orbit:2.5, wave:0 },
+    speaking:  { c:[110,235,255], spin:1.4, energy:.8,  orbit:1.5, wave:2 },
+    error:     { c:[255,60,80],   spin:.3,  energy:.7,  orbit:.3,  wave:0 },
+    offline:   { c:[80,100,110],  spin:.1,  energy:0,   orbit:.1,  wave:0 },
+  };
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const cv = $('hud'), cx = cv.getContext('2d');
+  const bg = $('bg'), bx = bg.getContext('2d');
+  const H = { c:[0,229,255], spin:1, energy:.1, orbit:1, wave:0, level:0, rot:0, rot2:0, rot3:0, sweep:0, boot:0 };
+  const parts = Array.from({ length: 46 }, (_, i) => ({ r: 120 + Math.random()*110, a: Math.random()*Math.PI*2, s: (.15 + Math.random()*.5) * (i%2 ? 1 : -1), z: .5 + Math.random()*1.5 }));
+  const ripples = [];
+  const blips = [];
+  const bars = new Float32Array(96);
+  let lastT = 0, rippleT = 0, glitch = 0;
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const rgba = (c, a) => `rgba(${c[0]|0},${c[1]|0},${c[2]|0},${Math.max(0, Math.min(1, a)).toFixed(3)})`;
+
+  function fitCanvas(c, w, h){
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (c.width !== Math.round(w*dpr) || c.height !== Math.round(h*dpr)){ c.width = Math.round(w*dpr); c.height = Math.round(h*dpr); }
+    return dpr;
+  }
+  // 배경: 떠다니는 입자 + 육각 격자 + 스캔 라인
+  const dust = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), v: .00002 + Math.random()*.00006, s: .5 + Math.random()*1.6 }));
+  function drawBg(t, dt){
+    const w = innerWidth, h = innerHeight, dpr = fitCanvas(bg, w, h);
+    bx.setTransform(dpr,0,0,dpr,0,0);
+    bx.clearRect(0,0,w,h);
+    const c = H.c;
+    const g = bx.createRadialGradient(w*.3, h*.45, 0, w*.3, h*.45, Math.max(w,h)*.7);
+    g.addColorStop(0, rgba(c, .10 + H.level*.08)); g.addColorStop(1, 'rgba(0,0,0,0)');
+    bx.fillStyle = g; bx.fillRect(0,0,w,h);
+    // 육각 격자
+    bx.strokeStyle = rgba(c, .035); bx.lineWidth = 1;
+    const R = 34, hh = R*Math.sqrt(3);
+    bx.beginPath();
+    for (let y = -hh, row = 0; y < h + hh; y += hh/2, row++){
+      for (let x = (row%2 ? R*1.5 : 0) - R*3; x < w + R*3; x += R*3){
+        for (let k = 0; k < 6; k++){
+          const a1 = Math.PI/3*k, a2 = Math.PI/3*(k+1);
+          bx.moveTo(x + R*Math.cos(a1), y + R*Math.sin(a1)); bx.lineTo(x + R*Math.cos(a2), y + R*Math.sin(a2));
+        }
+      }
+    }
+    bx.stroke();
+    // 입자
+    for (const d of dust){
+      d.y -= d.v * dt * (1 + H.orbit*.6); if (d.y < -0.02){ d.y = 1.02; d.x = Math.random(); }
+      bx.fillStyle = rgba(c, .25 + .25*Math.sin(t/900 + d.x*20));
+      bx.beginPath(); bx.arc(d.x*w, d.y*h, d.s, 0, 7); bx.fill();
+    }
+    // 스캔 라인
+    const sy = ((t/ (state === 'thinking' ? 1400 : 5200)) % 1) * h;
+    const sg = bx.createLinearGradient(0, sy-60, 0, sy);
+    sg.addColorStop(0, 'rgba(0,0,0,0)'); sg.addColorStop(1, rgba(c, .07));
+    bx.fillStyle = sg; bx.fillRect(0, sy-60, w, 60);
+  }
+
+  function arcText(text, r, start, size, color){
+    cx.save(); cx.font = `600 ${size}px "Segoe UI", sans-serif`; cx.fillStyle = color; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    const step = (size*0.95) / r;
+    let a = start - step*(text.length-1)/2;
+    for (const ch of text){
+      cx.save(); cx.rotate(a); cx.translate(0, -r); cx.fillText(ch, 0, 0); cx.restore(); a += step;
+    }
+    cx.restore();
+  }
+
+  function draw(t){
+    const dt = Math.min(50, t - (lastT || t)); lastT = t;
+    const mode = hudMode(), M = MODES[mode] || MODES.idle;
+    const k = 1 - Math.pow(.9, dt/16);
+    for (let i = 0; i < 3; i++) H.c[i] = lerp(H.c[i], M.c[i], k*.8);
+    H.spin = lerp(H.spin, M.spin, k*.5); H.orbit = lerp(H.orbit, M.orbit, k*.5); H.wave = lerp(H.wave, M.wave, k*.6);
+    H.boot = Math.min(1, H.boot + dt/1600);
+    speechPulse *= Math.pow(.9, dt/16);
+    let target = M.energy;
+    if (mode === 'speaking') target = .45 + .35*Math.abs(Math.sin(t/110)) + speechPulse*.5;
+    if (mode === 'listening') target = .3 + .25*Math.random() + speechPulse*.4;
+    if (mode === 'thinking' || mode === 'search' || mode === 'file') target = M.energy + .12*Math.sin(t/180);
+    H.level = lerp(H.level, target, k*.6);
+    const sp = reduceMotion ? .25 : 1;
+    H.rot += dt*.00025*H.spin*sp; H.rot2 -= dt*.00045*H.spin*sp; H.rot3 += dt*.0011*H.spin*sp;
+    H.sweep += dt*.0035*sp;
+
+    if (!reduceMotion) drawBg(t, dt);
+
+    const box = cv.getBoundingClientRect();
+    const size = Math.max(10, Math.min(box.width, box.height));
+    const dpr = fitCanvas(cv, box.width, box.height);
+    const S = size / 600;
+    cx.setTransform(1,0,0,1,0,0); cx.clearRect(0,0,cv.width,cv.height);
+    cx.setTransform(dpr*S, 0, 0, dpr*S, dpr*box.width/2, dpr*box.height/2);
+    if (document.body.dataset.state !== mode) setState(state, $('status').textContent);
+    if (mode === 'error'){ glitch = Math.random() < .15 ? (Math.random()-.5)*14 : glitch*.7; cx.translate(glitch, 0); }
+
+    const c = H.c, L = H.level, B = H.boot;
+    const ease = x => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
+    cx.lineCap = 'round';
+
+    // 0) 바닥 글로우
+    const g0 = cx.createRadialGradient(0,0,0,0,0,290);
+    g0.addColorStop(0, rgba(c, .16 + L*.12)); g0.addColorStop(.6, rgba(c, .04)); g0.addColorStop(1, 'rgba(0,0,0,0)');
+    cx.fillStyle = g0; cx.beginPath(); cx.arc(0,0,290,0,7); cx.fill();
+
+    // 1) 바깥 눈금 / 말할 때는 이퀄라이저
+    const b1 = ease(B*1.4 - .1);
+    cx.save(); cx.rotate(H.rot*.5);
+    for (let i = 0; i < bars.length; i++){
+      let v;
+      if (mode === 'speaking') v = Math.abs(Math.sin(i*.55 + t/90)) * (.35 + L) + Math.random()*.25*L;
+      else if (mode === 'listening') v = .25 + .6*Math.max(0, Math.sin(i/bars.length*Math.PI*6 - t/140)) * L + Math.random()*.15*L;
+      else v = .12 + .06*Math.sin(i*.9 + t/600) + (i % 8 === 0 ? .25 : 0);
+      bars[i] = lerp(bars[i], v, k);
+      const a = i/bars.length*Math.PI*2, r0 = 262, len = 6 + bars[i]*34;
+      cx.strokeStyle = rgba(c, (.35 + bars[i]*.6) * b1); cx.lineWidth = i % 8 === 0 ? 3 : 2;
+      cx.beginPath(); cx.moveTo(Math.cos(a)*r0, Math.sin(a)*r0); cx.lineTo(Math.cos(a)*(r0+len*b1), Math.sin(a)*(r0+len*b1)); cx.stroke();
+    }
+    cx.restore();
+
+    // 2) 큰 호 3개 (생각 중엔 빠르게 회전)
+    const b2 = ease(B*1.6 - .2);
+    cx.save(); cx.rotate(H.rot2);
+    cx.shadowColor = rgba(c, .9); cx.shadowBlur = 12;
+    for (let i = 0; i < 3; i++){
+      const st = i*Math.PI*2/3, len = (Math.PI*2/3)*.62*b2;
+      cx.strokeStyle = rgba(c, .85*b2); cx.lineWidth = 7;
+      cx.beginPath(); cx.arc(0,0,238,st,st+len); cx.stroke();
+      cx.strokeStyle = rgba(c, .35*b2); cx.lineWidth = 2;
+      cx.beginPath(); cx.arc(0,0,250,st+len+.06,st+len+.32); cx.stroke();
+    }
+    cx.restore();
+
+    // 3) 점선 링 + 회전 문자
+    cx.save(); cx.rotate(H.rot3*.35);
+    cx.setLineDash([2, 9]); cx.strokeStyle = rgba(c, .5*b2); cx.lineWidth = 2;
+    cx.beginPath(); cx.arc(0,0,214,0,7); cx.stroke(); cx.setLineDash([]);
+    arcText('J.A.R.V.I.S  ·  PERSONAL  AI  SYSTEM', 199, 0, 11, rgba(c, .55*b2));
+    arcText(mode.toUpperCase() + '  MODE', 199, Math.PI, 11, rgba(c, .55*b2));
+    cx.restore();
+
+    // 4) 웹 검색: 레이더 스윕 + 신호점
+    const radarA = mode === 'search' ? 1 : 0;
+    H.radar = lerp(H.radar || 0, radarA, k*.4);
+    if (H.radar > .02){
+      cx.save(); cx.rotate(H.sweep);
+      const wedge = cx.createConicGradient ? cx.createConicGradient(0, 0, 0) : null;
+      if (wedge){
+        wedge.addColorStop(0, rgba(c, .55*H.radar)); wedge.addColorStop(.12, rgba(c, 0)); wedge.addColorStop(1, rgba(c, 0));
+        cx.fillStyle = wedge; cx.beginPath(); cx.moveTo(0,0); cx.arc(0,0,230,0,Math.PI*2); cx.fill();
+      }
+      cx.restore();
+      if (Math.random() < .06*H.radar) blips.push({ a: H.sweep + .05, r: 90 + Math.random()*130, life: 1 });
+    }
+    for (let i = blips.length - 1; i >= 0; i--){
+      const p = blips[i]; p.life -= dt/1400; if (p.life <= 0){ blips.splice(i,1); continue; }
+      cx.fillStyle = rgba(c, p.life); cx.beginPath(); cx.arc(Math.cos(p.a)*p.r, Math.sin(p.a)*p.r, 3 + (1-p.life)*4, 0, 7); cx.fill();
+    }
+
+    // 5) 생각/자료: 스캐너 호 (꼬리 달린 빛)
+    const scanA = (mode === 'thinking' || mode === 'file') ? 1 : 0;
+    H.scan = lerp(H.scan || 0, scanA, k*.4);
+    if (H.scan > .02){
+      for (let j = 0; j < 2; j++){
+        const base = H.rot3*2.2 + j*Math.PI;
+        for (let q = 0; q < 14; q++){
+          cx.strokeStyle = rgba(c, H.scan*(1 - q/14)*.9); cx.lineWidth = 4;
+          cx.beginPath(); cx.arc(0,0,176, base - q*.06, base - q*.06 + .05); cx.stroke();
+        }
+      }
+    }
+
+    // 6) 파동: 듣기(안으로) / 말하기(밖으로)
+    rippleT -= dt;
+    if (H.wave > .3 && rippleT <= 0){ ripples.push({ r: mode === 'listening' ? 250 : 95, d: mode === 'listening' ? -1 : 1, life: 1 }); rippleT = mode === 'speaking' ? 380 - speechPulse*200 : 620; }
+    for (let i = ripples.length - 1; i >= 0; i--){
+      const p = ripples[i]; p.r += p.d * dt * .11; p.life -= dt/1700;
+      if (p.life <= 0 || p.r < 80 || p.r > 280){ ripples.splice(i,1); continue; }
+      cx.strokeStyle = rgba(c, p.life*.6); cx.lineWidth = 2;
+      cx.beginPath(); cx.arc(0,0,p.r,0,7); cx.stroke();
+    }
+
+    // 7) 궤도 입자
+    for (const p of parts){
+      p.a += dt*.0006*p.s*H.orbit*sp;
+      const x = Math.cos(p.a)*p.r, y = Math.sin(p.a)*p.r*(.92 + .08*Math.sin(t/900));
+      cx.fillStyle = rgba(c, (.35 + .45*L) * b2);
+      cx.beginPath(); cx.arc(x, y, p.z*(1 + L), 0, 7); cx.fill();
+    }
+
+    // 8) 반응 링 (파형)
+    cx.beginPath();
+    for (let i = 0; i <= 160; i++){
+      const a = i/160*Math.PI*2;
+      const r = 128 + Math.sin(a*8 + t/220)*L*16 + Math.sin(a*13 - t/140)*L*9 + (mode === 'speaking' ? Math.sin(a*21 + t/60)*speechPulse*10 : 0);
+      i ? cx.lineTo(Math.cos(a)*r, Math.sin(a)*r) : cx.moveTo(Math.cos(a)*r, Math.sin(a)*r);
+    }
+    cx.strokeStyle = rgba(c, .95*b2); cx.lineWidth = 2.2; cx.shadowColor = rgba(c, 1); cx.shadowBlur = 22; cx.stroke();
+
+    // 9) 아크 리액터 코어: 회전 삼각형 + 맥동 구
+    const b3 = ease(B*2 - .6);
+    cx.save(); cx.rotate(-H.rot3*.8);
+    cx.strokeStyle = rgba(c, .8*b3); cx.lineWidth = 3;
+    for (let tri = 0; tri < 2; tri++){
+      cx.beginPath();
+      for (let i = 0; i <= 3; i++){ const a = i/3*Math.PI*2 + tri*Math.PI/3 - Math.PI/2, r = 86; i ? cx.lineTo(Math.cos(a)*r, Math.sin(a)*r) : cx.moveTo(Math.cos(a)*r, Math.sin(a)*r); }
+      cx.globalAlpha = tri ? .35 : 1; cx.stroke();
+    }
+    cx.globalAlpha = 1;
+    cx.restore();
+    cx.save(); cx.rotate(H.rot3*1.6);
+    cx.strokeStyle = rgba(c, .6*b3); cx.lineWidth = 2;
+    for (let i = 0; i < 10; i++){ const a = i/10*Math.PI*2; cx.beginPath(); cx.arc(0,0,98,a,a+.36); cx.stroke(); }
+    cx.restore();
+    const pulse = 1 + Math.sin(t/(mode === 'idle' ? 900 : 260))*.06 + L*.15;
+    const g = cx.createRadialGradient(0,0,0,0,0,78*pulse);
+    g.addColorStop(0, `rgba(240,255,255,${(.85 + L*.15)*b3})`); g.addColorStop(.3, rgba(c, (.7 + L*.3)*b3)); g.addColorStop(1, rgba(c, 0));
+    cx.fillStyle = g; cx.beginPath(); cx.arc(0,0,78*pulse,0,7); cx.fill();
+    cx.shadowBlur = 0;
+
+    // 부팅 텍스트
+    if (B < 1){
+      cx.fillStyle = rgba(c, 1 - B); cx.font = '600 16px "Segoe UI", sans-serif'; cx.textAlign = 'center';
+      cx.fillText('INITIALIZING…', 0, 150);
+    }
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+  window.__hud = { set(s, tk){ toolKind = tk || null; setState(s); } }; // 화면 점검용
+
+  // ---------- 음성 출력 ----------
+  function pickVoice(){
+    const vs = speechSynthesis.getVoices();
+    return vs.find(v => /ko/i.test(v.lang) && /InJoon|Hyunsu|male|남/i.test(v.name)) || vs.find(v => /ko/i.test(v.lang));
+  }
+  function cleanForSpeech(t){
+    return t.replace(/```[\s\S]*?```/g,' 코드는 화면을 참고해 주세요. ')
+            .replace(/https?:\/\/\S+/g,'')
+            .replace(/\[([^\]]+)\]\([^)]+\)/g,'$1')
+            .replace(/[*#`_>|]/g,'').replace(/\n{2,}/g,'\n');
+  }
+  // iPad/iPhone: 첫 터치 때 음성 출력을 깨워 두어야 이후 자동으로 말할 수 있음
+  let ttsUnlocked = false;
+  function unlockTTS(){
+    if (ttsUnlocked || !('speechSynthesis' in window)) return;
+    ttsUnlocked = true;
+    const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u);
+  }
+  document.addEventListener('pointerdown', unlockTTS, { once:false, passive:true });
+  // 긴 글은 문장 단위로 나눠 읽음 (Edge/Chrome에서 긴 문장을 읽다 멈추는 문제 방지)
+  let speakToken = 0, speechPulse = 0;
+  function splitSpeech(t){
+    const parts = cleanForSpeech(t).split(/(?<=[.!?。…\n])\s+|(?<=다\.|요\.|죠\.)\s*/).map(x => x.trim()).filter(Boolean);
+    const out = [];
+    for (const p of parts){
+      if (p.length <= 160){ out.push(p); continue; }
+      for (let i = 0; i < p.length; i += 150){ out.push(p.slice(i, i + 150)); }
+    }
+    return out;
+  }
+  function stopSpeaking(){
+    speakToken++;
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    if (state === 'speaking') setState('idle');
+  }
+  async function speak(text){
+    if (!cfg.tts || !('speechSynthesis' in window) || !text) return;
+    const my = ++speakToken;
+    speechSynthesis.cancel();
+    const v = pickVoice();
+    for (const chunk of splitSpeech(text)){
+      if (my !== speakToken) return;
+      await new Promise(res => {
+        const u = new SpeechSynthesisUtterance(chunk);
+        u.lang = 'ko-KR'; u.rate = 1.05; u.pitch = .9; if (v) u.voice = v;
+        let done = false;
+        const finish = () => { if (!done){ done = true; clearTimeout(wd); clearInterval(keep); res(); } };
+        // 끝났다는 신호가 안 와도 일정 시간 뒤 다음으로 넘어감
+        const wd = setTimeout(finish, 4000 + chunk.length * 160);
+        const keep = setInterval(() => { try { speechSynthesis.pause(); speechSynthesis.resume(); } catch {} }, 9000);
+        u.onstart = () => { if (my === speakToken) setState('speaking'); };
+        u.onboundary = () => { speechPulse = 1; };
+        u.onend = u.onerror = finish;
+        speechSynthesis.speak(u);
+      });
+    }
+    if (my === speakToken && state === 'speaking') setState('idle');
+  }
+
+  // ---------- 음성 입력 ----------
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const isIOSApp = navigator.standalone === true;
+  const SR_ERR = {
+    'no-speech': '목소리가 들리지 않았습니다. 🎙를 누르고 "말씀하세요"가 표시된 뒤에 말해 주세요. 블루투스 이어폰은 연결 직후 1~2초 늦게 켜질 수 있습니다.',
+    'audio-capture': '마이크를 찾을 수 없습니다. 블루투스 이어폰 연결 상태를 확인하거나, 이어폰을 뺐다가 다시 연결해 주세요.',
+    'not-allowed': '마이크 권한이 꺼져 있습니다. 설정에서 이 앱(브라우저)의 마이크와 음성 인식을 허용해 주세요.',
+    'service-not-allowed': isIOSApp
+      ? '아이폰 홈 화면 앱에서는 음성 인식이 막히는 경우가 있습니다. 입력창을 누르고 키보드의 🎤(받아쓰기)로 말하시거나, "시리야, 자비스"를 사용해 주세요.'
+      : '이 기기에서 음성 인식 서비스를 쓸 수 없습니다. 키보드의 🎤(받아쓰기)를 사용해 주세요.',
+    'network': '음성 인식 서버에 연결하지 못했습니다. 인터넷 연결을 확인해 주세요.',
+    'language-not-supported': '이 기기에서 한국어 음성 인식을 지원하지 않습니다.',
+  };
+  let rec = null, recMode = null;
+  function startRec(mode){
+    if (!window.isSecureContext){ addMsg('err','이 연결(http)에서는 🎙 버튼을 쓸 수 없습니다. 입력창을 누르고 키보드의 🎤(받아쓰기)를 쓰시거나, Tailscale(https) 주소로 접속해 주세요.'); setState('idle'); return; }
+    if (!SR){ addMsg('err','이 브라우저는 음성 인식을 지원하지 않습니다. 키보드의 🎤(받아쓰기)를 사용해 주세요.'); setState('idle'); return; }
+    stopRec();
+    rec = new SR(); recMode = mode;
+    rec.lang = 'ko-KR'; rec.interimResults = true; rec.continuous = mode === 'wake'; rec.maxAlternatives = 1;
+    let finalText = '', heard = false, errored = false;
+    rec.onresult = e => {
+      heard = true;
+      let txt = '';
+      for (let i=e.resultIndex;i<e.results.length;i++){
+        txt += e.results[i][0].transcript;
+        if (e.results[i].isFinal) finalText += e.results[i][0].transcript;
+      }
+      if (mode === 'command'){ $('input').value = finalText || txt; setState('listening', '듣는 중…'); }
+      if (mode === 'wake' && /자비스|jarvis/i.test(txt)){
+        const rest = txt.split(/자비스|jarvis/i).pop().trim();
+        const isFinal = e.results[e.results.length-1].isFinal;
+        stopRec();
+        if (rest.length > 1 && isFinal) handle(rest);
+        else speak('네, 주인님.').then(() => listenSoon());
+      }
+    };
+    rec.onstart = () => { if (mode==='command') setState('listening', '마이크 준비 중…'); };
+    rec.onaudiostart = () => { if (mode==='command') setState('listening', '말씀하세요…'); };
+    rec.onerror = e => {
+      if (e.error === 'aborted' || mode !== 'command') return;
+      errored = true;
+      addMsg('err', SR_ERR[e.error] || ('음성 인식 오류: ' + e.error));
+    };
+    rec.onend = () => {
+      const m = recMode; rec = null; recMode = null;
+      if (m === 'command'){
+        if (state === 'listening') setState('idle');
+        const t = $('input').value.trim();
+        if (t) handle(t);
+        else if (!errored && !heard) addMsg('err', SR_ERR['no-speech']);
+      }
+      if (m === 'wake' && cfg.wake && !busy) setTimeout(() => !rec && !busy && startRec('wake'), 300);
+    };
+    try { rec.start(); } catch (e) { addMsg('err', '음성 인식을 시작하지 못했습니다: ' + e.message); setState('idle'); }
+  }
+  function stopRec(){ if (rec){ const r = rec; recMode = null; rec = null; try { r.abort(); } catch {} } }
+  // 자비스 목소리를 끄고, 블루투스 이어폰이 '듣기 모드'로 바뀔 시간을 준 뒤 듣기 시작
+  function listenSoon(){
+    stopSpeaking();
+    $('input').value = '';
+    setState('listening', '마이크 준비 중…');
+    setTimeout(() => startRec('command'), 450);
+  }
+
+  // ---------- 사진·파일 첨부 ----------
+  let pending = []; // {blob, name, url, image}
+  const MAX_FILE = 25 * 1024 * 1024;
+  function renderAttach(){
+    const bar = $('attachBar'); bar.innerHTML = '';
+    bar.classList.toggle('show', pending.length > 0);
+    pending.forEach((p, i) => {
+      const c = document.createElement('div'); c.className = 'chip';
+      c.innerHTML = (p.image ? '<img alt="">' : '<div class="ic">📄</div>') + '<span></span><button title="빼기">✕</button>';
+      if (p.image) c.querySelector('img').src = p.url;
+      c.querySelector('span').textContent = p.name;
+      c.querySelector('button').onclick = () => { URL.revokeObjectURL(p.url); pending.splice(i, 1); renderAttach(); };
+      bar.appendChild(c);
+    });
+  }
+  // 큰 사진은 PC로 보내기 전에 줄임 (긴 변 2048px, JPEG). 아이폰 HEIC도 JPEG로 바뀜
+  async function shrinkImage(file){
+    try {
+      const url = URL.createObjectURL(file);
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+      URL.revokeObjectURL(url);
+      const k = Math.min(1, 2048 / Math.max(img.naturalWidth, img.naturalHeight));
+      if (k === 1 && /jpe?g|png|webp/i.test(file.type) && file.size < 4e6) return { blob: file, name: file.name };
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.85));
+      return blob ? { blob, name: file.name.replace(/\.[^.]+$/, '') + '.jpg' } : { blob: file, name: file.name };
+    } catch { return { blob: file, name: file.name }; }
+  }
+  async function addFiles(list){
+    for (const f of list){
+      const image = /^image\//.test(f.type) && !/gif|svg/.test(f.type);
+      const { blob, name } = image ? await shrinkImage(f) : { blob: f, name: f.name || 'file' };
+      if (blob.size > MAX_FILE){ addMsg('err', `"${name}" 파일이 너무 큽니다 (25MB까지).`); continue; }
+      pending.push({ blob, name: name || 'photo.jpg', url: URL.createObjectURL(blob), image: /^image\//.test(f.type) });
+    }
+    renderAttach();
+  }
+  async function uploadFiles(list){
+    const out = [];
+    for (const p of list){
+      const r = await api('/api/upload?name=' + encodeURIComponent(p.name), { method:'POST', headers:{'content-type':'application/octet-stream'}, body: p.blob });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || '파일 전송 실패');
+      out.push(j.path);
+    }
+    return out;
+  }
+
+  // ---------- 로컬 서버(내 PC) → Claude Code(내 계정) ----------
+  async function handle(text){
+    text = (text || '').trim();
+    if (!text && !pending.length) return;
+    if (busy){ flashStatus('이전 질문에 답하는 중입니다…'); return; }
+    $('input').value = '';
+    busy = true; stopRec(); stopSpeaking();
+    const sending = pending.splice(0); renderAttach();
+    if (!text) text = sending.some(p => p.image) ? '보낸 사진을 확인해 주세요.' : '보낸 파일을 확인해 주세요.';
+    const ub = addMsg('u', text), thumbs = ub.querySelector('.thumbs');
+    for (const p of sending){
+      if (p.image){ const im = document.createElement('img'); im.src = p.url; thumbs.appendChild(im); }
+      else { const f = document.createElement('div'); f.className = 'f'; f.textContent = '📄 ' + p.name; thumbs.appendChild(f); }
+    }
+    setState('thinking', sending.length ? '파일 보내는 중…' : undefined);
+    const box = addMsg('j', '…'), el = box.querySelector('.t'), tools = box.querySelector('.tools');
+    box.classList.add('streaming');
+    let out = '', final = null;
+    try {
+      const files = sending.length ? await uploadFiles(sending) : [];
+      setState('thinking');
+      const res = await api('/api/chat', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ text, files }) });
+      if (!res.ok){ const j = await res.json().catch(() => ({})); throw new Error(j.error || res.statusText); }
+      const reader = res.body.getReader(), dec = new TextDecoder();
+      let buf = '';
+      for (;;){
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream:true });
+        let i;
+        while ((i = buf.indexOf('\n')) >= 0){
+          const line = buf.slice(0,i); buf = buf.slice(i+1);
+          if (!line.trim()) continue;
+          const ev = JSON.parse(line);
+          if (ev.type === 'text'){ out += ev.text; el.textContent = out.trim() || '…'; if (toolKind && out.trim()) toolKind = null; }
+          else if (ev.type === 'tool'){
+            const d = document.createElement('div');
+            d.textContent = ev.label + (ev.detail ? ': ' + ev.detail : '');
+            tools.appendChild(d);
+            toolKind = /Web/.test(ev.name || '') ? 'search' : 'file';
+            setState('thinking', ev.label + '…');
+          }
+          else if (ev.type === 'done'){ final = ev.text; }
+          else if (ev.type === 'error'){ throw new Error(ev.message); }
+          log.scrollTop = log.scrollHeight;
+        }
+      }
+      // 도구를 쓴 경우 최종 답만 읽어줌 (중간 진행 멘트 제외)
+      const answer = final ?? out.trim();
+      if (final && tools.children.length) el.textContent = final;
+      box.classList.remove('streaming');
+      busy = false;
+      setState('idle');
+      speak(answer).then(() => { if (cfg.wake && !busy && !rec) startRec('wake'); });
+    } catch (e){
+      box.classList.add('err');
+      el.textContent = '시스템 오류: ' + e.message;
+      setState('error');
+      setTimeout(() => { if (state === 'error') setState('idle'); }, 2500);
+    } finally {
+      box.classList.remove('streaming');
+      busy = false;
+      toolKind = null;
+    }
+  }
+
+  // ---------- 이벤트 ----------
+  $('sendBtn').onclick = () => handle($('input').value);
+  $('attachBtn').onclick = () => $('fileInput').click();
+  $('fileInput').onchange = e => { addFiles([...e.target.files]); e.target.value = ''; };
+  document.addEventListener('paste', e => { const fs = [...(e.clipboardData?.files || [])]; if (fs.length){ e.preventDefault(); addFiles(fs); } });
+  const appEl = document.querySelector('.app');
+  ['dragenter','dragover'].forEach(t => appEl.addEventListener(t, e => { if (e.dataTransfer?.types?.includes('Files')){ e.preventDefault(); appEl.classList.add('drag'); } }));
+  ['dragleave','drop'].forEach(t => appEl.addEventListener(t, e => { appEl.classList.remove('drag'); }));
+  appEl.addEventListener('drop', e => { if (e.dataTransfer?.files?.length){ e.preventDefault(); addFiles([...e.dataTransfer.files]); } });
+  // 한글 입력 중 Enter: 글자 조합이 끝난 직후 전송
+  let sendAfterCompose = false;
+  $('input').addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.shiftKey) return;
+    e.preventDefault();
+    if (e.isComposing || e.keyCode === 229){ sendAfterCompose = true; return; }
+    handle($('input').value);
+  });
+  $('input').addEventListener('compositionend', () => {
+    if (sendAfterCompose){ sendAfterCompose = false; setTimeout(() => handle($('input').value), 0); }
+  });
+  $('micBtn').onclick = () => {
+    if (recMode === 'command'){ rec.stop(); return; }
+    stopSpeaking();
+    listenSoon();
+  };
+  $('newBtn').onclick = async () => {
+    if (busy) return;
+    await api('/api/new', { method:'POST' });
+    log.innerHTML = ''; addMsg('j', '새 대화를 시작합니다, 주인님. 저장된 메모와 자료는 그대로 남아 있습니다.');
+  };
+  $('settingsBtn').onclick = async () => {
+    $('tts').checked = cfg.tts; $('wake').checked = cfg.wake;
+    try { const i = await (await api('/api/info')).json(); $('homePath').textContent = i.home; $('modelName').textContent = i.model;
+      $('verInfo').textContent = i.version; $('updInfo').textContent = updDesc(i.update);
+      $('siriUrl').textContent = location.origin + '/api/siri';
+      $('siriKey').textContent = (i.lan && location.protocol === 'http:') ? '헤더 X-Jarvis-Key: ' + i.accessKey : ''; } catch {}
+    $('settings').showModal();
+  };
+  // ---------- 업데이트 ----------
+  let upd = null, updLater = false;
+  function showUpdate(u){
+    upd = u;
+    const on = !!(u && u.available) && !updLater;
+    $('updateBar').classList.toggle('show', on);
+    if (u && u.available) $('updateText').innerHTML = '새 버전 <b></b> 이(가) 있습니다';
+    if (u && u.available) $('updateText').querySelector('b').textContent = u.latest;
+  }
+  function updDesc(u){
+    if (!u) return '';
+    if (u.error) return u.error;
+    if (u.available) return '새 버전 ' + u.latest + (u.notes && u.notes.length ? ': ' + u.notes.join(' / ') : '');
+    return u.checkedAt ? '최신 버전입니다.' : '';
+  }
+  async function doUpdate(){
+    if (!upd || !upd.available) return;
+    const notes = (upd.notes || []).map(n => '· ' + n).join('\n');
+    if (!confirm('자비스를 ' + upd.latest + ' 버전으로 업데이트할까요?\n\n' + notes + '\n\n기록과 메모는 그대로 유지됩니다. 30초 정도 걸립니다.')) return;
+    $('updateBar').classList.remove('show');
+    setState('thinking', '업데이트 중…');
+    const box = addMsg('j', '업데이트를 내려받고 있습니다, 주인님…');
+    try {
+      const r = await api('/api/update/apply', { method:'POST' });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || '업데이트 실패');
+      if (!j.restarting){ box.querySelector('.t').textContent = j.to + ' 버전을 설치했습니다. 자비스를 껐다가 다시 켜 주세요.'; setState('idle'); return; }
+      box.querySelector('.t').textContent = j.to + ' 버전으로 다시 시작하는 중입니다…';
+      for (let i = 0; i < 60; i++){
+        await new Promise(r => setTimeout(r, 1500));
+        try { const x = await (await fetch('/api/info', { cache:'no-store' })).json(); if (x.version === j.to){ location.reload(); return; } } catch {}
+      }
+      box.querySelector('.t').textContent = '다시 연결하지 못했습니다. 자비스를 다시 실행해 주세요.';
+    } catch (e){
+      box.classList.add('err'); box.querySelector('.t').textContent = '업데이트 실패: ' + e.message + ' (기존 버전은 그대로 사용할 수 있습니다)';
+    }
+    setState('idle');
+  }
+  $('updateBtn').onclick = doUpdate;
+  $('updateLater').onclick = () => { updLater = true; showUpdate(upd); };
+  $('checkUpdBtn').onclick = async () => {
+    $('updInfo').textContent = '확인 중…';
+    try { const u = await (await api('/api/update/check', { method:'POST' })).json(); updLater = false; showUpdate(u); $('updInfo').textContent = updDesc(u); }
+    catch { $('updInfo').textContent = '확인하지 못했습니다.'; }
+  };
+  setInterval(() => { api('/api/info').then(r => r.json()).then(i => showUpdate(i.update)).catch(() => {}); }, 30 * 60 * 1000);
+
+  const onPC = ['localhost','127.0.0.1'].includes(location.hostname);
+  if (onPC) $('quitBtn').style.display = '';
+  $('quitBtn').onclick = async () => {
+    if (!confirm('자비스를 끌까요? 태블릿·아이폰·Siri도 연결이 끊깁니다.')) return;
+    try { await fetch('/api/shutdown', { method:'POST' }); } catch {}
+    $('settings').close(); log.innerHTML = ''; addMsg('j', '자비스를 종료했습니다. 다시 켜려면 바탕화면의 JARVIS 아이콘을 실행하세요.'); setState('offline');
+    setTimeout(() => window.close(), 1500);
+  };
+  $('saveBtn').onclick = () => {
+    cfg.tts = $('tts').checked; cfg.wake = $('wake').checked;
+    store.set('tts', cfg.tts); store.set('wake', cfg.wake);
+    if (cfg.wake) startRec('wake'); else if (recMode === 'wake') stopRec();
+  };
+
+  if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('/sw.js').catch(() => {});
+  const urlKey = new URLSearchParams(location.search).get('key');
+  (urlKey ? pair(urlKey).catch(() => {}).finally(() => history.replaceState(null, '', '/')) : Promise.resolve())
+  .then(() => api('/api/info')).then(r => r.json()).then(i => {
+    showUpdate(i.update);
+    $('tVer').textContent = 'v' + i.version;
+    addMsg('j', '시스템 온라인. 안녕하세요, 주인님. 무엇을 도와드릴까요?' + (i.hasSession ? '\n(이전 대화를 이어갑니다. 새로 시작하려면 "새 대화"를 누르세요.)' : ''));
+  }).catch(() => { addMsg('err', '로컬 서버에 연결할 수 없습니다. start 파일로 자비스를 실행했는지 확인해 주세요.'); setState('offline'); });
+  if (cfg.wake && window.isSecureContext) startRec('wake');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,376 @@
+#!/usr/bin/env node
+// J.A.R.V.I.S. 로컬 서버
+// - 내 PC에서만 동작 (127.0.0.1)
+// - 두뇌: 내 Claude 계정으로 로그인된 Claude Code CLI (`claude`)
+// - 저장소: 내 PC의 JARVIS 폴더 (기본: 홈 폴더/JARVIS)
+'use strict';
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const { spawn } = require('child_process');
+const crypto = require('crypto');
+const updater = require('./updater');
+
+const PORT = Number(process.env.JARVIS_PORT || 7777);
+const HOME = path.resolve(process.env.JARVIS_HOME || path.join(os.homedir(), 'JARVIS'));
+const CLAUDE_BIN = process.env.CLAUDE_BIN || 'claude';
+const MODEL = process.env.JARVIS_MODEL || ''; // 비우면 계정 기본 모델
+const IS_WIN = process.platform === 'win32';
+const APP_DIR = __dirname;
+const STATE_FILE = path.join(HOME, '.jarvis', 'state.json');
+// JARVIS_LAN=1 이면 같은 와이파이의 태블릿에서 접속 가능 (접속 키 필요)
+const LAN = process.env.JARVIS_LAN === '1';
+const EXTRA_ORIGINS = (process.env.JARVIS_ALLOWED_ORIGINS || '').split(',').map(s => s.trim()).filter(Boolean);
+const STATIC = {
+  '/': ['index.html', 'text/html; charset=utf-8'],
+  '/index.html': ['index.html', 'text/html; charset=utf-8'],
+  '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json'],
+  '/sw.js': ['sw.js', 'text/javascript; charset=utf-8'],
+  '/icon-192.png': ['icon-192.png', 'image/png'],
+  '/icon-512.png': ['icon-512.png', 'image/png'],
+  '/apple-touch-icon.png': ['apple-touch-icon.png', 'image/png'],
+};
+
+// 자비스가 쓸 수 있는 도구: 웹 검색/열람 + JARVIS 폴더 안의 파일 읽기·쓰기
+const ALLOWED_TOOLS = 'WebSearch,WebFetch,Read,Write,Edit,Glob,Grep';
+
+// ---------- 저장 폴더 준비 ----------
+function ensureHome() {
+  const dirs = ['', '.jarvis', '대화기록', '메모', '일상', '받은파일',
+    '자동차제조', '자동차제조/생산공정', '자동차제조/품질', '자동차제조/공급망',
+    '자동차제조/설비자동화', '자동차제조/원가', '자동차제조/규제안전환경',
+    '자동차제조/전동화배터리', '자동차제조/업계동향'];
+  for (const d of dirs) fs.mkdirSync(path.join(HOME, d), { recursive: true });
+  const tpl = path.join(APP_DIR, 'template', 'CLAUDE.md');
+  const dst = path.join(HOME, 'CLAUDE.md');
+  if (!fs.existsSync(dst) && fs.existsSync(tpl)) fs.copyFileSync(tpl, dst);
+}
+// 태블릿 접속 키 (처음 한 번 생성되어 JARVIS/.jarvis/access-key.txt 에 보관)
+let ACCESS_KEY = '';
+function loadAccessKey() {
+  const f = path.join(HOME, '.jarvis', 'access-key.txt');
+  try { ACCESS_KEY = fs.readFileSync(f, 'utf8').trim(); } catch {}
+  if (!ACCESS_KEY) { ACCESS_KEY = crypto.randomBytes(6).toString('hex'); fs.writeFileSync(f, ACCESS_KEY); }
+}
+function loadState() { try { return JSON.parse(fs.readFileSync(STATE_FILE, 'utf8')); } catch { return {}; } }
+function saveState(s) { fs.writeFileSync(STATE_FILE, JSON.stringify(s, null, 2)); }
+
+const pad = n => String(n).padStart(2, '0');
+function appendLog(who, text) {
+  const d = new Date();
+  const file = path.join(HOME, '대화기록', `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.md`);
+  const head = fs.existsSync(file) ? '' : `# 대화 기록 ${d.toLocaleDateString('ko-KR')}\n\n`;
+  fs.appendFileSync(file, `${head}### ${pad(d.getHours())}:${pad(d.getMinutes())} ${who}\n${text}\n\n`);
+}
+
+// ---------- Claude Code 실행 ----------
+const TOOL_LABEL = {
+  WebSearch: '웹 검색 중', WebFetch: '웹 페이지 읽는 중', Read: '파일 읽는 중',
+  Write: '파일 저장 중', Edit: '파일 수정 중', Glob: '파일 찾는 중', Grep: '자료 검색 중',
+};
+function toolDetail(name, input) {
+  if (!input) return '';
+  if (name === 'WebSearch') return input.query || '';
+  if (name === 'WebFetch') return input.url || '';
+  const p = input.file_path || input.path || input.pattern || '';
+  return p ? path.relative(HOME, path.resolve(HOME, p)) || p : '';
+}
+
+function runClaude(text, sessionId, emit) {
+  return new Promise(resolve => {
+    const args = ['-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
+      '--permission-mode', 'acceptEdits', '--allowedTools', ALLOWED_TOOLS];
+    if (MODEL) args.push('--model', MODEL);
+    if (sessionId) args.push('--resume', sessionId);
+
+    const env = { ...process.env };
+    // 내 Claude 계정(구독)으로 동작하도록 API 키 환경변수는 넘기지 않음
+    if (!process.env.JARVIS_USE_API_KEY) { delete env.ANTHROPIC_API_KEY; delete env.ANTHROPIC_AUTH_TOKEN; }
+
+    let child;
+    try {
+      child = spawn(CLAUDE_BIN, args, { cwd: HOME, env, shell: IS_WIN, windowsHide: true });
+    } catch (e) { return resolve({ ok: false, error: e.message }); }
+
+    let buf = '', full = '', finalText = null, newSession = null, isError = false, stderr = '';
+    const seenTools = new Set();
+    child.stdout.setEncoding('utf8');
+    child.stdout.on('data', chunk => {
+      buf += chunk;
+      let i;
+      while ((i = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+        if (!line) continue;
+        let ev; try { ev = JSON.parse(line); } catch { continue; }
+        if (ev.session_id) newSession = ev.session_id;
+        if (ev.type === 'stream_event' && ev.event) {
+          const e = ev.event;
+          if (e.type === 'content_block_delta' && e.delta && e.delta.type === 'text_delta') {
+            full += e.delta.text; emit({ type: 'text', text: e.delta.text });
+          } else if (e.type === 'message_start' && full && !full.endsWith('\n')) {
+            full += '\n\n'; emit({ type: 'text', text: '\n\n' });
+          }
+        } else if (ev.type === 'assistant' && ev.message && Array.isArray(ev.message.content)) {
+          for (const b of ev.message.content) {
+            if (b.type === 'tool_use' && !seenTools.has(b.id)) {
+              seenTools.add(b.id);
+              emit({ type: 'tool', name: b.name, label: TOOL_LABEL[b.name] || b.name, detail: toolDetail(b.name, b.input) });
+            }
+          }
+        } else if (ev.type === 'result') {
+          isError = !!ev.is_error;
+          if (typeof ev.result === 'string') finalText = ev.result;
+        }
+      }
+    });
+    child.stderr.setEncoding('utf8');
+    child.stderr.on('data', d => { stderr += d; });
+    child.on('error', e => resolve({ ok: false, error: e.code === 'ENOENT'
+      ? 'Claude Code(claude) 명령을 찾을 수 없습니다. README의 설치 단계를 확인해 주세요.' : e.message }));
+    child.on('close', code => {
+      const textOut = (finalText ?? full).trim();
+      if (code !== 0 && !textOut) return resolve({ ok: false, error: (stderr.trim() || `claude 종료 코드 ${code}`).slice(-800), sessionId: newSession });
+      resolve({ ok: !isError, text: textOut, streamed: full.trim(), sessionId: newSession, error: isError ? textOut : null });
+    });
+    child.stdin.end(text);
+  });
+}
+
+// ---------- 대화 1회 처리 (화면·Siri 공용) ----------
+let busy = false;
+async function converse(prompt, logText, emit) {
+  busy = true;
+  appendLog('나', logText);
+  try {
+    const state = loadState();
+    let r = await runClaude(prompt, state.sessionId, emit);
+    if (!r.ok && state.sessionId && !r.text) r = await runClaude(prompt, null, emit); // 이전 세션이 없으면 새로
+    if (r.sessionId) { state.sessionId = r.sessionId; saveState(state); }
+    if (r.ok) appendLog('자비스', r.text); else appendLog('시스템', '오류: ' + r.error);
+    return r;
+  } catch (e) {
+    return { ok: false, error: e.message };
+  } finally {
+    busy = false;
+  }
+}
+
+// ---------- HTTP ----------
+function readBody(req) {
+  return new Promise((res, rej) => {
+    let b = ''; req.setEncoding('utf8');
+    req.on('data', c => { b += c; if (b.length > 1e6) req.destroy(); });
+    req.on('end', () => {
+      try { res(JSON.parse(b || '{}')); }
+      catch (e) {                                   // 단축어에서 '양식'으로 보낸 경우도 허용
+        const f = new URLSearchParams(b); if (f.has('text') || f.has('key')) res(Object.fromEntries(f)); else rej(e);
+      }
+    });
+  });
+}
+// 사진·파일 원본 받기 (최대 25MB)
+const MAX_UPLOAD = 25 * 1024 * 1024;
+function readRaw(req) {
+  return new Promise((res, rej) => {
+    const chunks = []; let n = 0;
+    req.on('data', c => { n += c.length; if (n > MAX_UPLOAD) { rej(new Error('too big')); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => res(Buffer.concat(chunks)));
+    req.on('error', rej);
+  });
+}
+const INBOX = '받은파일';
+function safeName(name) {
+  let n = path.basename(String(name || 'file')).replace(/[\\/:*?"<>|\x00-\x1f]/g, '_').replace(/^\.+/, '').trim();
+  if (!n) n = 'file';
+  if (n.length > 80) { const ext = path.extname(n).slice(0, 10); n = n.slice(0, 80 - ext.length) + ext; }
+  return n;
+}
+// 클라이언트가 보낸 첨부 경로가 받은파일 폴더 안의 실제 파일인지 확인
+function checkAttachment(rel) {
+  if (typeof rel !== 'string') return null;
+  const abs = path.resolve(HOME, rel);
+  const inbox = path.resolve(HOME, INBOX) + path.sep;
+  if (!abs.startsWith(inbox) || !fs.existsSync(abs) || !fs.statSync(abs).isFile()) return null;
+  return path.relative(HOME, abs).split(path.sep).join('/');
+}
+
+function json(res, code, obj, headers = {}) { res.writeHead(code, { 'content-type': 'application/json; charset=utf-8', ...headers }); res.end(JSON.stringify(obj)); }
+
+function isLoopback(req) {
+  const a = req.socket.remoteAddress || '';
+  return a === '127.0.0.1' || a === '::1' || a === '::ffff:127.0.0.1';
+}
+// 다른 웹사이트가 자비스를 몰래 호출하지 못하도록 Origin 확인
+function originAllowed(req) {
+  const origin = req.headers.origin;
+  if (!origin) return true;
+  let u; try { u = new URL(origin); } catch { return false; }
+  return u.host === req.headers.host || ['localhost', '127.0.0.1'].includes(u.hostname)
+    || u.hostname.endsWith('.ts.net') || EXTRA_ORIGINS.includes(origin);
+}
+function cookieKey(req) {
+  const m = /(?:^|;\s*)jarvis_key=([^;]+)/.exec(req.headers.cookie || '');
+  return m ? decodeURIComponent(m[1]) : '';
+}
+function safeEq(a, b) {
+  const x = Buffer.from(String(a)), y = Buffer.from(String(b));
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+}
+// PC 본체(또는 Tailscale 경유)는 바로 허용, 와이파이로 들어온 기기는 접속 키 필요
+function authorized(req) {
+  if (isLoopback(req)) return true;
+  const k = cookieKey(req) || String(req.headers['x-jarvis-key'] || '').trim().toLowerCase();
+  return !!ACCESS_KEY && safeEq(k, ACCESS_KEY);
+}
+const pairFails = new Map(); // ip -> {n, until}
+const SIRI_TIMEOUT_MS = Number(process.env.JARVIS_SIRI_TIMEOUT || 45) * 1000;
+
+const server = http.createServer(async (req, res) => {
+  if (!originAllowed(req)) return json(res, 403, { error: 'forbidden' });
+  const url = req.url.split('?')[0];
+
+  if (req.method === 'GET' && STATIC[url]) {
+    const [file, type] = STATIC[url];
+    res.writeHead(200, { 'content-type': type, 'cache-control': 'no-cache' });
+    return fs.createReadStream(path.join(APP_DIR, 'public', file)).pipe(res);
+  }
+  if (req.method === 'POST' && url === '/api/pair') {
+    const ip = req.socket.remoteAddress || '';
+    const f = pairFails.get(ip) || { n: 0, until: 0 };
+    if (f.until > Date.now()) return json(res, 429, { error: '시도가 너무 많습니다. 10분 뒤에 다시 시도하세요.' });
+    let body; try { body = await readBody(req); } catch { return json(res, 400, { error: 'bad json' }); }
+    if (safeEq(String(body.key || '').trim().toLowerCase(), ACCESS_KEY)) {
+      pairFails.delete(ip);
+      return json(res, 200, { ok: true }, { 'set-cookie': `jarvis_key=${ACCESS_KEY}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Strict` });
+    }
+    f.n++; if (f.n >= 10) { f.n = 0; f.until = Date.now() + 10 * 60 * 1000; }
+    pairFails.set(ip, f);
+    return json(res, 401, { error: '접속 키가 맞지 않습니다.' });
+  }
+  if (url.startsWith('/api/') && !authorized(req)) return json(res, 401, { error: 'pair' });
+
+  if (req.method === 'GET' && url === '/api/info') {
+    return json(res, 200, { home: HOME, model: MODEL || '계정 기본값', hasSession: !!loadState().sessionId, lan: LAN, accessKey: LAN ? ACCESS_KEY : null, version: updater.readVersion().version, update: updater.status() });
+  }
+  if (req.method === 'POST' && url === '/api/new') {
+    const s = loadState(); delete s.sessionId; saveState(s);
+    appendLog('시스템', '— 새 대화 시작 —');
+    return json(res, 200, { ok: true });
+  }
+  if (req.method === 'POST' && url === '/api/chat') {
+    if (busy) return json(res, 409, { error: '이전 요청을 처리 중입니다.' });
+    let body; try { body = await readBody(req); } catch { return json(res, 400, { error: 'bad json' }); }
+    const text = String(body.text || '').trim();
+    const files = (Array.isArray(body.files) ? body.files : []).slice(0, 10).map(checkAttachment).filter(Boolean);
+    if (!text && !files.length) return json(res, 400, { error: 'empty' });
+
+    let prompt = text, logText = text;
+    if (files.length) {
+      prompt += '\n\n[사용자가 보낸 첨부 파일 — Read 도구로 직접 열어 내용을 확인한 뒤 답하세요]\n'
+        + files.map(f => '- ' + f).join('\n')
+        + '\n(사진·PDF·텍스트는 Read로 볼 수 있습니다. 열 수 없는 형식이면 PDF나 사진으로 다시 보내 달라고 안내하세요. '
+        + '보관할 가치가 있는 자료면 내용을 정리해 알맞은 분야 폴더에 저장하세요.)';
+      logText += '\n(첨부: ' + files.join(', ') + ')';
+    }
+
+    res.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' });
+    const emit = o => { try { res.write(JSON.stringify(o) + '\n'); } catch {} };
+    const r = await converse(prompt, logText, emit);
+    emit(r.ok ? { type: 'done', text: r.text } : { type: 'error', message: r.error });
+    res.end();
+    return;
+  }
+  // 업데이트: 상태 / 지금 확인 / 적용
+  if (req.method === 'POST' && url === '/api/update/check') return json(res, 200, await updater.check());
+  if (req.method === 'POST' && url === '/api/update/apply') {
+    if (busy) return json(res, 409, { error: '자비스가 답하는 중입니다. 끝난 뒤 다시 눌러 주세요.' });
+    busy = true;
+    try {
+      const r = await updater.apply();
+      appendLog('시스템', `업데이트 ${r.from} → ${r.to} (${r.changed.length}개 파일)`);
+      console.log(`  업데이트 완료: ${r.from} → ${r.to}. 다시 시작합니다…`);
+      json(res, 200, { ok: true, ...r, restarting: !!process.env.JARVIS_RUNNER });
+      // 실행기(run.cmd / start 파일)가 종료 코드 75를 보면 새 버전으로 다시 켬
+      if (process.env.JARVIS_RUNNER) setTimeout(() => process.exit(75), 500);
+      else busy = false;
+    } catch (e) {
+      busy = false;
+      json(res, 500, { error: e.message });
+    }
+    return;
+  }
+  // PC 앱의 '자비스 끄기' (PC 본체에서 직접 온 요청만 허용, Tailscale 경유 요청은 거부)
+  if (req.method === 'POST' && url === '/api/shutdown') {
+    if (!isLoopback(req) || req.headers['x-forwarded-for'] || req.headers['tailscale-user-login'])
+      return json(res, 403, { error: 'PC에서만 끌 수 있습니다.' });
+    json(res, 200, { ok: true });
+    console.log('  자비스 종료 요청을 받았습니다.');
+    setTimeout(() => process.exit(0), 300);
+    return;
+  }
+  // 사진·파일 받기 → JARVIS/받은파일/날짜/시각_이름
+  if (req.method === 'POST' && url === '/api/upload') {
+    const q = new URL(req.url, 'http://x').searchParams;
+    let buf; try { buf = await readRaw(req); } catch { return json(res, 413, { error: '파일이 너무 큽니다 (25MB까지).' }); }
+    if (!buf.length) return json(res, 400, { error: '빈 파일입니다.' });
+    const d = new Date();
+    const dir = path.join(HOME, INBOX, `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`);
+    fs.mkdirSync(dir, { recursive: true });
+    const base = `${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}_${safeName(q.get('name'))}`;
+    let file = path.join(dir, base), i = 1;
+    while (fs.existsSync(file)) { const e = path.extname(base); file = path.join(dir, base.slice(0, base.length - e.length) + `_${i++}` + e); }
+    fs.writeFileSync(file, buf);
+    return json(res, 200, { path: path.relative(HOME, file).split(path.sep).join('/') });
+  }
+  // Siri(아이폰 단축어)용: 글자를 받아 짧은 답을 글자로 돌려줌
+  if (req.method === 'POST' && url === '/api/siri') {
+    const say = t => { res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }); res.end(t); };
+    if (busy) return say('죄송합니다, 주인님. 지금 다른 요청을 처리하고 있습니다. 잠시 후 다시 불러 주세요.');
+    let body; try { body = await readBody(req); } catch { return say('요청 형식이 잘못되었습니다.'); }
+    const text = String(body.text || '').trim();
+    if (!text) return say('네, 주인님. 무엇을 도와드릴까요?');
+    const prompt = '[Siri 음성 대화입니다. 화면 없이 소리로만 전달되니 2~3문장으로 아주 짧게, 기호나 목록 없이 답하세요. '
+      + '자료 정리나 긴 작업은 파일로 저장하고 저장했다고만 말하세요.]\n' + text;
+    const job = converse(prompt, '(Siri) ' + text, () => {});
+    const timeout = new Promise(r => setTimeout(() => r(null), SIRI_TIMEOUT_MS));
+    const r = await Promise.race([job, timeout]);
+    if (!r) return say('조사에 시간이 조금 걸리고 있습니다, 주인님. 끝나면 자비스 앱의 대화 기록에 남겨 두겠습니다.');
+    return say(r.ok ? (r.text || '완료했습니다.') : '죄송합니다, 오류가 발생했습니다. ' + String(r.error || '').slice(0, 120));
+  }
+  json(res, 404, { error: 'not found' });
+});
+
+function lanAddresses() {
+  const out = [];
+  for (const list of Object.values(os.networkInterfaces()))
+    for (const a of list || []) if (a.family === 'IPv4' && !a.internal) out.push(a.address);
+  return out;
+}
+
+ensureHome();
+loadAccessKey();
+updater.startAutoCheck(m => console.log(m));
+server.listen(PORT, LAN ? '0.0.0.0' : '127.0.0.1', () => {
+  console.log('');
+  console.log(`  J.A.R.V.I.S. 온라인  (버전 ${updater.readVersion().version})`);
+  console.log(`  PC 주소:   http://localhost:${PORT}`);
+  console.log(`  저장 폴더: ${HOME}`);
+  if (LAN) {
+    console.log('');
+    console.log('  [태블릿 접속 - 같은 와이파이]');
+    for (const ip of lanAddresses()) console.log(`    http://${ip}:${PORT}/?key=${ACCESS_KEY}`);
+    console.log(`  접속 키:   ${ACCESS_KEY}`);
+    console.log('  ※ 이 방식은 글자 대화만 됩니다. 태블릿 음성은 Tailscale(HTTPS) 방식을 쓰세요. README 참고');
+  }
+  console.log('');
+  console.log('  [Tailscale 사용 시] 다른 창에서:  tailscale serve --bg ' + PORT);
+  console.log('  [Siri 단축어] 주소 끝에 /api/siri  (README의 "Siri로 부르기" 참고)');
+  console.log('  종료: 이 창에서 Ctrl+C');
+  console.log('');
+  if (!process.env.JARVIS_NO_OPEN) {
+    const url = `http://localhost:${PORT}`;
+    const opener = IS_WIN ? ['cmd', ['/c', 'start', '', url]] : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]];
+    try { const p = spawn(opener[0], opener[1], { stdio: 'ignore', detached: true }); p.on('error', () => {}); p.unref(); } catch {}
+  }
+});

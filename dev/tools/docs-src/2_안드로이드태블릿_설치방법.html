@@ -1,0 +1,31 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>안드로이드 태블릿 설치 방법</title><style>
+@page{size:A4;margin:14mm 13mm}
+*{box-sizing:border-box}
+body{font-family:"Noto Sans CJK KR","Noto Sans KR","Malgun Gothic",sans-serif;color:#13232d;font-size:11.5pt;line-height:1.6;margin:0}
+.cover{background:#04121c;color:#d6f6ff;border-radius:12px;padding:22px 26px;margin-bottom:18px;position:relative;overflow:hidden}
+.cover .k{color:#00d9f5;letter-spacing:.35em;font-weight:700;font-size:10pt}
+.cover h1{margin:6px 0 6px;font-size:22pt;color:#fff}
+.cover p{margin:0;color:#9fc7d6}
+.cover .ring{position:absolute;right:-30px;top:-30px;width:170px;height:170px;border-radius:50%;border:10px solid rgba(0,217,245,.25);box-shadow:0 0 0 18px rgba(0,217,245,.08)}
+.prep{border:1.5px solid #9fdcea;background:#f1fbfe;border-radius:10px;padding:12px 16px;margin-bottom:16px}
+.prep b{color:#007a91}
+.prep ul{margin:6px 0 0;padding-left:20px}
+.step{display:flex;gap:14px;border:1px solid #d5e3ea;border-radius:10px;padding:13px 16px;margin:0 0 11px;break-inside:avoid}
+.num{flex:none;width:34px;height:34px;border-radius:50%;background:#00b8d4;color:#fff;font-weight:700;font-size:15pt;display:flex;align-items:center;justify-content:center}
+.step h3{margin:2px 0 4px;font-size:13pt}
+.step ol,.step ul{margin:4px 0;padding-left:20px}
+.step li{margin:2px 0}
+code,.cmd{font-family:Consolas,"D2Coding",monospace;background:#0b1f2b;color:#7ff3ff;border-radius:5px;padding:1px 6px;font-size:10.5pt}
+.cmd{display:block;padding:8px 12px;margin:6px 0;font-size:11pt}
+.btn{display:inline-block;border:1px solid #889;border-radius:4px;padding:0 6px;font-size:10pt;background:#f4f6f8}
+.ok{color:#08824a;font-weight:700}
+.warn{background:#fff6e5;border-left:4px solid #f0a020;padding:7px 12px;margin:6px 0;border-radius:4px;font-size:10.5pt}
+.tip{background:#eef9f1;border-left:4px solid #2fb36b;padding:7px 12px;margin:6px 0;border-radius:4px;font-size:10.5pt}
+h2{font-size:14pt;margin:20px 0 8px;color:#005f72;border-bottom:2px solid #c9eef5;padding-bottom:3px;break-after:avoid}
+table{width:100%;border-collapse:collapse;font-size:10.5pt;break-inside:avoid}
+th,td{border:1px solid #d5e3ea;padding:6px 9px;text-align:left;vertical-align:top}
+th{background:#eaf6fa}
+.check li{list-style:none;margin-left:-18px}
+.check li::before{content:"☐ ";font-size:12pt}
+.small{font-size:9.5pt;color:#567}
+</style></head><body><div class="cover"><div class="ring"></div><div class="k">J.A.R.V.I.S. · 2 / 3 · ANDROID</div><h1>안드로이드 태블릿 설치 방법</h1><p>갤럭시탭 등 안드로이드 태블릿·휴대폰에서 자비스를 앱처럼 쓰는 방법 (약 10분)</p></div><div class="prep"><b>시작 전 확인</b><ul class="check"><li>PC 설치 방법 <b>1~7단계 완료</b> (7단계에서 메모한 <code>https://…ts.net</code> 주소 필요)</li><li>PC에서 자비스가 <b>켜져 있음</b> (PC 앱 설치 때 자동 시작을 &#39;예&#39;로 했다면 PC만 켜져 있으면 됨)</li></ul><div class="small">별도 다운로드 파일은 없습니다. 태블릿은 PC 자비스에 접속하는 화면 역할을 하고, 모든 기록은 PC에 저장됩니다.</div></div><div class="step"><div class="num">1</div><div><h3>Tailscale 앱 설치</h3><ol><li><b>Play 스토어</b>에서 <b>Tailscale</b> 검색 → 설치</li><li>앱 실행 → <b>PC와 같은 계정</b>으로 로그인</li><li>"VPN 연결 요청" 창이 뜨면 <b>확인</b></li><li>앱 화면에 내 PC 이름이 보이면 <span class="ok">연결 완료</span></li></ol></div></div><div class="step"><div class="num">2</div><div><h3>Chrome으로 자비스 열기</h3><ol><li><b>Chrome</b> 앱 실행 (삼성 인터넷 말고 Chrome 권장)</li><li>주소창에 PC 7단계에서 메모한 주소 입력:<span class="cmd">https://내PC이름.xxxx.ts.net</span></li><li>자비스 화면이 나오면 <span class="ok">성공</span></li></ol></div></div><div class="step"><div class="num">3</div><div><h3>홈 화면에 앱으로 설치</h3><ol><li>Chrome 오른쪽 위 <b>⋮</b> (점 3개)</li><li><b>앱 설치</b> 또는 <b>홈 화면에 추가</b> → <b>설치</b></li><li>홈 화면에 <b>JARVIS</b> 아이콘이 생깁니다</li></ol></div></div><div class="step"><div class="num">4</div><div><h3>첫 실행과 테스트</h3><ul class="check"><li>홈 화면의 JARVIS 아이콘 실행 (전체 화면 앱으로 열림)</li><li>🎙 버튼 → <b>마이크 허용</b> → "안녕 자비스" 말하기</li><li>PC에서 한 대화를 기억하는지 확인: "내 이름이 뭐였지?"</li></ul><div class="tip">설정 → <b>"자비스" 호출어 상시 대기</b>를 켜면, 화면이 켜져 있는 동안 "자비스, ○○ 알려줘"로 부를 수 있습니다.</div></div></div><h2>사진·파일 보내기</h2><div class="step"><div class="num">📎</div><div><h3>사진이나 문서를 자비스에게 보내기</h3><ol><li>입력창 왼쪽 <b>📎</b> 버튼</li><li><b>사진 찍기</b> 또는 <b>갤러리/파일</b>에서 선택 (여러 장 가능)</li><li>"이 불량 원인이 뭘까?"처럼 질문을 쓰거나 🎙로 말하고 <b>➤</b></li></ol><div class="tip">보낸 파일은 PC의 <code>JARVIS\받은파일\날짜</code> 폴더에 저장됩니다. 사진·PDF·텍스트(csv, txt)를 읽을 수 있습니다. 엑셀·워드는 <b>PDF로 저장</b>하거나 화면을 <b>사진으로 찍어</b> 보내 주세요.</div></div></div><h2>Tailscale 없이 간단히 해보기 (같은 와이파이, 글자만)</h2><div class="step"><div class="num">+</div><div><h3>와이파이 방식</h3><ol><li>PC에서 start-windows.bat 대신 <b>start-windows-tablet.bat</b> 실행<br><span class="small">Windows 방화벽 창이 뜨면 <b>개인 네트워크</b> 허용</span></li><li>PC 검은 창에 나온 <code>http://192.168.x.x:7777/?key=…</code> 주소를 태블릿 Chrome에 그대로 입력</li></ol><div class="warn">이 방식은 PC와 <b>같은 와이파이</b>에서만 되고, 🎙 음성 입력은 안 됩니다 (글자 대화만 가능). 대신 키보드의 🎤 음성 입력 버튼은 쓸 수 있습니다.</div></div></div><h2>문제가 생기면</h2><table><tr><th>증상</th><th>해결 방법</th></tr><tr><td>사이트에 연결할 수 없음</td><td>① PC 자비스 검은 창이 켜져 있는지 ② 태블릿 Tailscale 앱이 <b>연결됨</b>인지 확인</td></tr><tr><td>"접속 키"를 물어봄</td><td>와이파이 방식에서만 나옵니다. PC 검은 창의 <b>접속 키</b>를 입력 (기기당 한 번)</td></tr><tr><td>🎙 버튼이 안 됨</td><td>주소가 <b>https://</b>로 시작하는지 확인 → 설정 → 앱 → Chrome → 권한 → 마이크 허용</td></tr><tr><td>블루투스 이어폰으로 말하면 인식 안 됨</td><td>🎙를 누른 뒤 <b>"말씀하세요"</b>가 표시되면 말하세요 (이어폰 마이크가 켜지는 데 1초쯤 걸림). 화면에 나온 안내 문구를 따르고, 그래도 안 되면 키보드의 🎤 받아쓰기를 쓰세요</td></tr><tr><td>목소리가 안 나옴</td><td>태블릿 미디어 볼륨 확인, 자비스 설정의 <b>음성으로 대답하기</b> 체크 확인</td></tr></table></body></html>
