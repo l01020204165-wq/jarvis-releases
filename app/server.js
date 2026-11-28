@@ -326,8 +326,10 @@ const server = http.createServer(async (req, res) => {
   // Siri(아이폰 단축어)용: 글자를 받아 짧은 답을 글자로 돌려줌
   if (req.method === 'POST' && url === '/api/siri') {
     const say = t => { res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }); res.end(t); };
-    if (busy) return say('죄송합니다, 주인님. 지금 다른 요청을 처리하고 있습니다. 잠시 후 다시 불러 주세요.');
     let body; try { body = await readBody(req); } catch { return say('요청 형식이 잘못되었습니다.'); }
+    // 연결 테스트 (Claude를 부르지 않고 바로 응답)
+    if (body.ping) return say('연결되었습니다, 주인님. 자비스가 정상적으로 응답하고 있습니다.');
+    if (busy) return say('죄송합니다, 주인님. 지금 다른 요청을 처리하고 있습니다. 잠시 후 다시 불러 주세요.');
     const text = String(body.text || '').trim();
     if (!text) return say('네, 주인님. 무엇을 도와드릴까요?');
     const prompt = '[Siri 음성 대화입니다. 화면 없이 소리로만 전달되니 2~3문장으로 아주 짧게, 기호나 목록 없이 답하세요. '

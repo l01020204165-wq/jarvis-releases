@@ -1,36 +1,35 @@
 {
-  "version": "1.1.0",
+  "version": "1.2.0",
   "date": "2026-11-28",
   "notes": [
-    "화면 새 디자인: 상태마다 색과 움직임이 달라짐 (대기·듣기·생각·웹검색·자료·말하기·오류)",
-    "입력해도 전달되지 않던 문제 수정 (긴 답변을 읽다 음성이 멈추던 경우)",
-    "한글 입력 중 Enter가 무시되던 문제 수정",
-    "업데이트 위치를 자비스 전용 저장소로 변경"
+    "아이폰에서 \"시리야, 자비스\" 연결 안내 화면 추가 (설정 → 📱 연결 안내)",
+    "주소 복사·연결 테스트·단축어 앱 열기 버튼",
+    "아이폰 뒷면 두 번 톡톡 / 동작 버튼으로 자비스 부르기 안내"
   ],
   "base": "app/",
   "files": {
     "PC앱-삭제.bat": "b51ad11372b97b29fefda656d5850901c19708771e4b47f7f55e213f29fa0f16",
     "PC앱-설치.bat": "b86aac4b913ed9959e99c02b3f834d24ea98ceffe174d531cfe5aaff03d7b30b",
-    "README.md": "507bcd412bf0bcfef7e826466471ec6735f4e7ab96e8b0fe7a62304304767caa",
+    "README.md": "7f134af3c861c50c4863c7a5fab7525a961fe30fb4cfef373858d3166de14d06",
     "launcher.vbs": "fc3a4b25c9ae2476dc6ac56f9dc2d654e0b7dd43d1551f7e8101afa1233a46ea",
     "public/apple-touch-icon.png": "4fe4d6f4bc70ef05642bc607b0622df30e1d5084a943a73948f221a92aadf80f",
     "public/icon-192.png": "4db91bdf88da4624ac8dc9d6aeeeb4723b156e1b38d2b2bfe52056201adf468d",
     "public/icon-512.png": "e8de66017406682a75d7320809d47b40c07559154ce442a8cd22eb44a13fb318",
-    "public/index.html": "937718aaa0be84ff65759c1620aa4552f03561fe8fc97f4de64c1a4cbe335958",
+    "public/index.html": "a535619936f06371c2ecb984d39cec113d5140ad9b60de80a206e017a821eb0a",
     "public/jarvis.ico": "c4b69d30903532c812a672259de3ee3ece39e91d7b3bbddeb2b044203d7f1312",
     "public/manifest.webmanifest": "ea9571cda41730b61c73fb4db4bb26dec1068816203aed5aaf8517293b2632d9",
-    "public/sw.js": "cd3969ee277ffa9d5c783eb29c17291d78f3f64551850e7d6006abafd203cf6b",
+    "public/sw.js": "38a010c4044a394e3527e0e861e1cd082ac0d99ba69b1baca8e4033c48fe645b",
     "run.cmd": "4a78a3074e7428c78f9f82a55496c2efef1a58e126876dae61b9f5eb5a84d12b",
-    "server.js": "d6d62505fdfc4b421fc24d1caf489972f66c1c91aa63ebe0bb5bcafb23e492fb",
+    "server.js": "44a6d2ade2e9ae188a4159e5037c456fe0d84baa08bd3b52bd73f905ca002456",
     "start-mac-linux-tablet.sh": "64c3c997a30b3366b1b4d4664b314989201ee6331b7e45fe903a3af1ba9d722c",
     "start-mac-linux.sh": "859219be770678b46073496f5958b35499c9e2918699b47fabc4673cfbe2b2c1",
     "start-windows-tablet.bat": "184c782df30cd0ad7656fe91596ea7f10cba0dc9d5cae2c2fc61b2e4d4929f60",
     "start-windows.bat": "44ae82c8916d104b939ab7c9fec9568821cf81bc0dcfaa06dd3381c9da5ad6ae",
     "template/CLAUDE.md": "20004984614e8e2bc26d693adf9ae5025ddfea87dad8f73caa41c7cf98767538",
     "updater.js": "fb604b0b7a07d3b79c1ad37e0368d30f430a1d46b756275f08f0971aa6de473a",
-    "설치방법/1_PC_설치방법.pdf": "f4f040c6b1220ffb87fcb9a08e6916b4132af24bffb31414fe842ae886ea5aa3",
-    "설치방법/2_안드로이드태블릿_설치방법.pdf": "492e7e04065e117a4184ddfd52628bbc5ac943c0e4bf8ebe973900324a09d84c",
-    "설치방법/3_아이폰_설치방법.pdf": "a646529b767bb9d597120d9584dad87bd42de5ab55d301924c8ec2393ecff983"
+    "설치방법/1_PC_설치방법.pdf": "ae6f2d0dd4b4a075e8051e5fd1280fd25df1bba76a8de22e7bcaa5c6d8f2a0f9",
+    "설치방법/2_안드로이드태블릿_설치방법.pdf": "c5c6817cb29e72e01f89d3c59316919655dd66905c5767a4e135f2eaaaf7729c",
+    "설치방법/3_아이폰_설치방법.pdf": "2e29a1d8798505b44dd6975f1abcaefc7049908ede9b23f736be400102496d07"
   },
   "updateUrl": "https://raw.githubusercontent.com/l01020204165-wq/jarvis-releases/refs/heads/claude/jarvis-ai-app-lwa6wy/manifest.json"
 }

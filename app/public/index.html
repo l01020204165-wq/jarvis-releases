@@ -116,6 +116,16 @@
   dialog small{color:var(--dim);display:block;margin-top:6px;line-height:1.5;word-break:break-all}
   dialog menu{display:flex;justify-content:flex-end;gap:8px;padding:0;margin:16px 0 0}
   dialog input[type=text]{width:100%;background:#021019;border:1px solid var(--line);color:var(--text);padding:10px;border-radius:4px;font-size:16px}
+  dialog{max-height:88vh;overflow-y:auto}
+  .pill{display:inline-block;background:rgba(var(--accent-rgb),.12);border:1px solid rgba(var(--accent-rgb),.6);color:var(--accent);border-radius:5px;padding:4px 10px;font-size:13px;cursor:pointer;text-decoration:none;margin:4px 0}
+  .guide .steps{padding-left:20px;margin:10px 0;font-size:14px;line-height:1.6}
+  .guide .steps > li{margin:0 0 10px}
+  .guide .steps ul{padding-left:16px;margin:4px 0;font-size:13px}
+  .guide .tips{list-style:"› ";font-size:13px}
+  .guide code{background:#021019;border:1px solid var(--line);border-radius:4px;padding:2px 6px;color:var(--cyan2);word-break:break-all;font-size:12px}
+  .guide .copyrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0}
+  .guide .dim{color:var(--dim);font-size:12px}
+  .warnbox{background:rgba(255,184,77,.1);border:1px solid rgba(255,184,77,.5);color:var(--warn);border-radius:6px;padding:8px 10px;font-size:13px;margin:10px 0;line-height:1.5}
   dialog menu button{background:none;border:1px solid var(--cyan);color:var(--cyan);padding:6px 14px;border-radius:4px;cursor:pointer}
 </style>
 </head>
@@ -159,12 +169,47 @@
     <label>버전</label>
     <small><span id="verInfo">-</span> &nbsp;<button type="button" id="checkUpdBtn" style="background:none;border:1px solid var(--line);color:var(--cyan);border-radius:4px;padding:2px 8px;cursor:pointer">업데이트 확인</button></small>
     <small id="updInfo"></small>
-    <label>Siri 단축어 주소</label>
-    <small id="siriUrl">-</small>
-    <small id="siriKey"></small>
+    <label>아이폰 Siri</label>
+    <small><button type="button" id="siriGuideBtn" class="pill">📱 "시리야, 자비스" 연결 안내</button></small>
     <div class="row"><input type="checkbox" id="tts"> 음성으로 대답하기</div>
     <div class="row"><input type="checkbox" id="wake"> "자비스" 호출어 상시 대기</div>
     <menu><button type="button" id="quitBtn" style="margin-right:auto;display:none">자비스 끄기</button><button value="cancel">닫기</button><button id="saveBtn" value="ok">저장</button></menu>
+  </form>
+</dialog>
+
+<dialog id="siriDlg">
+  <form method="dialog" class="guide">
+    <h3 style="margin:0;color:var(--accent);letter-spacing:.15em">SIRI LINK</h3>
+    <small style="color:var(--text)">아이폰에서 <b>"시리야, 자비스"</b>로 부르는 단축어를 만듭니다. (5분, 처음 한 번만)</small>
+    <div class="warnbox" id="siriPcWarn">⚠ 지금은 PC에서 보고 계십니다. 아래 주소는 PC 전용이라 아이폰에서는 안 됩니다.<br>
+      <b>아이폰의 자비스 앱(홈 화면 아이콘)</b>에서 이 안내를 다시 열어 주세요.</div>
+    <ol class="steps">
+      <li><b>내 자비스 주소 복사</b>
+        <div class="copyrow"><code id="siriUrl">-</code><button type="button" data-copy="siriUrl" class="pill">복사</button></div>
+        <div class="copyrow" id="siriKeyRow" hidden>접속 키 <code id="siriKey">-</code><button type="button" data-copy="siriKey" class="pill">복사</button></div>
+        <button type="button" id="siriTest" class="pill">🔌 연결 테스트</button> <span id="siriTestOut"></span>
+      </li>
+      <li><b>단축어 앱 열기</b> <a class="pill" href="shortcuts://create-shortcut">단축어 앱 열기</a><br>
+        오른쪽 위 <b>＋</b> → 맨 위 이름을 <b>자비스</b>로 바꾸기</li>
+      <li><b>동작 추가</b> → 검색 <b>받아쓰기</b> → <b>텍스트 받아쓰기</b><br><span class="dim">▸ 눌러서 언어: 한국어</span></li>
+      <li><b>동작 추가</b> → 검색 <b>URL</b> → <b>URL 콘텐츠 가져오기</b>
+        <ul>
+          <li>파란 <b>URL</b> 글자를 누르고 1번에서 복사한 주소 <b>붙여넣기</b></li>
+          <li><b>▸</b> 펼치기 → 방법: <b>POST</b></li>
+          <li>요청 본문: <b>JSON</b> → <b>새로운 필드 추가</b> → <b>텍스트</b></li>
+          <li>키: <code>text</code> · 값: 키보드 위 <b>받아쓴 텍스트</b> 선택</li>
+          <li id="siriKeyStep" hidden><b>헤더</b> → 새로운 헤더 추가 → 키 <code>X-Jarvis-Key</code> · 값: 1번의 접속 키</li>
+        </ul></li>
+      <li><b>동작 추가</b> → 검색 <b>말하기</b> → <b>텍스트 말하기</b></li>
+      <li>오른쪽 위 <b>완료</b> → <b>"시리야, 자비스"</b> 라고 불러 보세요!</li>
+    </ol>
+    <label>더 빠르게 부르기</label>
+    <ul class="steps tips">
+      <li><b>아이폰 뒷면 두 번 톡톡</b>: 설정 → 손쉬운 사용 → 터치 → <b>뒷면 탭</b> → 이중 탭 → <b>자비스</b></li>
+      <li><b>동작 버튼</b> (아이폰 15 Pro 이상): 설정 → 동작 버튼 → 단축어 → <b>자비스</b></li>
+      <li><b>에어팟·애플워치·CarPlay</b>: "시리야, 자비스" 그대로 됩니다</li>
+    </ul>
+    <menu><button value="cancel">닫기</button></menu>
   </form>
 </dialog>
 
@@ -765,10 +810,45 @@
     $('tts').checked = cfg.tts; $('wake').checked = cfg.wake;
     try { const i = await (await api('/api/info')).json(); $('homePath').textContent = i.home; $('modelName').textContent = i.model;
       $('verInfo').textContent = i.version; $('updInfo').textContent = updDesc(i.update);
-      $('siriUrl').textContent = location.origin + '/api/siri';
-      $('siriKey').textContent = (i.lan && location.protocol === 'http:') ? '헤더 X-Jarvis-Key: ' + i.accessKey : ''; } catch {}
+      siriInfo = i; } catch {}
     $('settings').showModal();
   };
+  // ---------- 아이폰 Siri 연결 안내 ----------
+  let siriInfo = null;
+  async function openSiriGuide(){
+    if (!siriInfo){ try { siriInfo = await (await api('/api/info')).json(); } catch {} }
+    const needKey = !!(siriInfo && siriInfo.lan && location.protocol === 'http:');
+    $('siriUrl').textContent = location.origin + '/api/siri';
+    $('siriKey').textContent = needKey ? siriInfo.accessKey : '';
+    $('siriKeyRow').hidden = $('siriKeyStep').hidden = !needKey;
+    $('siriPcWarn').hidden = !['localhost','127.0.0.1'].includes(location.hostname);
+    $('siriTestOut').textContent = '';
+    if ($('settings').open) $('settings').close();
+    $('siriDlg').showModal();
+  }
+  function copyText(t, btn){
+    const done = () => { const o = btn.textContent; btn.textContent = '복사됨 ✓'; setTimeout(() => btn.textContent = o, 1500); };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(t).then(done).catch(() => fallback());
+    else fallback();
+    function fallback(){
+      const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      $('siriDlg').appendChild(ta); ta.select(); ta.setSelectionRange(0, t.length);
+      try { document.execCommand('copy'); done(); } catch { prompt('아래 내용을 길게 눌러 복사하세요', t); }
+      ta.remove();
+    }
+  }
+  $('siriGuideBtn').onclick = openSiriGuide;
+  document.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => copyText($(b.dataset.copy).textContent, b));
+  $('siriTest').onclick = async () => {
+    const out = $('siriTestOut'); out.textContent = '확인 중…'; out.style.color = '';
+    try {
+      const r = await api('/api/siri', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ ping: true }) });
+      const t = await r.text();
+      out.textContent = r.ok ? '✓ ' + t : '✕ 연결 실패 (' + r.status + ')';
+      out.style.color = r.ok ? '#28ffaa' : 'var(--warn)';
+    } catch { out.textContent = '✕ 연결 실패: 자비스가 켜져 있는지, Tailscale이 켜져 있는지 확인하세요'; out.style.color = 'var(--warn)'; }
+  };
+
   // ---------- 업데이트 ----------
   let upd = null, updLater = false;
   function showUpdate(u){
@@ -836,6 +916,10 @@
   .then(() => api('/api/info')).then(r => r.json()).then(i => {
     showUpdate(i.update);
     $('tVer').textContent = 'v' + i.version;
+    if (/iPhone|iPad|iPod/.test(navigator.userAgent) && !store.get('siriHint', false)){
+      store.set('siriHint', true);
+      setTimeout(() => addMsg('j', '주인님, 아이폰에서는 "시리야, 자비스"로도 저를 부르실 수 있습니다. 설정 → 📱 연결 안내를 눌러 보세요.'), 600);
+    }
     addMsg('j', '시스템 온라인. 안녕하세요, 주인님. 무엇을 도와드릴까요?' + (i.hasSession ? '\n(이전 대화를 이어갑니다. 새로 시작하려면 "새 대화"를 누르세요.)' : ''));
   }).catch(() => { addMsg('err', '로컬 서버에 연결할 수 없습니다. start 파일로 자비스를 실행했는지 확인해 주세요.'); setState('offline'); });
   if (cfg.wake && window.isSecureContext) startRec('wake');

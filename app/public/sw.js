@@ -1,5 +1,5 @@
 // 앱 화면만 저장해 두고, 대화(/api)는 항상 PC 자비스로 직접 보냄
-const CACHE = 'jarvis-v3';
+const CACHE = 'jarvis-v4';
 const SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => {
