@@ -186,6 +186,9 @@
   .mt.none{color:var(--dim);display:block}
   #rmList .mt .tm{flex:0 0 auto;color:#ffd166}#rmList{margin-top:6px}
   #briefBtn.busy{opacity:.5;pointer-events:none}
+  #camDot{position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:60;display:none;font-size:10px;letter-spacing:.25em;color:#ff4d5e;cursor:pointer;text-shadow:0 0 8px #ff4d5e;animation:camblink 1.6s infinite}
+  #camDot.on{display:block}@keyframes camblink{50%{opacity:.35}}
+  #camBtn.on{color:#ff6b78;border-color:#ff6b78}
   .side .go{display:block;margin-top:10px;text-align:center;border:1px solid rgba(var(--accent-rgb),.5);color:var(--accent);padding:6px;letter-spacing:.2em;text-decoration:none;font-size:11px}
   .side .go:hover{background:rgba(var(--accent-rgb),.12);box-shadow:0 0 14px rgba(var(--accent-rgb),.4)}
   .diag{display:grid;grid-template-columns:50px 1fr;gap:7px 8px;align-items:center;margin-bottom:12px}
@@ -222,6 +225,7 @@
 </style>
 </head>
 <body>
+<div id="camDot" title="카메라가 켜져 있습니다. 눌러서 끄기">● CAM ON</div>
 <div id="vizCard"><div class="vh"><span>VISUAL · 이미지로 보기</span><button type="button" id="vizX">끄기 ✕</button></div><img id="vizImg" alt=""></div>
 <div class="dropov" id="dropOv"><div>여기에 놓으세요<small>엑셀 · PPT · 워드 · PDF · 사진 · 텍스트 파일</small></div></div>
 <canvas id="bg"></canvas>
@@ -229,7 +233,7 @@
 <div class="app">
   <header>
     <div><b>J.A.R.V.I.S.</b><span class="sub">&nbsp; JUST A RATHER VERY INTELLIGENT SYSTEM</span></div>
-    <div><span id="clock"></span> &nbsp;<button id="logBtn">대화 기록</button> <button id="newBtn">새 대화</button> <button id="briefBtn" title="오늘 브리핑 (일정·날씨·메일·회의 녹음)">브리핑</button> <button id="officeBtn" onclick="location.href='/office'">사무실</button> <button id="settingsBtn">설정</button></div>
+    <div><span id="clock"></span> &nbsp;<button id="logBtn">대화 기록</button> <button id="newBtn">새 대화</button> <button id="camBtn" title="카메라 켜기/끄기 (모션 감지·물건 인식, 영상은 저장하지 않음)">카메라</button> <button id="briefBtn" title="오늘 브리핑 (일정·날씨·메일·회의 녹음)">브리핑</button> <button id="officeBtn" onclick="location.href='/office'">사무실</button> <button id="settingsBtn">설정</button></div>
   </header>
   <main class="stage">
     <div class="core">
@@ -256,6 +260,7 @@
       <div class="kv"><span>DATE</span><b id="dgDate">-</b></div>
       <div class="kv"><span>MODEL</span><b id="dgModel">-</b></div>
       <div class="kv"><span>MODE</span><b id="dgMode">-</b></div>
+      <div class="kv"><span>PRESENCE</span><b id="dgPres">CAM OFF</b></div>
       <div id="todayBox">
         <h4 id="todayHd" title="눌러서 새로고침">TODAY <span id="todayAt">-</span></h4>
         <div class="wx" id="wxBox"><span class="ic">…</span><div class="ds">날씨 불러오는 중</div></div>
@@ -947,6 +952,18 @@
       speak(msg).then(talkContinue);
       return;
     }
+    // "이거 뭐야?" "이거 보관해줘" → 카메라로 지금 보이는 것을 찍어 같이 보냄
+    if (!pending.length && /(이거|이것|이\s*물건|이\s*서류|이\s*종이|이\s*제품|손에\s*든|들고\s*있는)/.test(text) && /(뭐|무엇|뭔지|알려|설명|읽어|보관|찍어|저장)/.test(text) && text.length < 40){
+      if (!(window.JVision && JVision.on)){
+        $('input').value = ''; addMsg('u', text); const m = '카메라가 꺼져 있습니다, leedong님. 위쪽의 카메라 버튼을 눌러 켜 주세요.'; addMsg('j', m); if (cfg.tts || talk) speak(m); return;
+      }
+      const b = await JVision.snapshot(960, .85);
+      if (b){
+        pending.push({ blob: b, name: 'camera.jpg', url: URL.createObjectURL(b), image: true }); renderAttach();
+        text += ' (방금 카메라로 찍은 사진입니다. 사진 속 물건·서류를 보고 답해 주세요.)';
+        if (/(보관|저장|찍어)/.test(text)) { const cb = await JVision.snapshot(960, .85); fetch('/api/camera/snap?kind=user&label=' + encodeURIComponent('요청'), { method:'POST', headers:{'content-type':'application/octet-stream'}, body: cb }).catch(() => {}); }
+      }
+    }
     // "브리핑 해줘" → 일정·날씨·메일·녹음을 말로 정리
     if (!pending.length && /(브리핑|오늘 (할 ?일|일정) (정리|알려|말해)|아침 보고)/.test(text) && !/(만들|작성|보고서)/.test(text)){
       $('input').value = ''; addMsg('u', text); runBriefing(true); return;
@@ -999,6 +1016,8 @@
           if (ev.type === 'text'){ out += ev.text; el.textContent = stripViz(out).trim() || '…'; setCaption('j', el.textContent); if (toolKind && out.trim()) toolKind = null; }
           else if (ev.type === 'office'){ trackOffice(ev.id, ev.title, box); }
           else if (ev.type === 'reminder'){ setTimeout(loadReminders, 300); }
+          else if (ev.type === 'pcfiles'){ showPcFiles(box, ev.items || []); }
+          else if (ev.type === 'camshots'){ showCamShots(box, ev.items || []); }
           else if (ev.type === 'tool'){
             const d = document.createElement('div');
             d.textContent = ev.label + (ev.detail ? ': ' + ev.detail : '');
@@ -1136,6 +1155,68 @@
     } catch { $('officePanel').style.display = 'none'; }
   }
   setInterval(() => refreshOffice(), 6000); refreshOffice(true);
+
+  // ---------- 카메라 (눈) ----------
+  function showCamShots(box, items){
+    const th = box.querySelector('.thumbs');
+    items.slice(0, 12).forEach(it => {
+      const w = document.createElement('div'); w.style.cssText = 'width:120px;font-size:10px;color:var(--dim)';
+      const im = new Image(); im.src = it.url; im.style.cssText = 'width:120px;height:90px;object-fit:cover;cursor:zoom-in;border-radius:4px;border:1px solid var(--line)'; im.onclick = () => lightbox(it.url);
+      const c = document.createElement('div'); c.textContent = it.time + ' ' + it.label + (it.desc && !/만드는 중/.test(it.desc) ? ' · ' + it.desc : ''); c.style.cssText = 'overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+      w.append(im, c); th.appendChild(w);
+    });
+    if (items.length){ try { openLog(); } catch {} }
+  }
+  let visionLoaded = null, lastGreet = 0;
+  function setPres(t){ $('dgPres').textContent = t; }
+  async function camOn(){
+    if (!visionLoaded) visionLoaded = new Promise((res, rej) => { const s = document.createElement('script'); s.src = '/vision.js'; s.onload = res; s.onerror = () => rej(new Error('vision.js')); document.head.appendChild(s); });
+    await visionLoaded;
+    if (!JVision._wired){
+      JVision._wired = true;
+      JVision.onEvent('state', st => { $('camDot').classList.toggle('on', st.on); $('camBtn').classList.toggle('on', st.on); setPres(st.on ? '준비 중…' : 'CAM OFF'); });
+      JVision.onEvent('model', () => setPres(JVision.present ? '자리에 있음' : '대기'));
+      JVision.onEvent('error', e => { setPres('오류'); });
+      JVision.onEvent('arrive', d => {
+        setPres('자리에 있음');
+        const now = Date.now();
+        if (d.awayMs >= 10 * 60000 && now - lastGreet > 30 * 60000){ lastGreet = now; const m = '다시 오셨군요, leedong님. 필요하시면 "브리핑 해줘"라고 말씀해 주세요.'; addMsg('j', m); if (!busy) speak(m); }
+      });
+      JVision.onEvent('leave', () => setPres('자리 비움'));
+      JVision.onEvent('object', async o => {
+        try {
+          const b = await JVision.crop(o.box, .3); if (!b) return;
+          const r = await fetch('/api/camera/snap?kind=auto&label=' + encodeURIComponent(o.label), { method:'POST', headers:{'content-type':'application/octet-stream'}, body: b });
+          if (!r.ok) return;
+          const box = addMsg('j', '📷 손에 든 물건을 보관했습니다: ' + o.label + ' (' + Math.round(o.score * 100) + '%) — 곧 설명을 붙여 정리합니다.');
+          const im = new Image(); im.src = URL.createObjectURL(b); im.style.cssText = 'max-width:160px;border-radius:6px;border:1px solid var(--line);cursor:zoom-in'; im.onclick = () => lightbox(im.src); box.querySelector('.thumbs').appendChild(im);
+        } catch {}
+      });
+    }
+    await JVision.start(); store.set('camOn', true);
+  }
+  function camOff(){ try { JVision.stop(); } catch {} store.set('camOn', false); }
+  $('camBtn').onclick = async () => {
+    if (window.JVision && JVision.on) return camOff();
+    try { await camOn(); } catch (e){ setPres('오류'); addMsg('err', '카메라를 켜지 못했습니다: ' + (e.name === 'NotAllowedError' ? '카메라 사용을 허용해 주세요.' : e.name === 'NotFoundError' ? '카메라를 찾을 수 없습니다.' : e.message)); }
+  };
+  $('camDot').onclick = camOff;
+  window.addEventListener('pagehide', () => { try { window.JVision && JVision.stop(); } catch {} });
+  if (store.get('camOn', false)) setTimeout(() => camOn().catch(() => store.set('camOn', false)), 2500);
+
+  // ---------- PC 파일 찾기 결과 (눌러서 열기) ----------
+  function showPcFiles(box, items){
+    const th = box.querySelector('.thumbs');
+    items.forEach(it => {
+      const row = document.createElement('div'); row.style.cssText = 'width:100%;display:flex;gap:6px;align-items:center;margin:3px 0';
+      const b = document.createElement('a'); b.className = 'pill'; b.href = '#'; b.textContent = '📄 ' + it.name; b.title = it.folder + ' · ' + it.date;
+      b.onclick = async e => { e.preventDefault(); b.textContent = '⏳ ' + it.name; try { const r = await api('/api/pc/open', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ id: it.id }) }); const j = await r.json(); b.textContent = (j.ok ? '✅ ' : '⚠ ') + it.name; } catch { b.textContent = '⚠ ' + it.name; } };
+      const f = document.createElement('a'); f.className = 'pill'; f.href = '#'; f.textContent = '폴더'; f.onclick = e => { e.preventDefault(); api('/api/pc/reveal', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ id: it.id }) }); };
+      const d = document.createElement('small'); d.style.cssText = 'color:var(--dim);font-size:10px'; d.textContent = it.date;
+      row.append(b, f, d); th.appendChild(row);
+    });
+    if (items.length){ try { openLog(); } catch {} }
+  }
 
   // ---------- 알림 · 일정 임박 알림 · 아침 브리핑 ----------
   function chime(){
