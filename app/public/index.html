@@ -932,6 +932,13 @@
       speak(msg).then(talkContinue);
       return;
     }
+    // "사무실에서 만든 자료 보여줘" → AI를 거치지 않고 사무실 보고서 이미지를 대화창에 바로 올려 보여줌
+    if (!pending.length && /(자료|서류|보고서|문서|결과물|점검표|회의록|엑셀|파워포인트|PPT|워드|표)/i.test(text) && /(보여|띄워|열어|보기|올려|보고싶|보고 싶|확인)/.test(text)
+        && !/(만들어|작성해|써줘|제작|변환|수정해|고쳐|메일|보내)/.test(text) && /(사무실|만들었|만든|작성했|작성한|서랍|지난|최근|했던|rev)/i.test(text)){
+      $('input').value = ''; addMsg('u', text);
+      showOfficeDocs(text);
+      return;
+    }
     // "사무실 화면 띄워줘" 같은 화면 전환 명령은 AI를 거치지 않고 바로 사무실 화면으로 이동
     if (!pending.length && /사무실/.test(text) && /(화면|보여|띄워|띄어|열어|이동|전환|구경|들어가|가자|가줘)/.test(text) && !/(작성|만들|정리해|변환|수정)/.test(text)){
       $('input').value = ''; addMsg('u', text);
@@ -1005,6 +1012,38 @@
   }
 
   // ---------- AI 사무실 연동 ----------
+  // ---------- 사무실 자료 보여주기 ----------
+  function lightbox(src){
+    const ov = document.createElement('div');
+    ov.style.cssText = 'position:fixed;inset:0;z-index:99;background:rgba(0,6,12,.92);display:flex;align-items:center;justify-content:center;cursor:zoom-out;padding:16px';
+    ov.innerHTML = '<img style="max-width:100%;max-height:100%;background:#fff;box-shadow:0 0 40px rgba(0,200,255,.4)">';
+    ov.firstChild.src = src; ov.onclick = () => ov.remove(); document.body.appendChild(ov);
+  }
+  async function showOfficeDocs(text, pickId){
+    let jobs = [];
+    try { jobs = ((await (await api('/api/office/state')).json()).jobs || []).filter(j => j.rev && j.status !== 'error'); } catch {}
+    jobs.sort((a, b) => String(b.updated || '').localeCompare(String(a.updated || '')));
+    if (!jobs.length){ const m = '아직 사무실에서 만든 자료가 없습니다, leedong님.'; addMsg('j', m); if (cfg.tts || talk) speak(m); return; }
+    let job = pickId ? jobs.find(j => j.id === pickId) : null;
+    if (!job){
+      const words = (text || '').replace(/[^0-9A-Za-z가-힣 ]/g, ' ').split(/\s+/).filter(w => w.length >= 2 && !/^(사무실|에서|만든|만들었던|자료|서류|보여줘|보여|띄워줘|보고서|문서|최근|지난|했던|작성한|작성했던|해서)$/.test(w));
+      job = jobs.find(j => words.some(w => (j.title + ' ' + (j.docType || '')).includes(w))) || jobs[0];
+    }
+    let full; try { full = await (await api('/api/office/jobs/' + job.id)).json(); } catch { addMsg('err', '자료를 불러오지 못했습니다.'); return; }
+    const r = full.revs[full.revs.length - 1];
+    const msg = '사무실 자료입니다, leedong님. "' + job.title + '" ' + (r ? r.rev.toUpperCase() : '') + ' 입니다. 이미지를 누르면 크게 보입니다.';
+    const mb = addMsg('j', msg), th = mb.querySelector('.thumbs');
+    ((r && r.pages) || []).slice(0, 6).forEach(p => { const im = new Image(); im.className = 'rep'; im.src = '/api/office/jobs/' + job.id + '/img/' + r.rev + '/' + p; im.onclick = () => lightbox(im.src); th.appendChild(im); });
+    if (!((r && r.pages) || []).length) th.textContent = '(미리보기 이미지가 없습니다. 사무실에서 확인해 주세요.)';
+    const others = jobs.filter(j => j.id !== job.id).slice(0, 5);
+    if (others.length){
+      const row = document.createElement('div'); row.className = 'thumbs';
+      others.forEach(j => { const b = document.createElement('a'); b.className = 'pill'; b.href = '#'; b.textContent = '📄 ' + j.title.slice(0, 18); b.onclick = e => { e.preventDefault(); showOfficeDocs('', j.id); }; row.appendChild(b); });
+      row.style.width = '100%'; th.appendChild(row);
+    }
+    const a = document.createElement('a'); a.className = 'pill'; a.href = '/office#' + job.id; a.textContent = '📋 사무실에서 열기'; a.style.width = 'fit-content'; th.appendChild(a);
+    if (cfg.tts || talk) speak('사무실 자료를 화면에 올렸습니다, leedong님.');
+  }
   const STEP_MARK = { wait:'○', run:'◉', done:'●', error:'✕' };
   function trackOffice(id, title, box){
     const card = document.createElement('div'); card.className = 'officecard';
