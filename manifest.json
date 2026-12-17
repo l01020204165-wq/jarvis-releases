@@ -1,10 +1,9 @@
 {
-  "version": "1.5.0",
+  "version": "1.6.0",
   "date": "2026-12-17",
   "notes": [
-    "AI 사무실 3D 화면 추가 (우주 정거장 사무실을 입체로, 끌어서 돌리기·확대)",
-    "책상 위 홀로그램 현황판에 직원별 실시간 상태 표시",
-    "3D를 쓸 수 없는 기기는 자동으로 기존 2D 화면 유지"
+    "구글 캘린더·Gmail 연동 (일정 조회·등록, 메일 확인·발송)",
+    "'나에게 메일 보내줘' 는 dg-lee@meechang.co.kr 로 발송"
   ],
   "base": "app/",
   "files": {
@@ -13,7 +12,7 @@
     "README.md": "7f134af3c861c50c4863c7a5fab7525a961fe30fb4cfef373858d3166de14d06",
     "launcher.vbs": "fc3a4b25c9ae2476dc6ac56f9dc2d654e0b7dd43d1551f7e8101afa1233a46ea",
     "run.cmd": "4a78a3074e7428c78f9f82a55496c2efef1a58e126876dae61b9f5eb5a84d12b",
-    "server.js": "160d073d68458b00f8442808fa69f499f0387ba7e52121a3f667b3266ec6db6f",
+    "server.js": "11bffc43ea857ec2cff82d406fbcde20abd7a2e2178434eb2e62abb006585b55",
     "updater.js": "fb604b0b7a07d3b79c1ad37e0368d30f430a1d46b756275f08f0971aa6de473a",
     "pin.js": "e9c2e4bb713e111455d72a120e35421ea97e40f32da184d87e451482b4002bbf",
     "office.js": "92e62deababcdfc602588e697e86c5929d64ed0e5393b23d9cd026260117b9f5",

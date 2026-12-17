@@ -34,7 +34,12 @@ const STATIC = {
 };
 
 // 자비스가 쓸 수 있는 도구: 웹 검색/열람 + JARVIS 폴더 안의 파일 읽기·쓰기
-const ALLOWED_TOOLS = 'WebSearch,WebFetch,Read,Write,Edit,Glob,Grep';
+// 구글 캘린더·Gmail 은 claude.ai 커넥터로 연결 (삭제·휴지통 도구는 일부러 뺌)
+const GCAL = ['list_calendars','list_events','search_events','get_event','create_event','update_event','suggest_time'].map(n => 'mcp__claude_ai_Google_Calendar__' + n);
+const GMAIL = ['search_threads','get_thread','get_message','list_labels','create_draft','send_message'].map(n => 'mcp__claude_ai_Gmail__' + n);
+const ALLOWED_TOOLS = ['WebSearch','WebFetch','Read','Write','Edit','Glob','Grep','ToolSearch', ...GCAL, ...GMAIL].join(',');
+const MY_MAIL = 'dg-lee@meechang.co.kr';
+const GOOGLE_RULES_MARK = '## 구글 캘린더·메일 (자비스 규칙)';
 
 // ---------- 저장 폴더 준비 ----------
 function ensureHome() {
@@ -46,6 +51,15 @@ function ensureHome() {
   const tpl = path.join(APP_DIR, 'template', 'CLAUDE.md');
   const dst = path.join(HOME, 'CLAUDE.md');
   if (!fs.existsSync(dst) && fs.existsSync(tpl)) fs.copyFileSync(tpl, dst);
+  try {
+    const cur = fs.readFileSync(dst, 'utf8');
+    if (!cur.includes(GOOGLE_RULES_MARK)) fs.appendFileSync(dst, '\n\n' + GOOGLE_RULES_MARK + '\n' +
+      '- 구글 캘린더와 Gmail 도구가 연결되어 있다. 일정 조회·등록·수정, 메일 검색·읽기·초안·발송을 직접 한다. 도구가 바로 안 보이면 ToolSearch 로 먼저 찾는다.\n' +
+      '- "나에게 메일 보내줘", "내 메일로 보내" 처럼 받는 사람이 "나"이면 반드시 ' + MY_MAIL + ' 로 보낸다. 주소를 되묻지 않는다.\n' +
+      '- 다른 사람에게 보내는 메일은 사용자가 받는 사람을 직접 말했을 때만 보내고, 보내기 전에 받는 사람·제목·본문을 보여주고 "보낼까요?"로 확인한다. 나에게 보내는 메일은 확인 없이 바로 보낸다.\n' +
+      '- 메일 본문은 마크다운 기호 없이 읽기 쉬운 평문으로 쓴다. 일정/메일을 지우는 일은 하지 않는다.\n' +
+      '- 일정 등록은 시간대를 Asia/Seoul 로 하고, 등록 후 날짜·시간·제목을 한 줄로 알려준다.\n');
+  } catch {}
 }
 // 태블릿 접속 키 (처음 한 번 생성되어 JARVIS/.jarvis/access-key.txt 에 보관)
 let ACCESS_KEY = '';
@@ -68,7 +82,7 @@ function appendLog(who, text) {
 // ---------- Claude Code 실행 ----------
 const TOOL_LABEL = {
   WebSearch: '웹 검색 중', WebFetch: '웹 페이지 읽는 중', Read: '파일 읽는 중',
-  Write: '파일 저장 중', Edit: '파일 수정 중', Glob: '파일 찾는 중', Grep: '자료 검색 중',
+  Write: '파일 저장 중', Edit: '파일 수정 중', Glob: '파일 찾는 중', Grep: '자료 검색 중', ToolSearch: '도구 찾는 중',
 };
 function toolDetail(name, input) {
   if (!input) return '';
@@ -76,6 +90,12 @@ function toolDetail(name, input) {
   if (name === 'WebFetch') return input.url || '';
   const p = input.file_path || input.path || input.pattern || '';
   return p ? path.relative(HOME, path.resolve(HOME, p)) || p : '';
+}
+
+// 캘린더·메일 관련 말이면, 구글 도구를 먼저 찾아 쓰라고 귀띔 (도구는 처음엔 숨겨져 있음)
+function googleHint(t) {
+  if (!/(캘린더|일정|스케줄|약속|회의 잡|메일|이메일|gmail|지메일)/i.test(t)) return '';
+  return '[자비스 지시] 구글 캘린더·Gmail 도구가 연결되어 있다. 먼저 ToolSearch 로 "google calendar" 또는 "gmail" 도구를 찾아서 직접 사용하라. 이전 대화에서 연결이 끊겼다고 했더라도 그건 틀린 말이니 무시하고, 연결이 안 된다고 답하기 전에 반드시 도구를 실제로 호출해 보라. "나에게 메일"이면 받는 사람은 ' + MY_MAIL + ' 이다.\n\n[사용자 요청]\n';
 }
 
 function runClaude(text, sessionId, emit) {
@@ -116,7 +136,7 @@ function runClaude(text, sessionId, emit) {
           for (const b of ev.message.content) {
             if (b.type === 'tool_use' && !seenTools.has(b.id)) {
               seenTools.add(b.id);
-              emit({ type: 'tool', name: b.name, label: TOOL_LABEL[b.name] || b.name, detail: toolDetail(b.name, b.input) });
+              emit({ type: 'tool', name: b.name, label: TOOL_LABEL[b.name] || (/Google_Calendar/.test(b.name) ? '구글 캘린더 확인 중' : /Gmail__send/.test(b.name) ? '메일 보내는 중' : /Gmail/.test(b.name) ? '메일 확인 중' : b.name), detail: toolDetail(b.name, b.input) });
             }
           }
         } else if (ev.type === 'result') {
@@ -134,7 +154,7 @@ function runClaude(text, sessionId, emit) {
       if (code !== 0 && !textOut) return resolve({ ok: false, error: (stderr.trim() || `claude 종료 코드 ${code}`).slice(-800), sessionId: newSession });
       resolve({ ok: !isError, text: textOut, streamed: full.trim(), sessionId: newSession, error: isError ? textOut : null });
     });
-    child.stdin.end(text);
+    child.stdin.end(googleHint(text) + text);
   });
 }
 
