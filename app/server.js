@@ -11,6 +11,7 @@ const os = require('os');
 const { spawn } = require('child_process');
 const crypto = require('crypto');
 const updater = require('./updater');
+const pinGate = require('./pin');
 
 const PORT = Number(process.env.JARVIS_PORT || 7777);
 const HOME = path.resolve(process.env.JARVIS_HOME || path.join(os.homedir(), 'JARVIS'));
@@ -229,6 +230,8 @@ const SIRI_TIMEOUT_MS = Number(process.env.JARVIS_SIRI_TIMEOUT || 45) * 1000;
 const server = http.createServer(async (req, res) => {
   if (!originAllowed(req)) return json(res, 403, { error: 'forbidden' });
   const url = req.url.split('?')[0];
+  if (await pinGate.handle(req, res, url)) return; // 4자리 암호 확인 (pin.js)
+  if (office && await office.handlePage(req, res, url)) return; // AI 사무실 화면 (office.js)
 
   if (req.method === 'GET' && STATIC[url]) {
     const [file, type] = STATIC[url];
@@ -249,6 +252,7 @@ const server = http.createServer(async (req, res) => {
     return json(res, 401, { error: '접속 키가 맞지 않습니다.' });
   }
   if (url.startsWith('/api/') && !authorized(req)) return json(res, 401, { error: 'pair' });
+  if (office && await office.handleApi(req, res, url)) return; // AI 사무실 API (office.js)
 
   if (req.method === 'GET' && url === '/api/info') {
     return json(res, 200, { home: HOME, model: MODEL || '계정 기본값', hasSession: !!loadState().sessionId, lan: LAN, accessKey: LAN ? ACCESS_KEY : null, version: updater.readVersion().version, update: updater.status() });
@@ -264,6 +268,23 @@ const server = http.createServer(async (req, res) => {
     const text = String(body.text || '').trim();
     const files = (Array.isArray(body.files) ? body.files : []).slice(0, 10).map(checkAttachment).filter(Boolean);
     if (!text && !files.length) return json(res, 400, { error: 'empty' });
+
+    // 서류 업무(PPT·엑셀·워드·회의록 등)는 AI 사무실로 넘김. 일반 대화로 하려면 "대화:" 를 앞에 붙임
+    if (office) {
+      let d = null; try { d = office.detect(text, files); } catch {}
+      if (d) {
+        const r = office.createJob({ ...d, files, remember: false });
+        if (r && r.id) {
+          const msg = `사무실로 업무를 넘겼습니다, leedong님. 직원들이 "${d.title}" 작업을 시작했습니다. 끝나면 보고 이미지를 보여드리겠습니다.`;
+          appendLog('나', text + (files.length ? '\n(첨부: ' + files.join(', ') + ')' : ''));
+          appendLog('자비스', msg + ` (사무실 업무 ${r.id})`);
+          res.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' });
+          res.write(JSON.stringify({ type: 'office', id: r.id, title: d.title }) + '\n');
+          res.write(JSON.stringify({ type: 'done', text: msg }) + '\n');
+          return res.end();
+        }
+      }
+    }
 
     let prompt = text, logText = text;
     if (files.length) {
@@ -328,16 +349,16 @@ const server = http.createServer(async (req, res) => {
     const say = t => { res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' }); res.end(t); };
     let body; try { body = await readBody(req); } catch { return say('요청 형식이 잘못되었습니다.'); }
     // 연결 테스트 (Claude를 부르지 않고 바로 응답)
-    if (body.ping) return say('연결되었습니다, 주인님. 자비스가 정상적으로 응답하고 있습니다.');
-    if (busy) return say('죄송합니다, 주인님. 지금 다른 요청을 처리하고 있습니다. 잠시 후 다시 불러 주세요.');
+    if (body.ping) return say('연결되었습니다, leedong님. 자비스가 정상적으로 응답하고 있습니다.');
+    if (busy) return say('죄송합니다, leedong님. 지금 다른 요청을 처리하고 있습니다. 잠시 후 다시 불러 주세요.');
     const text = String(body.text || '').trim();
-    if (!text) return say('네, 주인님. 무엇을 도와드릴까요?');
+    if (!text) return say('네, leedong님. 무엇을 도와드릴까요?');
     const prompt = '[Siri 음성 대화입니다. 화면 없이 소리로만 전달되니 2~3문장으로 아주 짧게, 기호나 목록 없이 답하세요. '
       + '자료 정리나 긴 작업은 파일로 저장하고 저장했다고만 말하세요.]\n' + text;
     const job = converse(prompt, '(Siri) ' + text, () => {});
     const timeout = new Promise(r => setTimeout(() => r(null), SIRI_TIMEOUT_MS));
     const r = await Promise.race([job, timeout]);
-    if (!r) return say('조사에 시간이 조금 걸리고 있습니다, 주인님. 끝나면 자비스 앱의 대화 기록에 남겨 두겠습니다.');
+    if (!r) return say('조사에 시간이 조금 걸리고 있습니다, leedong님. 끝나면 자비스 앱의 대화 기록에 남겨 두겠습니다.');
     return say(r.ok ? (r.text || '완료했습니다.') : '죄송합니다, 오류가 발생했습니다. ' + String(r.error || '').slice(0, 120));
   }
   json(res, 404, { error: 'not found' });
@@ -352,6 +373,10 @@ function lanAddresses() {
 
 ensureHome();
 loadAccessKey();
+// AI 사무실 (office.js 가 없거나 오류여도 자비스 본체는 정상 동작)
+let office = null;
+try { office = require('./office')({ HOME, APP_DIR, CLAUDE_BIN, IS_WIN, readBody, json, checkAttachment }); }
+catch (e) { console.log('  [AI 사무실] 불러오지 못했습니다: ' + e.message); }
 updater.startAutoCheck(m => console.log(m));
 server.listen(PORT, LAN ? '0.0.0.0' : '127.0.0.1', () => {
   console.log('');

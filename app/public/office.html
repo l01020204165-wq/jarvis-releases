@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 사무실 · J.A.R.V.I.S.</title>
+<link rel="icon" href="/icon-192.png">
+<style>
+  :root{--bg:#020a12;--panel:rgba(0,40,60,.45);--line:rgba(0,220,255,.3);--cyan:#00e5ff;--text:#cfefff;--dim:#6f9db3;--warn:#ffb84d;--ok:#28ffaa;--bad:#ff5a6e}
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
+  body{background:radial-gradient(circle at 50% 0,rgba(0,140,200,.18),transparent 55%),var(--bg)}
+  header{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(2,10,18,.92);z-index:5}
+  header b{letter-spacing:.12em;color:var(--cyan)}
+  button,.btn{font:inherit;color:var(--text);background:rgba(0,229,255,.08);border:1px solid var(--line);border-radius:8px;padding:7px 13px;cursor:pointer}
+  button:hover{background:rgba(0,229,255,.2)} button:disabled{opacity:.4;cursor:default}
+  button.pri{background:rgba(0,229,255,.25);border-color:var(--cyan)} button.ok{background:rgba(40,255,170,.18);border-color:var(--ok)}
+  .wrap{display:grid;grid-template-columns:330px 1fr;gap:14px;padding:14px 18px;max-width:1500px;margin:auto}
+  @media(max-width:900px){.wrap{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+  h3{margin:0 0 10px;font-size:15px;color:var(--cyan);letter-spacing:.04em}
+  label{display:block;font-size:12px;color:var(--dim);margin:10px 0 4px}
+  input[type=text],textarea{width:100%;background:rgba(0,0,0,.35);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit}
+  textarea{min-height:110px;resize:vertical}
+  .files{font-size:12px;color:var(--dim);margin-top:6px;line-height:1.6}
+  .job{padding:10px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer;background:rgba(0,0,0,.2)}
+  .job.sel{border-color:var(--cyan);background:rgba(0,229,255,.1)}
+  .job .t{font-weight:600;margin-bottom:3px} .job .m{font-size:12px;color:var(--dim)}
+  .badge{display:inline-block;font-size:11px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);margin-left:6px}
+  .b-working,.b-queued{color:var(--warn);border-color:var(--warn)} .b-report{color:var(--cyan);border-color:var(--cyan)} .b-approved{color:var(--ok);border-color:var(--ok)} .b-error{color:var(--bad);border-color:var(--bad)}
+  .staff{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+  .st{flex:1;min-width:120px;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:12px;background:rgba(0,0,0,.25)}
+  .st .n{font-size:13px;margin-bottom:2px}
+  .st.run{border-color:var(--warn);animation:pulse 1.2s infinite} .st.done{border-color:var(--ok)} .st.error{border-color:var(--bad)}
+  .st .s{color:var(--dim);min-height:2.4em}
+  @keyframes pulse{50%{box-shadow:0 0 12px rgba(255,184,77,.5)}}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .tab{padding:5px 12px;border-radius:8px;border:1px solid var(--line);cursor:pointer;font-size:13px}
+  .tab.sel{background:rgba(0,229,255,.25);border-color:var(--cyan)}
+  .viewer{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:10px}
+  .viewer img{width:100%;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:zoom-in}
+  .report{white-space:pre-wrap;line-height:1.65;font-size:14px;border-left:3px solid var(--cyan);padding:6px 12px;margin:10px 0;background:rgba(0,0,0,.2)}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:flex-start}
+  .small{font-size:12px;color:var(--dim)}
+  .drawer .ty{margin-bottom:8px;font-size:13px} .drawer .ty b{color:var(--cyan)} .drawer .d{color:var(--dim);font-size:12px;margin-left:10px}
+  .err{color:var(--bad);margin:8px 0;white-space:pre-wrap}
+  #zoom{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;overflow:auto;z-index:20;cursor:zoom-out;padding:10px}
+  #zoom img{width:100%;max-width:1700px;display:block;margin:auto;background:#fff}
+  dialog{background:#06141f;color:var(--text);border:1px solid var(--cyan);border-radius:12px;max-width:640px;width:92%}
+  dialog::backdrop{background:rgba(0,0,0,.6)}
+
+  /* ===== 사무실 HUD 디자인 (이 블록을 지우면 예전 모양으로 돌아감) ===== */
+  #obg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+  header{background:linear-gradient(180deg,rgba(2,14,24,.97),rgba(2,10,18,.86));border-bottom:none;gap:10px;flex-wrap:wrap}
+  header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;
+    background:linear-gradient(90deg,transparent,var(--cyan),transparent) 0 0/260px 2px no-repeat,rgba(0,229,255,.25);animation:hline 6s linear infinite}
+  @keyframes hline{from{background-position:-260px 0,0 0}to{background-position:calc(100% + 260px) 0,0 0}}
+  header b{font-size:20px;letter-spacing:.2em;text-shadow:0 0 16px rgba(0,229,255,.8),0 0 40px rgba(0,229,255,.4)}
+  #oClock{color:var(--cyan);font-variant-numeric:tabular-nums;letter-spacing:.12em;margin-right:8px}
+  button{transition:background .2s,border-color .2s,box-shadow .2s}
+  button:hover:not(:disabled){border-color:var(--cyan);box-shadow:0 0 16px rgba(0,229,255,.4)}
+  button.pri{background:linear-gradient(90deg,rgba(0,229,255,.38),rgba(80,120,255,.38));color:#fff;font-weight:600}
+  button.ok{background:linear-gradient(90deg,rgba(40,255,170,.32),rgba(0,200,200,.28));color:#fff;font-weight:600}
+  button.ok:hover:not(:disabled){border-color:var(--ok);box-shadow:0 0 16px rgba(40,255,170,.45)}
+  #submitBtn{width:100%;padding:12px;letter-spacing:.06em}
+  button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+  input[type=text]:focus,textarea:focus{border-color:var(--cyan);box-shadow:0 0 14px rgba(0,229,255,.3)}
+  input[type=checkbox]{accent-color:var(--cyan)}
+  input[type=file]{width:100%;color:var(--dim);font-size:12px}
+  input[type=file]::file-selector-button{font:inherit;color:var(--text);background:rgba(0,229,255,.12);border:1px solid var(--line);border-radius:6px;padding:6px 10px;margin-right:8px;cursor:pointer}
+
+  .stats{position:relative;z-index:1;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;max-width:1500px;margin:auto;padding:16px 18px 0}
+  .stat{--c:var(--cyan);display:flex;align-items:center;gap:14px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;
+    background:linear-gradient(120deg,rgba(0,50,75,.6),rgba(0,18,30,.6));box-shadow:inset 0 -2px 0 var(--c)}
+  .stat i{font-style:normal;font-size:24px} .stat b{display:block;font-size:26px;line-height:1.1;color:var(--c);text-shadow:0 0 18px var(--c);font-variant-numeric:tabular-nums}
+  .stat span{font-size:12px;color:var(--dim)}
+  .stat.w{--c:var(--warn)} .stat.a{--c:var(--ok)} .stat.d{--c:#a99aff}
+  body.busy .stat.w i{animation:bob 1.2s ease-in-out infinite}
+
+  .wrap{position:relative;z-index:1;grid-template-columns:330px minmax(0,1fr)}
+  .card{position:relative;background:linear-gradient(160deg,rgba(0,52,78,.62),rgba(0,18,32,.7));box-shadow:0 10px 34px rgba(0,0,0,.4),inset 0 0 36px rgba(0,229,255,.05)}
+  .card::before,.card::after{content:"";position:absolute;width:22px;height:22px;pointer-events:none;filter:drop-shadow(0 0 5px var(--cyan))}
+  .card::before{left:-1px;top:-1px;border-left:2px solid var(--cyan);border-top:2px solid var(--cyan);border-radius:12px 0 0 0}
+  .card::after{right:-1px;bottom:-1px;border-right:2px solid var(--cyan);border-bottom:2px solid var(--cyan);border-radius:0 0 12px 0}
+  h3{text-shadow:0 0 12px rgba(0,229,255,.5)} #detail h3{font-size:20px}
+  .job{transition:transform .2s,border-color .2s,box-shadow .2s}
+  .job:hover{transform:translateX(4px);border-color:var(--cyan)}
+  .job.sel{background:linear-gradient(90deg,rgba(0,229,255,.22),rgba(0,229,255,.04));box-shadow:0 0 18px rgba(0,229,255,.25)}
+  .badge{font-weight:400;white-space:nowrap;text-shadow:none}
+  .b-working{background:rgba(255,184,77,.14)} .b-report{background:rgba(0,229,255,.14)} .b-approved{background:rgba(40,255,170,.14)} .b-error{background:rgba(255,90,110,.14)}
+
+  .staff{gap:12px;margin:14px 0 18px}
+  .st{position:relative;overflow:hidden;padding:12px;background:linear-gradient(180deg,rgba(0,60,90,.45),rgba(0,14,24,.6));border-bottom-width:3px}
+  .st .n{font-size:15px;font-weight:600;margin-bottom:5px}
+  .st.run{background:linear-gradient(180deg,rgba(110,70,0,.5),rgba(30,18,0,.6));animation:pulse 1.25s infinite}
+  .st.run::after{content:"";position:absolute;left:0;bottom:0;width:40%;height:3px;background:linear-gradient(90deg,transparent,#fff,transparent);animation:run 1.25s linear infinite}
+  .st.run .s{color:#ffe0ae}
+  .st.done{background:linear-gradient(180deg,rgba(0,90,65,.45),rgba(0,24,20,.6))}
+  .st.error{background:linear-gradient(180deg,rgba(110,10,30,.45),rgba(30,4,10,.6))}
+  @keyframes run{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+  @keyframes pulse{50%{box-shadow:0 0 24px rgba(255,184,77,.6)}}
+  .tab{transition:.2s} .tab:hover{border-color:var(--cyan)} .tab.sel{box-shadow:0 0 14px rgba(0,229,255,.35)}
+  .viewer{grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr))}
+  .viewer img{transition:box-shadow .2s,border-color .2s} .viewer img:hover{border-color:var(--cyan);box-shadow:0 0 26px rgba(0,229,255,.45)}
+  .report{border-radius:0 10px 10px 0;background:linear-gradient(90deg,rgba(0,229,255,.12),rgba(0,0,0,.2))}
+  dialog{box-shadow:0 0 60px rgba(0,229,255,.35)}
+
+  /* 진행 상황판 (작업 중에만 나타남) */
+  #now{--c:var(--warn);display:none;position:relative;z-index:1;max-width:1464px;margin:14px auto 0;width:calc(100% - 36px);padding:16px 20px;cursor:pointer;
+    border:1px solid var(--c);border-radius:12px;background:linear-gradient(100deg,rgba(90,58,0,.6),rgba(6,20,30,.85));box-shadow:0 0 28px rgba(255,184,77,.25)}
+  #now.show{display:block}
+  #now.ok{--c:var(--ok);background:linear-gradient(100deg,rgba(0,90,65,.6),rgba(6,20,30,.85));box-shadow:0 0 28px rgba(40,255,170,.25)}
+  #now.bad{--c:var(--bad);background:linear-gradient(100deg,rgba(110,10,30,.6),rgba(6,20,30,.85));box-shadow:0 0 28px rgba(255,90,110,.25)}
+  .nowtop{display:flex;align-items:center;gap:16px}
+  #nowIcon{font-size:34px} #now:not(.ok):not(.bad) #nowIcon{animation:bob 1.2s ease-in-out infinite}
+  .nowtxt{flex:1;min-width:0} #nowHead{font-size:18px;font-weight:600;color:var(--c)} #nowMsg{margin-top:3px;font-size:14px;overflow-wrap:anywhere}
+  .nowtime{text-align:right;font-size:12px;color:var(--dim);white-space:nowrap} .nowtime b{display:block;font-size:22px;color:var(--text);font-variant-numeric:tabular-nums}
+  #nowBar{display:flex;gap:6px;margin-top:14px}
+  #nowBar div{flex:1;font-size:12px;color:var(--dim);text-align:center}
+  #nowBar div::before{content:"";display:block;height:8px;border-radius:4px;margin-bottom:5px;background:rgba(255,255,255,.12)}
+  #nowBar .done{color:var(--ok)} #nowBar .done::before{background:var(--ok);box-shadow:0 0 10px rgba(40,255,170,.6)}
+  #nowBar .error{color:var(--bad)} #nowBar .error::before{background:var(--bad)}
+  #nowBar .run{color:var(--warn);font-weight:600}
+  #nowBar .run::before{background:linear-gradient(90deg,rgba(255,184,77,.3) 0%,#ffe0ae 50%,rgba(255,184,77,.3) 100%) 0 0/200% 100%;animation:flowbar 1.4s linear infinite}
+  @keyframes flowbar{from{background-position:200% 0}to{background-position:0 0}}
+  .st .tm{margin-top:5px;font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums} .st.run .tm{color:var(--warn)}
+
+  /* 업무를 고르기 전 첫 화면 */
+  .lobby{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:30px;min-height:540px;text-align:center}
+  .reactor{position:relative;width:190px;height:190px;display:grid;place-items:center;font-size:58px;border-radius:50%;
+    background:radial-gradient(circle,rgba(0,229,255,.4),rgba(0,229,255,.06) 60%,transparent 70%)}
+  .reactor u{position:absolute;inset:0;border-radius:50%;border:3px solid transparent;border-top-color:var(--cyan);border-bottom-color:var(--cyan);animation:spin 7s linear infinite;filter:drop-shadow(0 0 8px var(--cyan))}
+  .reactor u:nth-child(2){inset:16px;border:2px dashed rgba(0,229,255,.5);animation-duration:22s;animation-direction:reverse}
+  .reactor u:nth-child(3){inset:32px;border-color:transparent #a99aff;animation-duration:4s}
+  body.busy .reactor u{animation-duration:1.8s;border-top-color:var(--warn);border-bottom-color:var(--warn)}
+  .lobby h2{margin:0;font-size:24px;font-weight:600;text-shadow:0 0 20px rgba(0,229,255,.6)} .lobby p{margin:8px 0 0;color:var(--dim)}
+  .flow{display:flex;width:100%;max-width:760px}
+  .flow div{position:relative;flex:1;font-size:13px}
+  .flow div i{position:relative;z-index:1;display:grid;place-items:center;width:58px;height:58px;margin:0 auto 8px;font-style:normal;font-size:25px;border-radius:16px;border:1px solid var(--line);background:#04202f;animation:glow 5s infinite}
+  .flow div:not(:last-child)::after{content:"";position:absolute;top:29px;left:50%;width:100%;height:2px;background:linear-gradient(90deg,var(--cyan),rgba(0,229,255,.15))}
+  .flow div:nth-child(2) i{animation-delay:1s}.flow div:nth-child(3) i{animation-delay:2s}.flow div:nth-child(4) i{animation-delay:3s}.flow div:nth-child(5) i{animation-delay:4s}
+  @keyframes glow{0%,24%,100%{border-color:var(--line);box-shadow:none}10%{border-color:var(--cyan);box-shadow:0 0 26px rgba(0,229,255,.75)}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes bob{50%{transform:translateY(-5px)}}
+  @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,1fr);gap:8px}.lobby{min-height:380px}.flow div i{width:46px;height:46px;font-size:20px}.flow div:not(:last-child)::after{top:23px}}
+  @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+  .dropov{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;pointer-events:none;
+    background:radial-gradient(circle at center,rgba(0,229,255,.18),rgba(0,10,18,.82));backdrop-filter:blur(3px)}
+  .dropov.show{display:flex}
+  .dropov div{border:2px dashed #00e5ff;padding:44px 70px;font-size:22px;letter-spacing:.2em;color:#7ff6ff;text-align:center;line-height:1.8;
+    box-shadow:0 0 40px rgba(0,229,255,.45),inset 0 0 40px rgba(0,229,255,.15);background:rgba(0,30,45,.6)}
+  .dropov small{display:block;font-size:13px;letter-spacing:.1em;color:#cfefff}
+</style>
+</head>
+<body>
+<div class="dropov" id="dropOv"><div>여기에 놓으세요<small>엑셀 · PPT · 워드 · PDF · 사진 · 텍스트 파일</small></div></div>
+
+<canvas id="obg"></canvas>
+<header>
+  <div><b>AI 사무실</b> <span class="small">&nbsp;접수 → 분석 → 작성 → 검수 → 서류</span></div>
+  <div><span id="oClock"></span> <button id="rulesBtn">사무실 지침</button> <button onclick="location.href='/'">← 자비스</button></div>
+</header>
+<div class="stats">
+  <div class="stat w"><i>⚙️</i><div><b id="stWork">-</b><span>작업 중</span></div></div>
+  <div class="stat"><i>📨</i><div><b id="stRep">-</b><span>보고 대기</span></div></div>
+  <div class="stat a"><i>✅</i><div><b id="stOk">-</b><span>승인됨</span></div></div>
+  <div class="stat d"><i>🗄️</i><div><b id="stDoc">-</b><span>기억서랍 문서</span></div></div>
+</div>
+<div id="now" title="눌러서 이 업무 보기">
+  <div class="nowtop"><div id="nowIcon"></div><div class="nowtxt"><div id="nowHead"></div><div id="nowMsg"></div></div><div class="nowtime" id="nowTime"></div></div>
+  <div id="nowBar"></div>
+</div>
+<div class="wrap">
+  <div>
+    <div class="card">
+      <h3>새 업무 의뢰</h3>
+      <label>업무 제목</label><input type="text" id="fTitle" placeholder="예: 12월 3주차 정례회의 회의록">
+      <label>문서 종류 (기억서랍 분류)</label><input type="text" id="fType" list="typeList" placeholder="예: 회의록">
+      <datalist id="typeList"></datalist>
+      <label>요청 내용</label><textarea id="fReq" placeholder="예: 첨부한 메모를 지난 회의록 양식에 맞춰 회의록으로 작성해서 보고해줘"></textarea>
+      <label>첨부 자료 (엑셀·PPT·Word·PDF·사진·텍스트)</label>
+      <input type="file" id="fFiles" multiple>
+      <div class="files" id="fList"></div>
+      <label style="display:flex;gap:6px;align-items:center;color:var(--text)"><input type="checkbox" id="fRemember"> 첨부 자료를 기억서랍(해당 종류)에도 보관</label>
+      <div class="actions"><button class="pri" id="submitBtn">직원들에게 맡기기</button></div>
+      <div class="err" id="fErr"></div>
+    </div>
+    <div class="card" style="margin-top:12px"><h3>업무 목록</h3><div id="jobs"><div class="small">아직 업무가 없습니다.</div></div></div>
+    <div class="card drawer" style="margin-top:12px"><h3>기억서랍 (확정본)</h3><div id="drawer"><div class="small">승인한 문서가 여기에 보관되고, 다음 작업의 기준이 됩니다.</div></div></div>
+  </div>
+  <div class="card" id="detail"><div class="lobby">
+    <div class="reactor"><u></u><u></u><u></u>🏢</div>
+    <div><h2>무엇을 맡기시겠습니까, leedong님?</h2><p>업무 목록에서 업무를 고르거나 새로 의뢰해 주세요.</p></div>
+    <div class="flow"><div><i>📥</i>접수</div><div><i>🔍</i>분석</div><div><i>✍️</i>작성</div><div><i>🧐</i>검수</div><div><i>📄</i>서류</div></div>
+  </div></div>
+</div>
+<div id="zoom"><img id="zoomImg"></div>
+<dialog id="rulesDlg"><h3>사무실 지침</h3><div class="small">직원들이 매번 먼저 읽는 규칙입니다. 자유롭게 고치세요.</div>
+  <textarea id="rulesTxt" style="min-height:260px;margin-top:8px"></textarea>
+  <div class="actions"><button class="pri" id="rulesSave">저장</button><button id="rulesClose">닫기</button></div></dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const STATUS = {queued:'대기 중', working:'작업 중', report:'보고 대기', approved:'승인됨', error:'오류'};
+let sel = null, selRev = null, uploaded = [], poll = null;
+
+async function api(path, opt) {
+  const r = await fetch(path, opt);
+  let j = {}; try { j = await r.json(); } catch {}
+  if (!r.ok) throw new Error(j.error || ('오류 ' + r.status));
+  return j;
+}
+const post = (p, b) => api(p, {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(b || {})});
+
+$('fFiles').onchange = async e => {
+  const list = [...e.target.files]; $('fErr').textContent = '';
+  for (const f of list) {
+    $('fList').innerHTML += '⏳ ' + esc(f.name) + ' 올리는 중…<br>';
+    try {
+      const r = await api('/api/upload?name=' + encodeURIComponent(f.name), {method:'POST', body: f});
+      uploaded.push({name: f.name, path: r.path});
+    } catch (err) { $('fErr').textContent = f.name + ': ' + err.message; }
+  }
+  $('fFiles').value = '';
+  $('fList').innerHTML = uploaded.map((u, i) => '📎 ' + esc(u.name) + ' <a href="#" data-i="' + i + '" style="color:var(--bad)">[빼기]</a>').join('<br>');
+  $('fList').querySelectorAll('a').forEach(a => a.onclick = ev => { ev.preventDefault(); uploaded.splice(+a.dataset.i, 1); $('fFiles').onchange({target:{files:[]}}); });
+};
+
+// 파일 끌어다 놓기 (창 어디든)
+let dragN = 0;
+const hasFiles = e => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
+document.addEventListener('dragenter', e => { if (hasFiles(e)){ e.preventDefault(); dragN++; $('dropOv').classList.add('show'); } });
+document.addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
+document.addEventListener('dragleave', e => { if (hasFiles(e) && --dragN <= 0){ dragN = 0; $('dropOv').classList.remove('show'); } });
+document.addEventListener('drop', e => {
+  if (!hasFiles(e)) return;
+  e.preventDefault(); dragN = 0; $('dropOv').classList.remove('show');
+  if (e.dataTransfer.files.length) $('fFiles').onchange({target:{files:e.dataTransfer.files}});
+});
+
+$('submitBtn').onclick = async () => {
+  $('fErr').textContent = '';
+  try {
+    const r = await post('/api/office/jobs', {title: $('fTitle').value, docType: $('fType').value, request: $('fReq').value, files: uploaded.map(u => u.path), remember: $('fRemember').checked});
+    $('fTitle').value = ''; $('fReq').value = ''; uploaded = []; $('fList').innerHTML = '';
+    sel = r.id; selRev = null; await refresh(); startPoll();
+  } catch (e) { $('fErr').textContent = e.message; }
+};
+
+async function refresh() {
+  const s = await api('/api/office/state');
+  $('typeList').innerHTML = s.types.map(t => '<option value="' + esc(t) + '">').join('');
+  $('jobs').innerHTML = s.jobs.length ? s.jobs.map(j =>
+    '<div class="job ' + (j.id === sel ? 'sel' : '') + '" data-id="' + j.id + '"><div class="t">' + esc(j.title) +
+    '<span class="badge b-' + j.status + '">' + (STATUS[j.status] || j.status) + '</span></div><div class="m">' +
+    esc(j.docType || '종류 미정') + ' · ' + (j.rev || '-') + ' · ' + new Date(j.created).toLocaleString('ko-KR') + '</div></div>').join('')
+    : '<div class="small">아직 업무가 없습니다.</div>';
+  $('jobs').querySelectorAll('.job').forEach(d => d.onclick = () => { sel = d.dataset.id; selRev = null; refresh(); startPoll(); });
+  $('drawer').innerHTML = s.drawer.length ? s.drawer.map(t => '<div class="ty"><b>' + esc(t.type) + '</b>' +
+    t.docs.slice(0, 5).map(d => '<div class="d">' + esc(d.title) + ' · ' + esc(d.rev) + ' · ' + esc(d.date) + '</div>').join('') + '</div>').join('')
+    : '<div class="small">승인한 문서가 여기에 보관되고, 다음 작업의 기준이 됩니다.</div>';
+  const busy = s.jobs.some(j => j.status === 'working' || j.status === 'queued');
+  const count = (...st) => s.jobs.filter(j => st.includes(j.status)).length;
+  $('stWork').textContent = count('working', 'queued'); $('stRep').textContent = count('report'); $('stOk').textContent = count('approved');
+  $('stDoc').textContent = s.drawer.reduce((n, t) => n + t.docs.length, 0);
+  document.body.classList.toggle('busy', busy);
+  await showNow(s.jobs).catch(() => {});
+  if (sel) await showJob();
+  if (!busy && poll) { clearInterval(poll); poll = null; }
+}
+function startPoll() { if (!poll) poll = setInterval(() => refresh().catch(() => {}), 2500); }
+// 쉬는 동안에도 가끔 확인해서, 자비스 화면에서 맡긴 업무가 시작되면 바로 보여줌
+setInterval(async () => {
+  if (poll) return;
+  try { const s = await api('/api/office/state'); if (s.jobs.some(j => j.status === 'working' || j.status === 'queued')) { startPoll(); refresh().catch(() => {}); } } catch {}
+}, 8000);
+
+// ---------- 진행 상황판 ----------
+const PAGE_TITLE = document.title;
+let nowId = null, lastDetail = '';
+const dur = ms => { const t = Math.max(0, Math.floor(ms / 1000)), m = Math.floor(t / 60); return (m ? m + '분 ' : '') + (t % 60) + '초'; };
+function tickTimes() { document.querySelectorAll('[data-start]').forEach(e => { e.textContent = dur(Date.now() - Number(e.dataset.start)); }); }
+setInterval(tickTimes, 1000);
+async function showNow(jobs) {
+  const waiting = jobs.filter(j => j.status === 'queued').length;
+  const live = jobs.find(j => j.status === 'working') || jobs.find(j => j.status === 'queued');
+  if (live) nowId = live.id;
+  if (!nowId) return;                       // 이 화면에서 지켜본 작업이 없으면 표시하지 않음
+  const j = await api('/api/office/jobs/' + nowId);
+  const steps = j.steps || [], total = steps.length;
+  const begin = (steps.find(s => s.start) || {}).start;
+  const running = j.status === 'working', queued = j.status === 'queued', bad = j.status === 'error';
+  const box = $('now'); box.className = 'show' + (bad ? ' bad' : running || queued ? '' : ' ok');
+  if (running) {
+    const i = steps.findIndex(s => s.state === 'run');
+    const cur = steps[i] || steps.find(s => s.state === 'wait');
+    const no = cur ? steps.indexOf(cur) + 1 : total, name = cur ? cur.name : '마무리';
+    $('nowIcon').textContent = cur ? cur.icon : '⏳';
+    $('nowHead').textContent = '처리 중 · ' + total + '단계 중 ' + no + '단계 · ' + name;
+    $('nowMsg').textContent = j.title + ' — ' + ((cur && cur.msg) || '다음 단계를 준비하는 중') + (waiting ? ' (대기 업무 ' + waiting + '건)' : '');
+    $('nowTime').innerHTML = begin ? '경과 시간<b data-start="' + Number(begin) + '"></b>' : '';
+    document.title = '⏳ ' + no + '/' + total + ' ' + name + ' · AI 사무실';
+  } else if (queued) {
+    $('nowIcon').textContent = '⏳'; $('nowHead').textContent = '접수됨 · 곧 시작합니다'; $('nowMsg').textContent = j.title; $('nowTime').textContent = '';
+    document.title = '⏳ 대기 중 · AI 사무실';
+  } else {
+    const end = Math.max(0, ...steps.map(s => s.end || 0));
+    $('nowIcon').textContent = bad ? '⚠️' : '✅';
+    $('nowHead').textContent = bad ? '작업이 멈췄습니다' : j.status === 'approved' ? '승인 완료' : '처리 완료 · 보고가 도착했습니다';
+    $('nowMsg').textContent = j.title + ' — ' + (bad ? (j.error || '오류') : '눌러서 확인해 주세요');
+    $('nowTime').innerHTML = begin && end > begin ? '걸린 시간<b>' + dur(end - begin) + '</b>' : '';
+    document.title = (bad ? '⚠️ 작업 오류' : '✅ 보고 도착') + ' · AI 사무실';
+  }
+  const bar = steps.map(s => '<div class="' + s.state + '">' + esc(s.name) + '</div>').join('');
+  if ($('nowBar').dataset.h !== bar) { $('nowBar').dataset.h = bar; $('nowBar').innerHTML = bar; }
+  tickTimes();
+}
+$('now').onclick = () => {
+  if (!nowId) return;
+  sel = nowId; selRev = null;
+  if (!document.body.classList.contains('busy')) { nowId = null; $('now').className = ''; document.title = PAGE_TITLE; } // 끝난 알림은 누르면 사라짐
+  refresh().then(() => $('detail').scrollIntoView({block: 'nearest'})).catch(() => {});
+};
+
+async function showJob() {
+  let j; try { j = await api('/api/office/jobs/' + sel); } catch { return; }
+  const revs = j.revs || [];
+  if (!selRev || !revs.find(r => r.rev === selRev)) { const last = revs[revs.length - 1]; selRev = last ? last.rev : null; }
+  const rec = revs.find(r => r.rev === selRev);
+  const working = j.status === 'working' || j.status === 'queued';
+  let h = '<h3>' + esc(j.title) + ' <span class="badge b-' + j.status + '">' + (STATUS[j.status] || j.status) + '</span></h3>';
+  h += '<div class="small">' + esc(j.docType || '종류 미정') + (j.attachments && j.attachments.length ? ' · 첨부 ' + j.attachments.map(esc).join(', ') : '') + '</div>';
+  h += '<div class="staff">' + (j.steps || []).map(s => '<div class="st ' + s.state + '"><div class="n">' + s.icon + ' ' + esc(s.name) + '</div><div class="s">' +
+    (s.state === 'run' ? '⏳ ' : s.state === 'done' ? '✅ ' : s.state === 'error' ? '❌ ' : '· ') + esc(s.msg || (s.state === 'wait' ? '대기' : '')) + '</div>' +
+    (s.state === 'run' && s.start ? '<div class="tm">⏱ <span data-start="' + Number(s.start) + '"></span>째 작업 중</div>' : s.start && s.end ? '<div class="tm">⏱ ' + dur(s.end - s.start) + ' 걸림</div>' : '') + '</div>').join('') + '</div>';
+  if (j.error) h += '<div class="err">' + esc(j.error) + '</div>' + (j.status === 'error' ? '<button id="retryBtn">다시 시도</button>' : '');
+  if (revs.length) {
+    h += '<div class="tabs">' + revs.map(r => '<div class="tab ' + (r.rev === selRev ? 'sel' : '') + '" data-rev="' + r.rev + '">' + r.rev.toUpperCase() +
+      (r.approved ? ' ✔ 확정' : '') + '</div>').join('') + '</div>';
+  }
+  if (rec) {
+    if (rec.note) h += '<div class="small">수정 요청: ' + esc(rec.note) + '</div>';
+    if (rec.state === 'report' || rec.pages.length) {
+      h += '<div class="report">' + esc(rec.report || '') + '</div>';
+      h += '<div class="viewer">' + rec.pages.map(p => '<img loading="lazy" src="/api/office/jobs/' + j.id + '/img/' + rec.rev + '/' + p + '">').join('') + '</div>';
+      h += '<div class="small" style="margin-top:6px">※ 보고는 이미지로만 보여드립니다. 파일은 아래에서 요청하거나 승인할 때만 받을 수 있습니다.</div>';
+      h += '<div class="actions">' +
+        '<button class="ok" id="apBtn" ' + (working ? 'disabled' : '') + '>최종 승인 (' + rec.rev.toUpperCase() + ' 확정·기억서랍 보관)</button>' +
+        '<button id="dlBtn">' + (rec.approved ? '승인본 다운로드' : '다운로드 요청 (임시본)') + '</button></div>';
+      h += '<div class="actions"><textarea id="revNote" style="min-height:70px;flex:1;min-width:240px" placeholder="수정할 내용을 적어 주세요. 예: 3번 안건 담당자를 김과장으로 바꾸고 표 글자를 키워줘"></textarea>' +
+        '<button class="pri" id="revBtn" ' + (working ? 'disabled' : '') + '>수정 요청 → 다음 REV</button></div>';
+    }
+  }
+  if (j.id + h === lastDetail) return; // 바뀐 것이 없으면 다시 그리지 않음 (입력 중 커서·애니메이션 유지)
+  lastDetail = j.id + h;
+  const keep = { note: ($('revNote') || {}).value };
+  $('detail').innerHTML = h; tickTimes();
+  if ($('revNote') && keep.note) $('revNote').value = keep.note;
+  $('detail').querySelectorAll('.tab').forEach(t => t.onclick = () => { selRev = t.dataset.rev; showJob(); });
+  $('detail').querySelectorAll('.viewer img').forEach(i => i.onclick = () => { $('zoomImg').src = i.src; $('zoom').style.display = 'block'; });
+  if ($('retryBtn')) $('retryBtn').onclick = async () => { await post('/api/office/jobs/' + j.id + '/retry'); startPoll(); refresh(); };
+  if ($('revBtn')) $('revBtn').onclick = async () => {
+    try { await post('/api/office/jobs/' + j.id + '/revise', {note: $('revNote').value}); selRev = null; startPoll(); refresh(); } catch (e) { alert(e.message); }
+  };
+  if ($('apBtn')) $('apBtn').onclick = async () => {
+    if (!confirm(rec.rev.toUpperCase() + '을(를) 최종 승인하고 기억서랍에 확정본으로 보관할까요?')) return;
+    try { await post('/api/office/jobs/' + j.id + '/approve', {rev: Number(rec.n)}); refresh(); } catch (e) { alert(e.message); }
+  };
+  if ($('dlBtn')) $('dlBtn').onclick = async () => {
+    try { const r = await post('/api/office/jobs/' + j.id + '/download', {rev: Number(rec.n)}); location.href = r.url; } catch (e) { alert(e.message); }
+  };
+}
+$('zoom').onclick = () => { $('zoom').style.display = 'none'; };
+$('rulesBtn').onclick = async () => { const r = await api('/api/office/rules'); $('rulesTxt').value = r.text; $('rulesDlg').showModal(); };
+$('rulesClose').onclick = () => $('rulesDlg').close();
+$('rulesSave').onclick = async () => { await post('/api/office/rules', {text: $('rulesTxt').value}); $('rulesDlg').close(); };
+
+if (/^#[\w-]+$/.test(location.hash)) sel = location.hash.slice(1);
+refresh().then(() => startPoll()).catch(e => { $('detail').innerHTML = '<div class="err">사무실에 연결하지 못했습니다: ' + esc(e.message) + '</div>'; });
+</script>
+<script>
+// 화면 장식: 시계 + 배경(원근 격자, 서로 이어지는 빛 입자). 업무 기능과는 분리되어 있음
+(() => {
+  const clock = document.getElementById('oClock');
+  const tick = () => { clock.textContent = new Date().toLocaleTimeString('ko-KR', {hour12: false}); };
+  tick(); setInterval(tick, 1000);
+
+  const cv = document.getElementById('obg'), cx = cv.getContext('2d');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const dots = Array.from({length: 55}, () => ({x: Math.random(), y: Math.random(), vx: (Math.random() - .5) * .00003, vy: (Math.random() - .5) * .00003, r: .8 + Math.random() * 1.6}));
+  let last = 0;
+  function draw(t) {
+    if (!still) requestAnimationFrame(draw);
+    if (last && t - last < 32) return; // 초당 약 30장으로 제한
+    const dt = last ? Math.min(60, t - last) : 0; last = t;
+    const w = innerWidth, h = innerHeight, dpr = Math.min(2, devicePixelRatio || 1);
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, w, h);
+    const c = document.body.classList.contains('busy') ? '255,184,77' : '0,229,255';
+    const hz = h * .62; // 바닥 격자의 지평선
+    cx.lineWidth = 1; cx.strokeStyle = 'rgba(' + c + ',.13)'; cx.beginPath();
+    for (let i = -14; i <= 14; i++) { cx.moveTo(w / 2 + i * w * .035, hz); cx.lineTo(w / 2 + i * w * .16, h); }
+    for (let i = 0; i < 12; i++) { const p = (i + (t / 1800) % 1) / 12, y = hz + (h - hz) * p * p; cx.moveTo(0, y); cx.lineTo(w, y); }
+    cx.stroke();
+    for (const d of dots) { d.x = (d.x + d.vx * dt + 1) % 1; d.y = (d.y + d.vy * dt + 1) % 1; }
+    for (let i = 0; i < dots.length; i++) {
+      const a = dots[i], ax = a.x * w, ay = a.y * h;
+      cx.fillStyle = 'rgba(' + c + ',.6)'; cx.beginPath(); cx.arc(ax, ay, a.r, 0, 7); cx.fill();
+      for (let k = i + 1; k < dots.length; k++) {
+        const bx = dots[k].x * w, by = dots[k].y * h, dist = Math.hypot(ax - bx, ay - by);
+        if (dist < 150) { cx.strokeStyle = 'rgba(' + c + ',' + (.22 * (1 - dist / 150)).toFixed(3) + ')'; cx.beginPath(); cx.moveTo(ax, ay); cx.lineTo(bx, by); cx.stroke(); }
+      }
+    }
+  }
+  requestAnimationFrame(draw);
+  if (still) addEventListener('resize', () => { last = 0; requestAnimationFrame(draw); });
+})();
+</script>
+</body>
+</html>

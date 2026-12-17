@@ -127,17 +127,86 @@
   .guide .dim{color:var(--dim);font-size:12px}
   .warnbox{background:rgba(255,184,77,.1);border:1px solid rgba(255,184,77,.5);color:var(--warn);border-radius:6px;padding:8px 10px;font-size:13px;margin:10px 0;line-height:1.5}
   dialog menu button{background:none;border:1px solid var(--cyan);color:var(--cyan);padding:6px 14px;border-radius:4px;cursor:pointer}
+
+  /* ===== IRON MAN HUD 개편 ===== */
+  body::after{content:"";position:fixed;inset:0;z-index:30;pointer-events:none;opacity:.55;
+    background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 58%,rgba(0,6,12,.75) 100%)}
+  .app{max-width:none;padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
+  header b{font-size:18px;text-shadow:0 0 18px rgba(var(--accent-rgb),.9),0 0 40px rgba(var(--accent-rgb),.45)}
+  header button.ping{border-color:var(--warn);color:var(--warn);animation:flash 1.1s infinite}
+  main.stage{display:block;position:relative;padding:0;min-height:0}
+  .core{position:absolute;inset:0 0 108px 0}
+  #hud{max-height:none;height:100%;filter:drop-shadow(0 0 22px rgba(var(--accent-rgb),.35))}
+  .status{bottom:2px;font-size:13px}
+  .caption{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);width:min(780px,96%);height:96px;cursor:pointer;
+    padding:10px 18px 8px;overflow:hidden;
+    background:linear-gradient(180deg,rgba(0,50,75,.42),rgba(0,18,30,.5));border:1px solid rgba(var(--accent-rgb),.4);
+    clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px));backdrop-filter:blur(4px);
+    box-shadow:0 0 24px rgba(var(--accent-rgb),.14);transition:border-color .6s}
+  .caption:hover{border-color:var(--accent)}
+  .caption .cw{font-size:10px;letter-spacing:.35em;color:var(--accent);display:flex;justify-content:space-between;margin-bottom:4px;transition:color .6s}
+  .caption .cw em{font-style:normal;color:var(--dim);letter-spacing:.15em}
+  .caption .ct{font-size:14px;line-height:1.5;color:var(--text);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;word-break:break-word}
+  .side{position:absolute;top:46%;transform:translateY(-50%);width:222px;padding:12px 14px;font-size:11px;letter-spacing:.12em;color:var(--dim);
+    background:linear-gradient(180deg,rgba(0,45,68,.42),rgba(0,18,30,.38));border:1px solid rgba(var(--accent-rgb),.3);backdrop-filter:blur(3px);
+    clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px));transition:border-color .6s}
+  .side.l{left:0}.side.r{right:0}
+  @media (max-width:1180px){.side{display:none}}
+  .side h4{margin:0 0 10px;font-size:11px;letter-spacing:.32em;color:var(--accent);font-weight:600;display:flex;justify-content:space-between;transition:color .6s}
+  .side h4 span{color:var(--dim);letter-spacing:.1em;font-weight:400}
+  .jb{display:block;padding:7px 0;border-top:1px dashed rgba(var(--accent-rgb),.22);cursor:pointer;color:var(--text);letter-spacing:.02em;font-size:12px;text-decoration:none}
+  .jb:hover{color:var(--accent)}
+  .jb .jt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .jb .js{font-size:10px;color:var(--dim);letter-spacing:.12em;margin-top:2px}
+  .jb .bar{height:3px;background:rgba(var(--accent-rgb),.15);margin-top:5px;overflow:hidden}
+  .jb .bar i{display:block;height:100%;width:100%;background:var(--accent);box-shadow:0 0 8px var(--accent)}
+  .jb.work .bar i{width:35%;animation:scanH 1.4s linear infinite;background:linear-gradient(90deg,transparent,var(--accent),transparent)}
+  .jb.err .js{color:#ff6070}.jb.rep .js{color:#28ffaa}
+  .side .go{display:block;margin-top:10px;text-align:center;border:1px solid rgba(var(--accent-rgb),.5);color:var(--accent);padding:6px;letter-spacing:.2em;text-decoration:none;font-size:11px}
+  .side .go:hover{background:rgba(var(--accent-rgb),.12);box-shadow:0 0 14px rgba(var(--accent-rgb),.4)}
+  .diag{display:grid;grid-template-columns:50px 1fr;gap:7px 8px;align-items:center;margin-bottom:12px}
+  .diag .b{height:5px;background:rgba(var(--accent-rgb),.14);position:relative}
+  .diag .b i{position:absolute;left:0;top:0;bottom:0;width:50%;background:var(--accent);box-shadow:0 0 8px var(--accent);transition:width .35s}
+  .kv{display:flex;justify-content:space-between;padding:4px 0;border-top:1px dashed rgba(var(--accent-rgb),.2)}
+  .kv b{color:var(--text);font-weight:500;letter-spacing:.06em}
+  /* 대화 기록 서랍 */
+  .drawer{position:fixed;top:0;right:0;bottom:0;width:min(500px,94vw);z-index:15;display:flex;flex-direction:column;gap:8px;
+    padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));
+    background:linear-gradient(180deg,rgba(2,18,30,.94),rgba(1,10,18,.96));border-left:1px solid rgba(var(--accent-rgb),.55);
+    box-shadow:-20px 0 60px rgba(0,0,0,.6),-1px 0 24px rgba(var(--accent-rgb),.25);backdrop-filter:blur(8px);
+    transform:translateX(106%);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+  .drawer.open{transform:none}
+  .drawer .dh{display:flex;align-items:center;justify-content:space-between;font-size:12px;letter-spacing:.3em;color:var(--accent)}
+  .drawer .dh button{background:none;border:1px solid var(--line);color:var(--cyan);border-radius:4px;padding:4px 9px;cursor:pointer;margin-left:6px;font-size:12px}
+  .drawer .log{flex:1;border-radius:0;background:rgba(0,20,32,.4)}
+  .msg{cursor:pointer}
+  .msg.fold .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .msg.fold .thumbs,.msg.fold .tools,.msg.fold .officecard .oimg{display:none}
+  .msg.fold::after{content:"▾ 눌러서 펼치기";font-size:10px;color:var(--dim);letter-spacing:.15em}
+  .officecard{margin-top:8px;padding:8px 10px;border:1px solid rgba(var(--accent-rgb),.4);background:rgba(var(--accent-rgb),.06);cursor:default}
+  .officecard .ostaff{font-size:12px;color:var(--cyan2);margin:6px 0;line-height:1.7;white-space:pre-wrap}
+  .thumbs img.rep{max-width:100%;max-height:none;background:#fff;cursor:pointer}
+  .officecard .oimg img{max-width:100%;border:1px solid var(--line);margin-top:6px;cursor:pointer;background:#fff}
+  @media (max-width:760px){.core{inset:0 0 104px 0}.caption{height:92px}}
+
+  .dropov{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;pointer-events:none;
+    background:radial-gradient(circle at center,rgba(0,229,255,.18),rgba(0,10,18,.82));backdrop-filter:blur(3px)}
+  .dropov.show{display:flex}
+  .dropov div{border:2px dashed #00e5ff;padding:44px 70px;font-size:22px;letter-spacing:.2em;color:#7ff6ff;text-align:center;line-height:1.8;
+    box-shadow:0 0 40px rgba(0,229,255,.45),inset 0 0 40px rgba(0,229,255,.15);background:rgba(0,30,45,.6)}
+  .dropov small{display:block;font-size:13px;letter-spacing:.1em;color:#cfefff}
 </style>
 </head>
 <body>
+<div class="dropov" id="dropOv"><div>여기에 놓으세요<small>엑셀 · PPT · 워드 · PDF · 사진 · 텍스트 파일</small></div></div>
 <canvas id="bg"></canvas>
 <div class="update-bar" id="updateBar"><span id="updateText"></span><button id="updateBtn">업데이트</button><button class="later" id="updateLater">나중에</button></div>
 <div class="app">
   <header>
     <div><b>J.A.R.V.I.S.</b><span class="sub">&nbsp; JUST A RATHER VERY INTELLIGENT SYSTEM</span></div>
-    <div><span id="clock"></span> &nbsp;<button id="newBtn">새 대화</button> <button id="settingsBtn">설정</button></div>
+    <div><span id="clock"></span> &nbsp;<button id="logBtn">대화 기록</button> <button id="newBtn">새 대화</button> <button id="officeBtn" onclick="location.href='/office'">사무실</button> <button id="settingsBtn">설정</button></div>
   </header>
-  <main>
+  <main class="stage">
     <div class="core">
       <canvas id="hud"></canvas>
       <div class="tele tl">SYSTEM<b id="tState">ONLINE</b></div>
@@ -146,17 +215,44 @@
       <div class="tele br">BUILD<b id="tVer">-</b></div>
       <div class="status" id="status">STANDBY</div>
     </div>
-    <div class="log" id="log"></div>
+    <aside class="side l" id="officePanel">
+      <h4>OFFICE <span id="ofCount">-</span></h4>
+      <div id="ofList"></div>
+      <a class="go" href="/office">AI 사무실 열기</a>
+    </aside>
+    <aside class="side r">
+      <h4>DIAGNOSTICS <span id="dgState">ONLINE</span></h4>
+      <div class="diag">
+        <span>POWER</span><div class="b"><i id="dgP"></i></div>
+        <span>CORE</span><div class="b"><i id="dgC"></i></div>
+        <span>LINK</span><div class="b"><i id="dgL"></i></div>
+        <span>VOICE</span><div class="b"><i id="dgV"></i></div>
+      </div>
+      <div class="kv"><span>DATE</span><b id="dgDate">-</b></div>
+      <div class="kv"><span>MODEL</span><b id="dgModel">-</b></div>
+      <div class="kv"><span>MODE</span><b id="dgMode">-</b></div>
+    </aside>
+    <div class="caption" id="caption" title="눌러서 대화 기록 보기">
+      <div class="cw"><span id="capWho">JARVIS</span><em>▸ 클릭하면 대화 내용이 열립니다</em></div>
+      <div class="ct" id="capText">시스템 부팅 중…</div>
+    </div>
   </main>
   <div class="attach-bar" id="attachBar"></div>
   <footer>
     <button class="btn" id="micBtn" title="음성 입력">🎙</button>
+    <button class="btn" id="talkBtn" title="대화 모드 (계속 이어서 말하기)">💬</button>
+    <button class="btn" id="talkTtsBtn" title="대화 모드 음성 대답 켜기/끄기" style="display:none">🔊</button>
     <button class="btn" id="attachBtn" title="사진·파일 보내기">📎</button>
-    <input type="file" id="fileInput" multiple hidden accept="image/*,.pdf,.txt,.csv,.md,.json,.log">
-    <input id="input" placeholder="자비스에게 말하거나 입력하세요…" autocomplete="off">
+    <input type="file" id="fileInput" multiple hidden accept="image/*,.pdf,.txt,.csv,.md,.json,.log,.xlsx,.xls,.xlsm,.pptx,.ppt,.docx,.doc,.hwp,.hwpx">
+    <input id="input" placeholder="자비스에게 말하세요… (PPT·엑셀·워드 업무는 사무실로 자동 전달)" autocomplete="off">
     <button class="btn" id="sendBtn" title="전송">➤</button>
   </footer>
 </div>
+
+<aside class="drawer" id="drawer">
+  <div class="dh"><span>COMM LOG · 대화 기록</span><span><button id="foldAll">모두 접기</button><button id="logClose">✕</button></span></div>
+  <div class="log" id="log"></div>
+</aside>
 
 <dialog id="settings">
   <form method="dialog">
@@ -172,6 +268,7 @@
     <label>아이폰 Siri</label>
     <small><button type="button" id="siriGuideBtn" class="pill">📱 "시리야, 자비스" 연결 안내</button></small>
     <div class="row"><input type="checkbox" id="tts"> 음성으로 대답하기</div>
+    <div class="row"><input type="checkbox" id="talkTts"> 대화 모드에서 음성으로 대답하기</div>
     <div class="row"><input type="checkbox" id="wake"> "자비스" 호출어 상시 대기</div>
     <menu><button type="button" id="quitBtn" style="margin-right:auto;display:none">자비스 끄기</button><button value="cancel">닫기</button><button id="saveBtn" value="ok">저장</button></menu>
   </form>
@@ -231,7 +328,7 @@
     get(k, d){ try { const v = localStorage.getItem('jarvis.'+k); return v === null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v){ try { localStorage.setItem('jarvis.'+k, JSON.stringify(v)); } catch {} }
   };
-  const cfg = { tts: store.get('tts', true), wake: store.get('wake', false) };
+  const cfg = { tts: store.get('tts', true), talkTts: store.get('talkTts', true), wake: store.get('wake', false) };
 
   // ---------- 기기 연결(태블릿) ----------
   let pairWaiters = [];
@@ -262,13 +359,24 @@
 
   // ---------- UI ----------
   const log = $('log');
+  function setCaption(kind, text){
+    $('capWho').textContent = kind === 'u' ? 'YOU' : kind === 'j' ? 'JARVIS' : 'SYSTEM';
+    $('capText').textContent = (text || '').trim() || '…';
+  }
+  const drawer = $('drawer');
+  function openLog(){ drawer.classList.add('open'); $('logBtn').classList.remove('ping'); log.scrollTop = log.scrollHeight; }
+  function closeLog(){ drawer.classList.remove('open'); }
   function addMsg(kind, text){
+    log.querySelectorAll('.msg:not(.fold)').forEach(m => m.classList.add('fold')); // 이전 말은 접어 둠 (눌러서 펼침)
     const d = document.createElement('div');
     d.className = 'msg ' + kind;
     d.innerHTML = '<span class="who"></span><div class="thumbs"></div><div class="tools"></div><span class="t"></span>';
     d.querySelector('.who').textContent = kind === 'j' ? 'JARVIS' : kind === 'u' ? 'YOU' : 'SYSTEM';
     d.querySelector('.t').textContent = text;
+    d.addEventListener('click', e => { if (e.target.closest('a,button,img,.officecard')) return; d.classList.toggle('fold'); });
     log.appendChild(d); log.scrollTop = log.scrollHeight;
+    setCaption(kind, text);
+    if (kind !== 'u' && !drawer.classList.contains('open')) $('logBtn').classList.add('ping');
     return d;
   }
   const STATE_LABEL = { idle:'STANDBY', listening:'LISTENING…', thinking:'PROCESSING…', speaking:'SPEAKING', error:'SYSTEM ERROR', offline:'OFFLINE' };
@@ -319,7 +427,7 @@
   const ripples = [];
   const blips = [];
   const bars = new Float32Array(96);
-  let lastT = 0, rippleT = 0, glitch = 0;
+  let lastT = 0, rippleT = 0, glitch = 0, hexT = 0, hexStr = '';
   const lerp = (a, b, k) => a + (b - a) * k;
   const rgba = (c, a) => `rgba(${c[0]|0},${c[1]|0},${c[2]|0},${Math.max(0, Math.min(1, a)).toFixed(3)})`;
 
@@ -447,6 +555,21 @@
     arcText(mode.toUpperCase() + '  MODE', 199, Math.PI, 11, rgba(c, .55*b2));
     cx.restore();
 
+    // 3b) 계기 눈금 링 + 삼각 표지 + 흐르는 데이터 문자
+    cx.save(); cx.rotate(-H.rot * 1.3);
+    for (let i = 0; i < 72; i++){
+      const a = i/72*Math.PI*2, lg = i % 6 === 0, r1 = 186, r2 = r1 + (lg ? 9 : 4);
+      cx.strokeStyle = rgba(c, (lg ? .5 : .22) * b2); cx.lineWidth = lg ? 2 : 1;
+      cx.beginPath(); cx.moveTo(Math.cos(a)*r1, Math.sin(a)*r1); cx.lineTo(Math.cos(a)*r2, Math.sin(a)*r2); cx.stroke();
+    }
+    for (let i = 0; i < 4; i++){
+      cx.save(); cx.rotate(i*Math.PI/2); cx.fillStyle = rgba(c, .8*b2);
+      cx.beginPath(); cx.moveTo(0,-170); cx.lineTo(-6,-181); cx.lineTo(6,-181); cx.closePath(); cx.fill(); cx.restore();
+    }
+    cx.restore();
+    if (t - hexT > 700){ hexT = t; hexStr = Array.from({ length: 20 }, () => '0123456789ABCDEF'[Math.random()*16|0]).join(''); }
+    cx.save(); cx.rotate(H.rot * 2.2); arcText(hexStr, 158, 0, 9, rgba(c, .45*b2)); cx.restore();
+
     // 4) 웹 검색: 레이더 스윕 + 신호점
     const radarA = mode === 'search' ? 1 : 0;
     H.radar = lerp(H.radar || 0, radarA, k*.4);
@@ -572,7 +695,8 @@
     if (state === 'speaking') setState('idle');
   }
   async function speak(text){
-    if (!cfg.tts || !('speechSynthesis' in window) || !text) return;
+    // 대화 모드에서는 '대화 모드 음성 대답' 설정을, 평소에는 '음성으로 대답하기' 설정을 따름
+    if (!(talk ? cfg.talkTts : cfg.tts) || !('speechSynthesis' in window) || !text) return;
     const my = ++speakToken;
     speechSynthesis.cancel();
     const v = pickVoice();
@@ -609,42 +733,105 @@
     'language-not-supported': '이 기기에서 한국어 음성 인식을 지원하지 않습니다.',
   };
   let rec = null, recMode = null;
+  // ---------- 대화 모드: 답한 뒤 자동으로 다시 듣기 ----------
+  let talk = false, talkMiss = 0;
+  const TALK_STOP = /^(그만|그만해|대화\s*끝|대화\s*종료|대화\s*모드\s*(끝|종료|꺼)|종료|끝)[\s.!]*$/;
+  const TALK_MAX_MISS = 3; // 말이 없는 듣기 시도가 연속 3번이면 자동 종료
+  // 대화 모드 안에서 음성 대답 켜기/끄기 (🔊 버튼 또는 "음성 꺼"/"음성 켜" 말하기)
+  const TALK_TTS_OFF = /^(음성|소리|목소리)\s*(꺼|끄기|꺼줘|꺼 줘|off)[\s.!]*$/i;
+  const TALK_TTS_ON = /^(음성|소리|목소리)\s*(켜|켜기|켜줘|켜 줘|on)[\s.!]*$/i;
+  function renderTalkTts(){
+    const b = $('talkTtsBtn');
+    b.style.display = talk ? '' : 'none';
+    b.textContent = cfg.talkTts ? '🔊' : '🔇';
+    b.classList.toggle('on', cfg.talkTts);
+    b.title = cfg.talkTts ? '대화 모드 음성 대답: 켜짐 (누르면 끔)' : '대화 모드 음성 대답: 꺼짐 (누르면 켬)';
+  }
+  function setTalkTts(on){
+    cfg.talkTts = on; store.set('talkTts', on);
+    if (!on && state === 'speaking') stopSpeaking();
+    renderTalkTts();
+  }
+  function enterTalk(){
+    talk = true; talkMiss = 0;
+    $('talkBtn').classList.add('on');
+    renderTalkTts();
+  }
+  function startTalk(){
+    if (!window.isSecureContext || !SR){ startRec('command'); return; } // 안내 메시지는 startRec이 표시
+    enterTalk(); unlockTTS();
+    addMsg('j', '대화 모드를 시작합니다. 편하게 말씀하십시오. 끝내시려면 "그만"이라고 하시거나 💬 버튼을 누르세요. 🔊 버튼이나 "음성 꺼", "음성 켜"로 음성 대답을 바꿀 수 있습니다.');
+    listenSoon();
+  }
+  function endTalk(msg){
+    if (!talk) return;
+    talk = false; talkMiss = 0;
+    $('talkBtn').classList.remove('on');
+    renderTalkTts();
+    if (recMode === 'command') stopRec();
+    if (state === 'listening') setState('idle');
+    const after = () => { if (cfg.wake && !busy && !rec) startRec('wake'); };
+    if (msg){ addMsg('j', msg); cfg.tts ? speak(msg).then(after) : after(); } else after();
+  }
+  function talkContinue(){ if (talk && !busy) listenSoon(); }
   function startRec(mode){
     if (!window.isSecureContext){ addMsg('err','이 연결(http)에서는 🎙 버튼을 쓸 수 없습니다. 입력창을 누르고 키보드의 🎤(받아쓰기)를 쓰시거나, Tailscale(https) 주소로 접속해 주세요.'); setState('idle'); return; }
     if (!SR){ addMsg('err','이 브라우저는 음성 인식을 지원하지 않습니다. 키보드의 🎤(받아쓰기)를 사용해 주세요.'); setState('idle'); return; }
     stopRec();
     rec = new SR(); recMode = mode;
-    rec.lang = 'ko-KR'; rec.interimResults = true; rec.continuous = mode === 'wake'; rec.maxAlternatives = 1;
-    let finalText = '', heard = false, errored = false;
+    // 명령 모드도 continuous로 듣고, 말이 끝난 뒤 잠깐 조용하면 직접 종료
+    // (브라우저 기본값은 첫 마디 뒤 짧은 쉼에서 바로 끊겨 "처음만 인식"되는 문제가 있음)
+    rec.lang = 'ko-KR'; rec.interimResults = true; rec.continuous = true; rec.maxAlternatives = 1;
+    let finalText = '', heard = false, errored = false, silTimer = null;
+    const thisRec = rec;
+    const SILENCE_MS = 1800, FIRST_WAIT_MS = 8000;
+    const armSilence = ms => { clearTimeout(silTimer); silTimer = setTimeout(() => { try { thisRec.stop(); } catch {} }, ms); };
+    if (mode === 'command') armSilence(FIRST_WAIT_MS);
     rec.onresult = e => {
       heard = true;
       let txt = '';
-      for (let i=e.resultIndex;i<e.results.length;i++){
-        txt += e.results[i][0].transcript;
-        if (e.results[i].isFinal) finalText += e.results[i][0].transcript;
+      for (let i=e.resultIndex;i<e.results.length;i++) txt += e.results[i][0].transcript;
+      if (mode === 'command'){
+        // 전체 결과를 매번 다시 모음 (기기마다 resultIndex 동작이 달라 중복·누락 방지)
+        let all = '', fin = '';
+        for (let i=0;i<e.results.length;i++){ const t = e.results[i][0].transcript; all += t; if (e.results[i].isFinal) fin += t; }
+        finalText = fin;
+        const interim = all.slice(fin.length);
+        $('input').value = (fin + interim).trim();
+        setState('listening', '듣는 중…');
+        armSilence(SILENCE_MS);
       }
-      if (mode === 'command'){ $('input').value = finalText || txt; setState('listening', '듣는 중…'); }
       if (mode === 'wake' && /자비스|jarvis/i.test(txt)){
         const rest = txt.split(/자비스|jarvis/i).pop().trim();
         const isFinal = e.results[e.results.length-1].isFinal;
         stopRec();
+        // 호출어로 부르면 바로 대화 모드로 전환 (답한 뒤 자동으로 계속 듣기)
+        enterTalk();
         if (rest.length > 1 && isFinal) handle(rest);
-        else speak('네, 주인님.').then(() => listenSoon());
+        else speak('네, leedong님.').then(() => listenSoon());
       }
     };
     rec.onstart = () => { if (mode==='command') setState('listening', '마이크 준비 중…'); };
-    rec.onaudiostart = () => { if (mode==='command') setState('listening', '말씀하세요…'); };
+    rec.onaudiostart = () => { if (mode==='command') setState('listening', (talk ? '대화 모드 · ' : '') + '말씀하세요…'); };
     rec.onerror = e => {
       if (e.error === 'aborted' || mode !== 'command') return;
+      if (talk && e.error === 'no-speech') return; // 대화 모드에서는 조용히 다시 듣기
       errored = true;
       addMsg('err', SR_ERR[e.error] || ('음성 인식 오류: ' + e.error));
+      if (talk) endTalk();
     };
     rec.onend = () => {
+      clearTimeout(silTimer);
+      if (rec !== thisRec) return; // 이미 다른 듣기로 넘어간 경우
       const m = recMode; rec = null; recMode = null;
       if (m === 'command'){
         if (state === 'listening') setState('idle');
         const t = $('input').value.trim();
-        if (t) handle(t);
+        if (t){ talkMiss = 0; handle(t); }
+        else if (talk && !errored){
+          if (++talkMiss >= TALK_MAX_MISS) endTalk('한동안 말씀이 들리지 않아 대화 모드를 마칩니다, leedong님. 말씀하셨는데도 이 문구가 나온다면 마이크 입력이 들어오지 않는 상태입니다. 🎙 버튼으로 한 번 시험해 보세요.');
+          else { addMsg('err', '목소리가 들리지 않았습니다. 다시 듣는 중… (' + talkMiss + '/' + TALK_MAX_MISS + ')'); setTimeout(talkContinue, 200); }
+        }
         else if (!errored && !heard) addMsg('err', SR_ERR['no-speech']);
       }
       if (m === 'wake' && cfg.wake && !busy) setTimeout(() => !rec && !busy && startRec('wake'), 300);
@@ -715,6 +902,16 @@
     text = (text || '').trim();
     if (!text && !pending.length) return;
     if (busy){ flashStatus('이전 질문에 답하는 중입니다…'); return; }
+    if (talk && !pending.length && TALK_STOP.test(text)){ $('input').value = ''; endTalk('대화 모드를 마칩니다, leedong님.'); return; }
+    if (talk && !pending.length && (TALK_TTS_OFF.test(text) || TALK_TTS_ON.test(text))){
+      $('input').value = '';
+      const on = TALK_TTS_ON.test(text);
+      setTalkTts(on);
+      const msg = on ? '음성 대답을 켰습니다, leedong님.' : '음성 대답을 껐습니다. 글로만 답하겠습니다, leedong님.';
+      addMsg('j', msg);
+      speak(msg).then(talkContinue);
+      return;
+    }
     $('input').value = '';
     busy = true; stopRec(); stopSpeaking();
     const sending = pending.splice(0); renderAttach();
@@ -744,7 +941,8 @@
           const line = buf.slice(0,i); buf = buf.slice(i+1);
           if (!line.trim()) continue;
           const ev = JSON.parse(line);
-          if (ev.type === 'text'){ out += ev.text; el.textContent = out.trim() || '…'; if (toolKind && out.trim()) toolKind = null; }
+          if (ev.type === 'text'){ out += ev.text; el.textContent = out.trim() || '…'; setCaption('j', el.textContent); if (toolKind && out.trim()) toolKind = null; }
+          else if (ev.type === 'office'){ trackOffice(ev.id, ev.title, box); }
           else if (ev.type === 'tool'){
             const d = document.createElement('div');
             d.textContent = ev.label + (ev.detail ? ': ' + ev.detail : '');
@@ -759,16 +957,18 @@
       }
       // 도구를 쓴 경우 최종 답만 읽어줌 (중간 진행 멘트 제외)
       const answer = final ?? out.trim();
-      if (final && tools.children.length) el.textContent = final;
+      if (final && (tools.children.length || !out.trim())) el.textContent = final;
+      setCaption('j', el.textContent);
       box.classList.remove('streaming');
       busy = false;
       setState('idle');
-      speak(answer).then(() => { if (cfg.wake && !busy && !rec) startRec('wake'); });
+      speak(answer).then(() => { if (talk) talkContinue(); else if (cfg.wake && !busy && !rec) startRec('wake'); });
     } catch (e){
       box.classList.add('err');
-      el.textContent = '시스템 오류: ' + e.message;
+      el.textContent = '시스템 오류: ' + e.message; setCaption('err', el.textContent); $('logBtn').classList.add('ping');
       setState('error');
       setTimeout(() => { if (state === 'error') setState('idle'); }, 2500);
+      if (talk) setTimeout(talkContinue, 2600);
     } finally {
       box.classList.remove('streaming');
       busy = false;
@@ -776,15 +976,84 @@
     }
   }
 
+  // ---------- AI 사무실 연동 ----------
+  const STEP_MARK = { wait:'○', run:'◉', done:'●', error:'✕' };
+  function trackOffice(id, title, box){
+    const card = document.createElement('div'); card.className = 'officecard';
+    card.innerHTML = '<a class="pill" target="_self"></a><div class="ostaff">직원들에게 전달 중…</div><div class="oimg"></div>';
+    const a = card.querySelector('a'); a.href = '/office#' + id; a.textContent = '📋 사무실에서 보기';
+    box.appendChild(card);
+    const staffEl = card.querySelector('.ostaff'), imgEl = card.querySelector('.oimg');
+    const tick = async () => {
+      let j; try { j = await (await api('/api/office/jobs/' + id)).json(); } catch { return setTimeout(tick, 5000); }
+      staffEl.textContent = (j.steps || []).map(s => (STEP_MARK[s.state] || '○') + ' ' + s.name).join('   ');
+      refreshOffice();
+      if (j.status === 'report' || j.status === 'approved'){
+        const r = j.revs[j.revs.length - 1];
+        const msg = '사무실 보고가 도착했습니다, leedong님. "' + title + '" ' + (r ? r.rev.toUpperCase() : '') + ' 입니다. 사무실에서 확인하고 승인하거나 수정을 요청해 주세요.';
+        const rb = addMsg('j', msg), th = rb.querySelector('.thumbs');
+        ((r && r.pages) || []).slice(0, 3).forEach(p => { const im = new Image(); im.className = 'rep'; im.src = '/api/office/jobs/' + id + '/img/' + r.rev + '/' + p; im.onclick = () => { location.href = '/office#' + id; }; th.appendChild(im); });
+        if (!busy) speak(msg);
+        return;
+      }
+      if (j.status === 'error'){ staffEl.textContent += '\n오류: ' + (j.error || '알 수 없음'); addMsg('err', '사무실 작업 중 오류가 났습니다: ' + (j.error || '')); return; }
+      setTimeout(tick, 3000);
+    };
+    tick();
+  }
+  const OF_LABEL = { queued:'대기', working:'작업 중', report:'보고 대기', approved:'승인 완료', error:'오류' };
+  async function refreshOffice(force){
+    if (document.hidden && !force) return;
+    try {
+      const r = await api('/api/office/state'); if (!r.ok) throw 0;
+      const s = await r.json(), jobs = s.jobs.slice(0, 4);
+      $('ofCount').textContent = s.jobs.filter(j => j.status === 'working' || j.status === 'queued').length + ' ACTIVE';
+      const list = $('ofList'); list.innerHTML = '';
+      if (!jobs.length) list.innerHTML = '<div class="jb"><div class="jt">업무 없음</div><div class="js">대화창에 서류 업무를 말해 보세요</div></div>';
+      for (const j of jobs){
+        const a = document.createElement('a'); a.className = 'jb ' + (j.status === 'working' || j.status === 'queued' ? 'work' : j.status === 'error' ? 'err' : 'rep'); a.href = '/office#' + j.id;
+        a.innerHTML = '<div class="jt"></div><div class="js"></div><div class="bar"><i></i></div>';
+        a.querySelector('.jt').textContent = j.title; a.querySelector('.js').textContent = (OF_LABEL[j.status] || j.status) + (j.rev ? ' · ' + j.rev.toUpperCase() : '');
+        list.appendChild(a);
+      }
+    } catch { $('officePanel').style.display = 'none'; }
+  }
+  setInterval(() => refreshOffice(), 6000); refreshOffice(true);
+  // 오른쪽 계기판 (상태에 따라 움직임)
+  setInterval(() => {
+    const m = hudMode(), L = H.level;
+    $('dgP').style.width = '100%';
+    $('dgC').style.width = Math.round(20 + L * 80) + '%';
+    $('dgL').style.width = (m === 'offline' ? 5 : 92) + '%';
+    $('dgV').style.width = (m === 'speaking' ? 40 + Math.random() * 60 : m === 'listening' ? 30 + Math.random() * 50 : 8) + '%';
+    $('dgState').textContent = $('tState').textContent;
+    $('dgMode').textContent = m.toUpperCase();
+    $('dgDate').textContent = new Date().toLocaleDateString('ko-KR', { month:'2-digit', day:'2-digit', weekday:'short' });
+  }, 400);
+  // 대화 기록 서랍
+  $('caption').onclick = openLog;
+  $('logBtn').onclick = () => drawer.classList.contains('open') ? closeLog() : openLog();
+  $('logClose').onclick = closeLog;
+  $('foldAll').onclick = () => log.querySelectorAll('.msg').forEach(m => m.classList.add('fold'));
+  document.querySelector('.core').addEventListener('click', closeLog);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && drawer.classList.contains('open')) closeLog(); });
+
   // ---------- 이벤트 ----------
   $('sendBtn').onclick = () => handle($('input').value);
   $('attachBtn').onclick = () => $('fileInput').click();
   $('fileInput').onchange = e => { addFiles([...e.target.files]); e.target.value = ''; };
   document.addEventListener('paste', e => { const fs = [...(e.clipboardData?.files || [])]; if (fs.length){ e.preventDefault(); addFiles(fs); } });
-  const appEl = document.querySelector('.app');
-  ['dragenter','dragover'].forEach(t => appEl.addEventListener(t, e => { if (e.dataTransfer?.types?.includes('Files')){ e.preventDefault(); appEl.classList.add('drag'); } }));
-  ['dragleave','drop'].forEach(t => appEl.addEventListener(t, e => { appEl.classList.remove('drag'); }));
-  appEl.addEventListener('drop', e => { if (e.dataTransfer?.files?.length){ e.preventDefault(); addFiles([...e.dataTransfer.files]); } });
+  // 파일 끌어다 놓기: 창 어디에 놓아도 첨부됨 (놓치면 브라우저가 파일을 열어버리는 것도 방지)
+  let dragN = 0;
+  const hasFiles = e => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
+  document.addEventListener('dragenter', e => { if (hasFiles(e)){ e.preventDefault(); dragN++; $('dropOv').classList.add('show'); } });
+  document.addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
+  document.addEventListener('dragleave', e => { if (hasFiles(e) && --dragN <= 0){ dragN = 0; $('dropOv').classList.remove('show'); } });
+  document.addEventListener('drop', e => {
+    if (!hasFiles(e)) return;
+    e.preventDefault(); dragN = 0; $('dropOv').classList.remove('show');
+    if (e.dataTransfer.files.length){ addFiles([...e.dataTransfer.files]); flashStatus(e.dataTransfer.files.length + '개 파일 첨부됨'); $('input').focus(); }
+  });
   // 한글 입력 중 Enter: 글자 조합이 끝난 직후 전송
   let sendAfterCompose = false;
   $('input').addEventListener('keydown', e => {
@@ -801,13 +1070,15 @@
     stopSpeaking();
     listenSoon();
   };
+  $('talkTtsBtn').onclick = () => setTalkTts(!cfg.talkTts);
+  $('talkBtn').onclick =() => { if (talk) endTalk('대화 모드를 마칩니다, leedong님.'); else { stopSpeaking(); startTalk(); } };
   $('newBtn').onclick = async () => {
     if (busy) return;
     await api('/api/new', { method:'POST' });
-    log.innerHTML = ''; addMsg('j', '새 대화를 시작합니다, 주인님. 저장된 메모와 자료는 그대로 남아 있습니다.');
+    log.innerHTML = ''; addMsg('j', '새 대화를 시작합니다, leedong님. 저장된 메모와 자료는 그대로 남아 있습니다.');
   };
   $('settingsBtn').onclick = async () => {
-    $('tts').checked = cfg.tts; $('wake').checked = cfg.wake;
+    $('tts').checked = cfg.tts; $('talkTts').checked = cfg.talkTts; $('wake').checked = cfg.wake;
     try { const i = await (await api('/api/info')).json(); $('homePath').textContent = i.home; $('modelName').textContent = i.model;
       $('verInfo').textContent = i.version; $('updInfo').textContent = updDesc(i.update);
       siriInfo = i; } catch {}
@@ -870,7 +1141,7 @@
     if (!confirm('자비스를 ' + upd.latest + ' 버전으로 업데이트할까요?\n\n' + notes + '\n\n기록과 메모는 그대로 유지됩니다. 30초 정도 걸립니다.')) return;
     $('updateBar').classList.remove('show');
     setState('thinking', '업데이트 중…');
-    const box = addMsg('j', '업데이트를 내려받고 있습니다, 주인님…');
+    const box = addMsg('j', '업데이트를 내려받고 있습니다, leedong님…');
     try {
       const r = await api('/api/update/apply', { method:'POST' });
       const j = await r.json();
@@ -905,8 +1176,9 @@
     setTimeout(() => window.close(), 1500);
   };
   $('saveBtn').onclick = () => {
-    cfg.tts = $('tts').checked; cfg.wake = $('wake').checked;
-    store.set('tts', cfg.tts); store.set('wake', cfg.wake);
+    cfg.tts = $('tts').checked; cfg.talkTts = $('talkTts').checked; cfg.wake = $('wake').checked;
+    store.set('tts', cfg.tts); store.set('talkTts', cfg.talkTts); store.set('wake', cfg.wake);
+    renderTalkTts();
     if (cfg.wake) startRec('wake'); else if (recMode === 'wake') stopRec();
   };
 
@@ -915,12 +1187,12 @@
   (urlKey ? pair(urlKey).catch(() => {}).finally(() => history.replaceState(null, '', '/')) : Promise.resolve())
   .then(() => api('/api/info')).then(r => r.json()).then(i => {
     showUpdate(i.update);
-    $('tVer').textContent = 'v' + i.version;
+    $('tVer').textContent = 'v' + i.version; $('dgModel').textContent = String(i.model || '').replace(/^claude-/, '').slice(0, 14).toUpperCase();
     if (/iPhone|iPad|iPod/.test(navigator.userAgent) && !store.get('siriHint', false)){
       store.set('siriHint', true);
-      setTimeout(() => addMsg('j', '주인님, 아이폰에서는 "시리야, 자비스"로도 저를 부르실 수 있습니다. 설정 → 📱 연결 안내를 눌러 보세요.'), 600);
+      setTimeout(() => addMsg('j', 'leedong님, 아이폰에서는 "시리야, 자비스"로도 저를 부르실 수 있습니다. 설정 → 📱 연결 안내를 눌러 보세요.'), 600);
     }
-    addMsg('j', '시스템 온라인. 안녕하세요, 주인님. 무엇을 도와드릴까요?' + (i.hasSession ? '\n(이전 대화를 이어갑니다. 새로 시작하려면 "새 대화"를 누르세요.)' : ''));
+    addMsg('j', '시스템 온라인. 안녕하세요, leedong님. 무엇을 도와드릴까요?' + (i.hasSession ? '\n(이전 대화를 이어갑니다. 새로 시작하려면 "새 대화"를 누르세요.)' : ''));
   }).catch(() => { addMsg('err', '로컬 서버에 연결할 수 없습니다. start 파일로 자비스를 실행했는지 확인해 주세요.'); setState('offline'); });
   if (cfg.wake && window.isSecureContext) startRec('wake');
 })();
