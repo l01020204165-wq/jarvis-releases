@@ -1,11 +1,10 @@
 {
-  "version": "1.3.0",
+  "version": "1.4.0",
   "date": "2026-12-17",
   "notes": [
-    "AI 사무실 추가 (서류 업무 자동 접수·이미지 보고·rev 관리·기억서랍)",
-    "자비스 화면을 아이언맨 HUD로 개편, 대화 내용은 눌러서 열기",
-    "자비스 대화창에서 서류 업무를 말하면 사무실로 자동 전달",
-    "파일을 창 어디에나 끌어다 놓아 첨부"
+    "AI 사무실을 우주 정거장 배경으로 개편 (별·지구·성운 전망창, 지나가는 우주선)",
+    "자비스에서 \"사무실 화면 띄워줘\" 라고 하면 사무실 화면으로 전환",
+    "사무실 화면 모드 (직원들이 움직이는 모습을 크게 보기)"
   ],
   "base": "app/",
   "files": {
@@ -17,7 +16,7 @@
     "server.js": "160d073d68458b00f8442808fa69f499f0387ba7e52121a3f667b3266ec6db6f",
     "updater.js": "fb604b0b7a07d3b79c1ad37e0368d30f430a1d46b756275f08f0971aa6de473a",
     "pin.js": "e9c2e4bb713e111455d72a120e35421ea97e40f32da184d87e451482b4002bbf",
-    "office.js": "01643da0a7e6a0378fae87c17d1eecfb7e80fe54e213ba59faf9103c9af200f1",
+    "office.js": "9328e8122e551db9b1be0eeddaf7bc2b4cac920d273c4f1919e0340f497c1c1d",
     "office-dump.js": "6e02fac8ae1ebe8cd5a480a70c6d3d937c48d8eec8e189c9f46744c27d5e0dee",
     "office-render.ps1": "9af4c484aa68be61040f217dd3f491e3d5caeb34974e178ac7395f51cb80c61c",
     "start-mac-linux-tablet.sh": "64c3c997a30b3366b1b4d4664b314989201ee6331b7e45fe903a3af1ba9d722c",
@@ -28,10 +27,10 @@
     "public/apple-touch-icon.png": "4fe4d6f4bc70ef05642bc607b0622df30e1d5084a943a73948f221a92aadf80f",
     "public/icon-192.png": "4db91bdf88da4624ac8dc9d6aeeeb4723b156e1b38d2b2bfe52056201adf468d",
     "public/icon-512.png": "e8de66017406682a75d7320809d47b40c07559154ce442a8cd22eb44a13fb318",
-    "public/index.html": "49c3949e124229e78c4bed6ae42424968c4930e4790c666ef49ad1c737b02627",
+    "public/index.html": "0bef587a3242345ae140f9b994975e2a06c4c038d131bc2f4680acb1dc3ab9dd",
     "public/jarvis.ico": "c4b69d30903532c812a672259de3ee3ece39e91d7b3bbddeb2b044203d7f1312",
     "public/manifest.webmanifest": "ea9571cda41730b61c73fb4db4bb26dec1068816203aed5aaf8517293b2632d9",
-    "public/office.html": "c380acbbfe5f835f8e9c91f574cbc201e2ca824796f9458a4c9683feb4605a12",
+    "public/office.html": "447faf48c301cde00a97ab5889a5bdea138bbeabe410c739d7c3f1572511589b",
     "public/sw.js": "38a010c4044a394e3527e0e861e1cd082ac0d99ba69b1baca8e4033c48fe645b",
     "설치방법/1_PC_설치방법.pdf": "ae6f2d0dd4b4a075e8051e5fd1280fd25df1bba76a8de22e7bcaa5c6d8f2a0f9",
     "설치방법/2_안드로이드태블릿_설치방법.pdf": "c5c6817cb29e72e01f89d3c59316919655dd66905c5767a4e135f2eaaaf7729c",

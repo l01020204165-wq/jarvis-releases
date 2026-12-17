@@ -125,6 +125,12 @@
   @keyframes flowbar{from{background-position:200% 0}to{background-position:0 0}}
   .st .tm{margin-top:5px;font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums} .st.run .tm{color:var(--warn)}
 
+  /* 직원들이 움직이는 사무실 */
+  .floorbox{position:relative;z-index:1;max-width:1464px;width:calc(100% - 36px);margin:14px auto 0;border:1px solid var(--line);border-radius:12px;overflow-x:auto;overflow-y:hidden;
+    background:#04121d;box-shadow:0 10px 34px rgba(0,0,0,.45),0 0 26px rgba(0,229,255,.12)}
+  .floorbox.off{display:none}
+  #floor{display:block;width:100%;min-width:820px;aspect-ratio:1400/480}
+
   /* 업무를 고르기 전 첫 화면 */
   .lobby{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:30px;min-height:540px;text-align:center}
   .reactor{position:relative;width:190px;height:190px;display:grid;place-items:center;font-size:58px;border-radius:50%;
@@ -151,6 +157,11 @@
   .dropov div{border:2px dashed #00e5ff;padding:44px 70px;font-size:22px;letter-spacing:.2em;color:#7ff6ff;text-align:center;line-height:1.8;
     box-shadow:0 0 40px rgba(0,229,255,.45),inset 0 0 40px rgba(0,229,255,.15);background:rgba(0,30,45,.6)}
   .dropov small{display:block;font-size:13px;letter-spacing:.1em;color:#cfefff}
+  body.live .stats{display:none}
+  body.live .wrap>div:first-child>.card:not(:nth-child(2)){display:none}
+  body.live .floorbox{max-width:none;width:calc(100% - 24px);margin-top:10px}
+  body.live #floor{min-width:0}
+  body.live #floorBtn{display:none}
 </style>
 </head>
 <body>
@@ -159,7 +170,7 @@
 <canvas id="obg"></canvas>
 <header>
   <div><b>AI 사무실</b> <span class="small">&nbsp;접수 → 분석 → 작성 → 검수 → 서류</span></div>
-  <div><span id="oClock"></span> <button id="rulesBtn">사무실 지침</button> <button onclick="location.href='/'">← 자비스</button></div>
+  <div><span id="oClock"></span> <button id="liveBtn">사무실 화면</button> <button id="floorBtn">직원 모습 숨기기</button> <button id="rulesBtn">사무실 지침</button> <button onclick="location.href='/'">← 자비스</button></div>
 </header>
 <div class="stats">
   <div class="stat w"><i>⚙️</i><div><b id="stWork">-</b><span>작업 중</span></div></div>
@@ -171,6 +182,7 @@
   <div class="nowtop"><div id="nowIcon"></div><div class="nowtxt"><div id="nowHead"></div><div id="nowMsg"></div></div><div class="nowtime" id="nowTime"></div></div>
   <div id="nowBar"></div>
 </div>
+<div class="floorbox" id="floorBox"><canvas id="floor" role="img" aria-label="직원 다섯 명이 일하는 사무실 모습"></canvas></div>
 <div class="wrap">
   <div>
     <div class="card">
@@ -289,6 +301,7 @@ async function showNow(jobs) {
   if (live) nowId = live.id;
   if (!nowId) return;                       // 이 화면에서 지켜본 작업이 없으면 표시하지 않음
   const j = await api('/api/office/jobs/' + nowId);
+  if (window.officeScene) window.officeScene.update(j);
   const steps = j.steps || [], total = steps.length;
   const begin = (steps.find(s => s.start) || {}).start;
   const running = j.status === 'working', queued = j.status === 'queued', bad = j.status === 'error';
@@ -320,7 +333,7 @@ async function showNow(jobs) {
 $('now').onclick = () => {
   if (!nowId) return;
   sel = nowId; selRev = null;
-  if (!document.body.classList.contains('busy')) { nowId = null; $('now').className = ''; document.title = PAGE_TITLE; } // 끝난 알림은 누르면 사라짐
+  if (!document.body.classList.contains('busy')) { nowId = null; $('now').className = ''; document.title = PAGE_TITLE; if (window.officeScene) window.officeScene.update(null); } // 끝난 알림은 누르면 사라짐
   refresh().then(() => $('detail').scrollIntoView({block: 'nearest'})).catch(() => {});
 };
 
@@ -416,6 +429,356 @@ refresh().then(() => startPoll()).catch(e => { $('detail').innerHTML = '<div cla
   }
   requestAnimationFrame(draw);
   if (still) addEventListener('resize', () => { last = 0; requestAnimationFrame(draw); });
+})();
+</script>
+<script>
+// ---------- 직원들이 움직이는 사무실 ----------
+// 실제 업무 단계(officeScene.update)에 맞춰 담당 직원이 자리에서 일하고, 끝나면 서류를 들고 다음 직원에게 걸어가 넘김.
+// 맡은 일이 없는 직원은 커피, 창밖 보기, 화분 물 주기, 잡담 등을 함 (장식일 뿐이며 Claude 사용량을 쓰지 않음)
+(() => {
+  const cv = document.getElementById('floor'), c = cv.getContext('2d'), boxEl = document.getElementById('floorBox'), btn = document.getElementById('floorBtn');
+  const W = 1400, H = 480, WALL = 165, SEAT = 300, BACK = 226, FRONT = 375;
+  const FONT = '"Malgun Gothic","Apple SD Gothic Neo",sans-serif';
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
+  const STARS = Array.from({length: 70}, () => ({x: Math.random(), y: Math.random(), z: .4 + Math.random() * 1.4, p: Math.random() * 6, s: Math.random() < .2 ? 2 : 1, c: pick(['255,255,255', '255,255,255', '190,220,255', '255,230,190'])}));
+
+  // 이름, 옷, 머리 모양, 업무 중 가끔 들르는 곳
+  const P = [
+    {key: 'intake',   name: '접수 담당', shirt: '#3fb6ff', hair: '#3a2a20', style: 'short', trip: 'printer'},
+    {key: 'analyst',  name: '분석 담당', shirt: '#9b8cff', hair: '#17181f', style: 'bob',   trip: 'board', glasses: true},
+    {key: 'writer',   name: '작성 담당', shirt: '#ff9f5a', hair: '#7a4524', style: 'bun',   trip: 'window2'},
+    {key: 'reviewer', name: '검수 담당', shirt: '#36d6a0', hair: '#8d939c', style: 'short', trip: 'board', glasses: true},
+    {key: 'clerk',    name: '서류 담당', shirt: '#ff7fa5', hair: '#2b1b16', style: 'pony',  trip: 'cabinet'},
+  ];
+  P.forEach((p, i) => Object.assign(p, {i, hx: 190 + i * 240, x: 190 + i * 240, y: SEAT, mode: 'idle', msg: '', queue: [], path: null, t: null, pose: 'type', sit: 'desk', back: false,
+    dir: 0, ph: 0, moving: false, carry: false, spot: null, say: '', sayT: 0, blink: rnd(1000, 4000)}));
+
+  // 들를 수 있는 곳 (한 곳에 한 명씩)
+  const SPOTS = {
+    coffee:  {at: [72, 212],   pose: 'coffee', say: ['커피 한 잔!', '향이 좋네요', '']},
+    window1: {at: [330, 206],  pose: 'look', back: true, say: ['날씨를 볼까', '']},
+    window2: {at: [590, 206],  pose: 'look', back: true, say: ['잠깐 눈 좀 쉬고', '']},
+    board:   {at: [850, 206],  pose: 'write', back: true, say: ['일정 확인!', '여기를 정리하면…']},
+    printer: {at: [1085, 208], pose: 'press', back: true, say: ['출력 중…', '']},
+    cabinet: {at: [1255, 208], pose: 'press', back: true, say: ['서류가 어디 있더라', '차곡차곡 정리']},
+    plant:   {at: [1300, 418], pose: 'water', dir: 1, say: ['물 마시자~', '잘 자라네']},
+    bench1:  {at: [215, 428],  pose: 'coffee', sit: 'bench', say: ['잠깐 휴식', '']},
+    bench2:  {at: [290, 428],  pose: 'rest', sit: 'bench', say: ['후, 좋다', '']},
+    table1:  {at: [1010, 418], pose: 'talk', dir: 1, say: ['이 안건은요…', '']},
+    table2:  {at: [1150, 418], pose: 'talk', dir: -1, say: ['좋은 생각이에요', '']},
+  };
+  const CHAT = [['점심 뭐 드셨어요?', '김치찌개요!'], ['자료 잘 봤어요', '고맙습니다!'], ['오늘도 힘내요', '네, 화이팅!'], ['양식 바뀌었던가요?', '그대로예요'], ['주말에 뭐 하세요?', '푹 쉬려고요']];
+
+  // ---------- 움직임 ----------
+  function route(p, to) {
+    if (Math.hypot(to[0] - p.x, to[1] - p.y) < 3) return [];
+    const by = BACK + p.i * 4, fy = FRONT + p.i * 3, fromBack = p.y < 340, toBack = to[1] < 340;
+    if (fromBack && toBack) return [[p.x, by], [to[0], by], to];
+    if (!fromBack && !toBack) return [[p.x, fy], [to[0], fy], to];
+    const near = fromBack ? to[0] : p.x, g = [310, 550, 790, 1030].reduce((a, b) => Math.abs(b - near) < Math.abs(a - near) ? b : a); // 책상 사이 통로
+    return fromBack ? [[p.x, by], [g, by], [g, fy], [to[0], fy], to] : [[p.x, fy], [g, fy], [g, by], [to[0], by], to];
+  }
+  const speak = (p, text, ms) => { if (text) { p.say = text; p.sayT = ms || 2600; } };
+  function interrupt(p) { p.queue = []; p.path = null; p.t = null; p.pose = null; p.sit = null; p.back = false; p.carry = false; p.spot = null; p.moving = false; }
+  const goHome = p => p.queue.push({go: [p.hx, SEAT]});
+  const work = (p, ms) => p.queue.push({act: 'type', ms, sit: 'desk'});
+  function visit(p, name, ms) {
+    const s = SPOTS[name]; p.spot = name;
+    p.queue.push({go: s.at}, {act: s.pose, ms, back: s.back, sit: s.sit, dir: s.dir, say: p.mode === 'run' ? '' : pick(s.say)}, {free: true});
+  }
+  const isFree = name => !P.some(q => q.spot === name);
+  function plan(p) {
+    p.spot = null;
+    if (p.mode === 'error') { goHome(p); p.queue.push({act: 'worry', ms: 3000, sit: 'desk'}); return; }
+    if (p.mode === 'run') {
+      goHome(p); work(p, rnd(9000, 17000));
+      if (isFree(p.trip)) { visit(p, p.trip, rnd(2500, 4500)); goHome(p); }
+      return;
+    }
+    const r = Math.random();
+    if (r < .4) { goHome(p); work(p, rnd(6000, 15000)); return; }
+    if (r < .55) {
+      const q = pick(P.filter(o => o !== p && o.mode === 'idle' && o.sit === 'desk' && o.t > 5000));
+      if (q) {
+        const t = pick(CHAT);
+        p.queue.push({go: [q.hx - 84, 286]}, {act: 'talk', ms: 2600, dir: 1, say: t[0]}, {run: () => { if (q.mode === 'idle' && q.sit === 'desk') speak(q, t[1]); }}, {act: 'talk', ms: 2400, dir: 1});
+        return;
+      }
+    }
+    visit(p, pick(Object.keys(SPOTS).filter(isFree)), rnd(4000, 9000));
+  }
+  function handoff(p, next) {
+    interrupt(p);
+    p.queue.push({carry: true});
+    if (next) p.queue.push({go: [next.hx - 84, 286]}, {act: 'give', ms: 1500, dir: 1, say: next.name + '님, 부탁해요!'}, {carry: false}, {run: () => speak(next, '네, 받았습니다!')});
+    else p.queue.push({go: [700, 408]}, {act: 'give', ms: 4200, say: 'leedong님, 보고드립니다!'}, {carry: false});
+  }
+  function step(p, dt) {
+    if (p.sayT > 0) p.sayT -= dt;
+    p.blink -= dt; if (p.blink < -140) p.blink = rnd(1800, 5000);
+    if (still) return;
+    if (!p.queue.length) plan(p);
+    const a = p.queue[0]; if (!a) return;
+    if (a.go) {
+      if (!p.path) { p.path = route(p, a.go); if (p.path.length) { p.sit = null; p.pose = null; } }
+      let left = (p.carry ? 125 : 92) * dt / 1000;
+      while (p.path.length && left > 0) {
+        const [tx, ty] = p.path[0], dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
+        if (d <= left) { p.x = tx; p.y = ty; left -= d; p.path.shift(); continue; }
+        p.x += dx / d * left; p.y += dy / d * left; p.ph += left * .13; left = 0;
+        p.moving = true; p.back = dy < 0 && Math.abs(dy) > Math.abs(dx); p.dir = Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) : 0;
+      }
+      if (!p.path.length) { p.path = null; p.moving = false; p.back = false; p.dir = 0; p.queue.shift(); }
+    } else if (a.act) {
+      if (p.t === null) { p.t = a.ms; p.pose = a.act; p.back = !!a.back; p.sit = a.sit || null; p.dir = a.dir || 0; speak(p, a.say); }
+      p.t -= dt;
+      if (p.t <= 0) { p.t = null; p.back = false; p.dir = 0; p.queue.shift(); }
+    } else {
+      if ('carry' in a) p.carry = a.carry;
+      if (a.free) p.spot = null;
+      if (a.run) a.run();
+      p.queue.shift();
+    }
+  }
+
+  // ---------- 실제 업무와 연결 ----------
+  let seen = null;
+  window.officeScene = {update(job) {
+    const steps = (job && job.steps) || [];
+    const before = seen && job && seen.id === job.id ? seen.st : {}, now = {};
+    P.forEach((p, i) => {
+      const s = steps.find(x => x.key === p.key) || {state: 'wait', msg: ''};
+      now[p.key] = s.state; p.msg = s.msg || '';
+      const mode = s.state === 'error' ? 'error' : job && job.status === 'working' && s.state === 'run' ? 'run' : 'idle';
+      if (mode !== p.mode) { p.mode = mode; if (mode !== 'idle' && !still) interrupt(p); }
+      if (!still && before[p.key] && before[p.key] !== 'done' && s.state === 'done') handoff(p, P[i + 1]);
+    });
+    seen = job ? {id: job.id, st: now} : null;
+  }};
+
+  // ---------- 그리기 도구 ----------
+  function rr(x, y, w, h, r, fill, stroke) {
+    c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h);
+    if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.stroke(); }
+  }
+  const dot = (x, y, r, fill) => { c.fillStyle = fill; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
+  const oval = (x, y, a, b, fill) => { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, a, b, 0, 0, 7); c.fill(); };
+  const line = (pts, w, color) => { c.lineWidth = w; c.strokeStyle = color; c.lineCap = c.lineJoin = 'round'; c.beginPath(); pts.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.stroke(); };
+  const text = (s, x, y, size, color, align, weight) => { c.font = (weight || 400) + ' ' + size + 'px ' + FONT; c.fillStyle = color; c.textAlign = align || 'center'; c.textBaseline = 'middle'; c.fillText(s, x, y); };
+  const num = id => parseInt(document.getElementById(id).textContent, 10) || 0;
+
+  // ---------- 방 ----------
+  function drawRoom(t) {
+    let g = c.createLinearGradient(0, 0, 0, WALL); g.addColorStop(0, '#0a2436'); g.addColorStop(1, '#123a52');
+    c.fillStyle = g; c.fillRect(0, 0, W, WALL);
+    g = c.createLinearGradient(0, WALL, 0, H); g.addColorStop(0, '#16384c'); g.addColorStop(1, '#0a1d2b');
+    c.fillStyle = g; c.fillRect(0, WALL, W, H - WALL);
+    c.lineWidth = 1; c.strokeStyle = 'rgba(120,215,255,.09)'; c.beginPath();
+    for (let i = -16; i <= 16; i++) { c.moveTo(700 + i * 62, WALL); c.lineTo(700 + i * 104, H); }
+    for (let i = 1; i < 8; i++) { const y = WALL + (H - WALL) * Math.pow(i / 8, 1.35); c.moveTo(0, y); c.lineTo(W, y); }
+    c.stroke();
+    c.fillStyle = '#00e5ff'; c.globalAlpha = .75; c.fillRect(0, WALL - 3, W, 3); c.globalAlpha = 1;
+    // 벽: 정거장 외벽 패널 (이음선·리벳)
+    c.lineWidth = 1; c.strokeStyle = 'rgba(120,215,255,.10)'; c.beginPath();
+    for (let x = 70; x < W; x += 70) { c.moveTo(x, 8); c.lineTo(x, WALL - 4); }
+    c.stroke();
+    c.fillStyle = 'rgba(160,225,255,.22)';
+    for (let x = 70; x < W; x += 70) for (const y of [14, WALL - 12]) { c.beginPath(); c.arc(x - 4, y, 1.6, 0, 7); c.arc(x + 4, y, 1.6, 0, 7); c.fill(); }
+    // 천장 조명 띠
+    for (let x = 40; x < W; x += 140) { const g = c.createLinearGradient(0, 0, 0, 16); g.addColorStop(0, 'rgba(160,240,255,.55)'); g.addColorStop(1, 'rgba(160,240,255,0)'); c.fillStyle = g; c.fillRect(x, 0, 80, 16); }
+    // 창문: 우주 전망창 (반짝이는 별, 지구, 성운, 지나가는 우주선)
+    const tt = still ? 0 : t;
+    const d = new Date(), hr = d.getHours();
+    for (const [wx, ww, kind] of [[230, 200, 'earth'], [490, 200, 'nebula']]) {
+      const sg = c.createLinearGradient(0, 24, 0, 134); sg.addColorStop(0, '#010208'); sg.addColorStop(1, kind === 'earth' ? '#071633' : '#140a33');
+      rr(wx, 24, ww, 110, 6, sg);
+      c.save(); c.beginPath(); c.rect(wx, 24, ww, 110); c.clip();
+      if (kind === 'nebula') {
+        for (const [nx, ny, nr, col] of [[wx + 70, 66, 110, '190,90,255'], [wx + 150, 96, 90, '40,190,230']]) {
+          const g = c.createRadialGradient(nx, ny, 4, nx, ny, nr); g.addColorStop(0, 'rgba(' + col + ',.42)'); g.addColorStop(.55, 'rgba(' + col + ',.14)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(wx, 24, ww, 110);
+        }
+      }
+      for (const st of STARS) {
+        const x = wx + ((st.x * ww + tt * 0.004 * st.z) % ww), y = 24 + st.y * 110, a = .35 + .65 * Math.abs(Math.sin(tt / 700 * st.z + st.p));
+        c.fillStyle = 'rgba(' + (st.c) + ',' + a.toFixed(2) + ')'; c.fillRect(x, y, st.s, st.s);
+      }
+      if (kind === 'earth') {
+        const ex = wx + ww * .66, ey = 134 + 52, er = 108;
+        let g = c.createRadialGradient(ex - 30, ey - 50, 10, ex, ey, er); g.addColorStop(0, '#3fa0ff'); g.addColorStop(.6, '#1456b8'); g.addColorStop(1, '#071d52');
+        c.fillStyle = g; c.beginPath(); c.arc(ex, ey, er, 0, 7); c.fill();
+        c.save(); c.beginPath(); c.arc(ex, ey, er, 0, 7); c.clip();
+        for (let k = 0; k < 5; k++) { const cx0 = ex - 90 + ((tt / 120 + k * 61) % 220); c.fillStyle = k % 2 ? '#3f9f66' : '#58b97a'; c.beginPath(); c.ellipse(cx0, ey - 60 + k * 11, 26 - k * 2, 8, 0, 0, 7); c.fill(); }
+        for (let k = 0; k < 6; k++) { const cx0 = ex - 100 + ((tt / 70 + k * 47) % 230); c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.ellipse(cx0, ey - 70 + (k * 17) % 50, 22, 4.5, 0, 0, 7); c.fill(); }
+        g = c.createLinearGradient(ex - er, 0, ex + er, 0); g.addColorStop(0, 'rgba(0,0,0,.7)'); g.addColorStop(.55, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(ex - er, ey - er, er * 2, er * 2);
+        c.restore();
+        c.lineWidth = 3; c.strokeStyle = 'rgba(120,200,255,.65)'; c.beginPath(); c.arc(ex, ey, er, Math.PI * 1.05, Math.PI * 1.75); c.stroke();
+      } else {
+        const px = wx + 150, py = 62;
+        c.fillStyle = '#c9a36b'; c.beginPath(); c.arc(px, py, 19, 0, 7); c.fill();
+        c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.arc(px + 7, py + 4, 19, 0, 7); c.fill();
+        c.lineWidth = 2.5; c.strokeStyle = 'rgba(240,215,160,.8)'; c.beginPath(); c.ellipse(px, py, 34, 8, -.35, 0, 7); c.stroke();
+      }
+      // 지나가는 우주선과 유성
+      const sx = wx + ((tt / 48 + (kind === 'earth' ? 60 : 0)) % (ww + 140)) - 70, sy = kind === 'earth' ? 56 : 100;
+      c.fillStyle = '#cfdde6'; c.fillRect(sx, sy, 16, 5); c.fillStyle = '#7fa6bd'; c.fillRect(sx + 11, sy - 3, 5, 11);
+      const eg = c.createLinearGradient(sx - 20, 0, sx, 0); eg.addColorStop(0, 'rgba(0,229,255,0)'); eg.addColorStop(1, 'rgba(0,229,255,.9)'); c.fillStyle = eg; c.fillRect(sx - 20, sy + 1, 20, 3);
+      const sp = ((tt + (kind === 'earth' ? 0 : 4300)) % 9000) / 9000;
+      if (sp < .07) { const q = sp / .07; c.strokeStyle = 'rgba(255,255,255,' + (1 - q).toFixed(2) + ')'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(wx + 30 + q * 130, 34 + q * 40); c.lineTo(wx + 8 + q * 130, 22 + q * 40); c.stroke(); }
+      const gl = c.createLinearGradient(wx, 24, wx + ww, 134); gl.addColorStop(0, 'rgba(255,255,255,.10)'); gl.addColorStop(.35, 'rgba(255,255,255,0)'); c.fillStyle = gl; c.fillRect(wx, 24, ww, 110);
+      c.restore();
+      c.lineWidth = 6; rr(wx, 24, ww, 110, 8, null, '#2b6482'); c.lineWidth = 2; rr(wx - 3, 21, ww + 6, 116, 10, null, 'rgba(0,229,255,.45)');
+      line([[wx + ww / 2, 24], [wx + ww / 2, 134]], 4, '#2b6482');
+    }
+    // 업무 현황 칠판 (실제 건수)
+    c.lineWidth = 4; rr(750, 26, 200, 106, 6, '#eef7fb', '#5b8ba3');
+    text('업무 현황', 850, 44, 14, '#17445c', 'center', 700);
+    [['작업 중', 'stWork', '#d98200'], ['보고 대기', 'stRep', '#0089a8'], ['승인됨', 'stOk', '#0a8f5d']].forEach(([n, id, col], i) => { text(n, 770, 68 + i * 22, 13, '#39596a', 'left'); text(num(id) + '건', 930, 68 + i * 22, 15, col, 'right', 700); });
+    // 벽시계 (실제 시각)
+    const m = d.getMinutes(), hand = (a, l, w, col) => line([[1010, 62], [1010 + Math.sin(a * Math.PI * 2) * l, 62 - Math.cos(a * Math.PI * 2) * l]], w, col);
+    dot(1010, 62, 27, '#2b6482'); dot(1010, 62, 23, '#eef7fb');
+    hand((hr % 12 + m / 60) / 12, 11, 3.5, '#17303f'); hand(m / 60, 17, 2.5, '#17303f'); hand(d.getSeconds() / 60, 18, 1, '#ff4d5e');
+    // 간판
+    c.save(); c.shadowColor = '#00e5ff'; c.shadowBlur = 14; text('ORBITAL OFFICE', 1255, 34, 17, '#aef6ff', 'center', 700); c.restore();
+    // 커피대
+    rr(30, 120, 88, 72, 5, '#275068'); rr(26, 114, 96, 10, 4, '#3d7391'); rr(44, 74, 36, 42, 5, '#1a2c38'); dot(72, 84, 3, '#28ffaa'); rr(54, 98, 16, 14, 2, '#0b151c'); rr(92, 102, 12, 13, 3, '#fff');
+    if (!still) for (let k = 0; k < 3; k++) { const q = (t / 1700 + k / 3) % 1; dot(98 + Math.sin(q * 6 + k) * 3, 98 - q * 26, 3 + q * 2, 'rgba(255,255,255,' + (.3 * (1 - q)).toFixed(2) + ')'); }
+    // 프린터
+    rr(1048, 148, 76, 42, 4, '#275068'); rr(1042, 110, 88, 42, 6, '#c8d8e0'); rr(1054, 102, 64, 12, 3, '#8fa8b5'); dot(1118, 122, 3, '#28ffaa');
+    const out = P.some(p => p.spot === 'printer' && p.pose === 'press') ? (t / 900 % 1) * 20 : 5; rr(1062, 138, 48, out, 1, '#fff');
+    // 기억서랍 (보관함)
+    for (let k = 0; k < 3; k++) { rr(1190 + k * 46, 58, 43, 132, 3, '#356a86'); for (let q = 0; q < 4; q++) { rr(1194 + k * 46, 63 + q * 31, 35, 27, 2, '#4a88a8'); rr(1205 + k * 46, 74 + q * 31, 13, 4, 2, '#cfefff'); } }
+  }
+  function plant(x, y, s, t) {
+    oval(x, y, 20 * s, 6 * s, 'rgba(0,0,0,.35)');
+    for (let k = 0; k < 7; k++) { const a = -1.35 + k * .45 + (still ? 0 : Math.sin(t / 1400 + k) * .04); line([[x, y - 22 * s], [x + Math.sin(a) * 18 * s, y - 46 * s], [x + Math.sin(a) * 32 * s, y - (44 + Math.cos(a) * 26) * s]], 6 * s, k % 2 ? '#2fae74' : '#48d08f'); }
+    rr(x - 14 * s, y - 26 * s, 28 * s, 26 * s, 5 * s, '#d9825b');
+  }
+  function desk(p, t) {
+    const x = p.hx, run = p.mode === 'run', bad = p.mode === 'error', at = p.sit === 'desk' && p.pose === 'type';
+    oval(x, 346, 78, 9, 'rgba(0,0,0,.35)');
+    rr(x - 66, 296, 132, 48, 5, '#1f4a62'); rr(x - 72, 278, 144, 22, 6, '#c99a6b'); rr(x - 72, 296, 144, 5, 2, '#9c7048');
+    c.fillStyle = p.shirt; c.fillRect(x - 66, 301, 132, 3);
+    dot(x - 50, 323, 5, bad ? '#ff5a6e' : run ? (Math.sin(t / 180) > 0 || still ? '#ffb84d' : '#7a5520') : '#28ffaa');
+    text(p.name, x + 6, 323, 14, '#dff6ff', 'center', 600);
+    // 모니터 (뒷면)와 화면 불빛
+    if (at || run) { c.save(); c.globalAlpha = run ? .5 + Math.sin(t / 130) * .1 : .28; const g = c.createRadialGradient(x + 40, 258, 4, x + 40, 258, 52); g.addColorStop(0, run ? '#ffc766' : '#00e5ff'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(x - 14, 206, 108, 78); c.restore(); }
+    rr(x + 37, 272, 7, 12, 1, '#0f1c25'); rr(x + 29, 283, 23, 4, 2, '#0f1c25'); rr(x + 18, 240, 46, 34, 4, '#1b2f3c'); dot(x + 41, 257, 3, run ? '#ffb84d' : '#00e5ff');
+    for (let k = 0; k < (run ? 5 : 2); k++) rr(x - 62 + k % 2 * 2, 284 - k * 3, 28, 4, 1, k % 2 ? '#dcebf2' : '#fff');
+  }
+  function bossDesk(t) {
+    oval(700, 466, 118, 9, 'rgba(0,0,0,.35)');
+    rr(596, 428, 208, 38, 6, '#18455e'); rr(588, 412, 224, 20, 7, '#7a4b2e'); c.fillStyle = '#00e5ff'; c.fillRect(596, 432, 208, 2);
+    text('leedong님 보고함', 700, 450, 14, '#bff7ff', 'center', 700);
+    const n = Math.min(8, num('stRep')); rr(738, 417, 50, 7, 2, '#0f2b3b');
+    for (let k = 0; k < n; k++) rr(742 + k % 2 * 2, 414 - k * 3, 40, 4, 1, k % 2 ? '#dcebf2' : '#fff');
+    if (n) { const b = still ? 0 : Math.abs(Math.sin(t / 420)) * 5; dot(763, 398 - n * 3 - b, 10, '#ff5a6e'); text(String(num('stRep')), 763, 399 - n * 3 - b, 12, '#fff', 'center', 700); }
+  }
+
+  // ---------- 사람 ----------
+  function person(p, t) {
+    const atDesk = p.sit === 'desk', bench = p.sit === 'bench', dir = p.dir, skin = '#ffd9bd', pants = '#26394a', dark = 'rgba(0,0,0,.16)';
+    const sw = p.moving ? Math.sin(p.ph) : 0, bob = p.moving ? Math.abs(Math.cos(p.ph)) * 2.5 : still ? 0 : Math.sin(t / 700 + p.i) * .8;
+    c.save(); c.translate(p.x, p.y + (atDesk ? -2 : 0));
+    if (!atDesk) oval(0, 0, 18, 5, 'rgba(0,0,0,.35)');
+    if (atDesk) rr(-20, -56, 40, 52, 10, '#0f2c3d');
+    // 다리
+    if (!atDesk) for (const k of [-1, 1]) {
+      const fx = k * 6 + (dir ? sw * k * 9 : 0), up = dir ? 0 : Math.max(0, sw * k) * 5;
+      line([[k * 5, -24], [fx, -5 - up]], 9, pants); rr(fx - 6 + dir * 2, -7 - up, 12, 7, 3, '#f4f7fa');
+    }
+    c.translate(0, -bob + (bench ? 6 : 0));
+    const arm = (k, hx, hy) => { const sx = k * 13; line([[sx, -46], [(sx + hx) / 2 + k * 3, (-46 + hy) / 2 + 3], [hx, hy]], 7.5, p.shirt); dot(hx, hy, 4.2, skin); };
+    const arms = () => {
+      if (p.carry) { arm(-1, -8 + dir * 12, -32); arm(1, 10 + dir * 12, -32); if (!p.back) { rr(-11 + dir * 14, -46, 24, 18, 2, '#fff'); for (let k = 0; k < 3; k++) { c.fillStyle = '#9fc4d4'; c.fillRect(-7 + dir * 14, -42 + k * 4, 16, 1.5); } } return; }
+      if (p.moving) { arm(-1, -16 + dir * sw * 10, -25 - (dir ? 0 : sw * 4)); arm(1, 16 - dir * sw * 10, -25 + (dir ? 0 : sw * 4)); return; }
+      switch (p.pose) {
+        case 'type': { const q = still ? 0 : Math.sin(t / 75 + p.i) * 2.5; arm(-1, -7, -25 + q); arm(1, 9, -25 - q); break; }
+        case 'coffee': { const q = Math.sin(t / 1300 + p.i) > .35, hx = q ? 7 : 14, hy = q ? -55 : -36; arm(-1, -16, -25); arm(1, hx, hy); rr(hx - 4, hy - 7, 9, 9, 2, '#fff'); break; }
+        case 'write': arm(-1, -16, -25); arm(1, 17 + Math.sin(t / 160) * 5, -70 + Math.cos(t / 210) * 4); break;
+        case 'press': arm(-1, -10, -56 + Math.sin(t / 240) * 4); arm(1, 10, -56 - Math.sin(t / 240) * 4); break;
+        case 'water': { arm(-1, -16, -25); arm(1, 24, -36); rr(20, -42, 16, 12, 3, '#00bcd4'); line([[36, -39], [45, -43]], 3, '#00bcd4'); for (let k = 0; k < 3; k++) { const q = (t / 600 + k / 3) % 1; dot(46 + q * 4, -42 + q * 20, 1.6, '#8fe9ff'); } break; }
+        case 'talk': arm(-1, -16, -27); arm(1, 19, -42 + Math.sin(t / 220) * 6); break;
+        case 'worry': arm(-1, -13, -62); arm(1, 13, -62); break;
+        default: arm(-1, -16, -25); arm(1, 16, -25);
+      }
+    };
+    if (p.back) arms();
+    rr(-14, -52, 28, 31, 9, p.shirt); c.fillStyle = dark; c.fillRect(-12, -27, 24, 4);
+    if (!p.back) { c.fillStyle = '#fff'; c.beginPath(); c.moveTo(-5 + dir * 3, -52); c.lineTo(5 + dir * 3, -52); c.lineTo(dir * 3, -44); c.fill(); rr(4, -40, 6, 8, 1, '#e8fbff'); }
+    // 머리
+    const hy = -66;
+    if (p.style === 'pony') line([[-dir * 12 + (dir ? 0 : 13), hy - 4], [-dir * 20 + (dir ? 0 : 19), hy + 12 + sw * 2]], 8, p.hair);
+    if (p.style === 'bun') dot(-dir * 5, hy - 17, 7, p.hair);
+    if (p.style === 'bob') rr(-17, hy - 8, 34, 25, 9, p.hair);
+    dot(0, hy, 15, p.back ? p.hair : skin);
+    if (!p.back) {
+      c.fillStyle = p.hair; c.beginPath(); c.arc(0, hy, 16, Math.PI * .97, Math.PI * 2.03); c.quadraticCurveTo(6 + dir * 6, hy - 8, dir * 5, hy - 6); c.quadraticCurveTo(-8 + dir * 4, hy - 7, -16, hy - 1); c.fill();
+      const ex = dir * 5;
+      for (const k of [-1, 1]) {
+        if (p.blink < 0) line([[ex + k * 5 - 2, hy + 2], [ex + k * 5 + 2, hy + 2]], 1.6, '#2a2a33'); else dot(ex + k * 5, hy + 2, 2, '#2a2a33');
+        dot(ex + k * 9, hy + 6, 2.4, 'rgba(255,120,120,.35)');
+        if (p.glasses) { c.lineWidth = 1.3; c.strokeStyle = '#34495a'; c.beginPath(); c.arc(ex + k * 5, hy + 2, 4.3, 0, 7); c.stroke(); }
+      }
+      c.lineWidth = 1.5; c.strokeStyle = '#a3483f'; c.beginPath();
+      if (p.mode === 'error') c.arc(ex, hy + 11, 3, Math.PI, Math.PI * 2); else c.arc(ex, hy + 6, 3, .2, Math.PI - .2);
+      c.stroke();
+    }
+    if (!p.back) arms();
+    c.restore();
+    if (!atDesk) text(p.name, p.x, p.y + 13, 11, 'rgba(223,246,255,.85)');
+  }
+  function bubble(p) {
+    let s = p.sayT > 0 ? p.say : p.mode === 'run' ? (p.msg || '작업 중') : p.mode === 'error' ? '문제가 생겼습니다' : '';
+    if (!s) return;
+    if (s.length > 34) s = s.slice(0, 33) + '…';
+    const half = Math.ceil(s.length / 2), rows = s.length > 18 ? [s.slice(0, half), s.slice(half)] : [s];
+    c.font = '600 13px ' + FONT;
+    const w = Math.max(...rows.map(r => c.measureText(r).width)) + 22, h = rows.length * 17 + 10;
+    const x = Math.max(6, Math.min(W - w - 6, p.x - w / 2)), y = Math.max(4, p.y - 94 - h);
+    rr(x, y, w, h, 9, p.mode === 'error' ? '#ffdfe3' : p.mode === 'run' && !(p.sayT > 0) ? '#ffe9c4' : '#f2fbff');
+    c.beginPath(); c.moveTo(p.x - 6, y + h - 1); c.lineTo(p.x + 6, y + h - 1); c.lineTo(p.x, y + h + 8); c.fill();
+    rows.forEach((r, i) => text(r, x + w / 2, y + 14 + i * 17, 13, '#12303f', 'center', 600));
+  }
+
+  // ---------- 한 장면 ----------
+  let last = 0;
+  function frame(t) {
+    if (!still) requestAnimationFrame(frame);
+    const dt = last ? Math.min(60, t - last) : 16; last = t;
+    P.forEach(p => step(p, still ? 1000 : dt));
+    if (boxEl.classList.contains('off') || !cv.clientWidth) return;
+    const dpr = Math.min(2, devicePixelRatio || 1), w = Math.round(cv.clientWidth * dpr), h = Math.round(w * H / W);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    c.setTransform(w / W, 0, 0, w / W, 0, 0);
+    drawRoom(t);
+    // 뒤에 있는 것부터 차례로 그림
+    const items = P.map(p => ({y: p.y, f: () => person(p, t)}));
+    P.forEach(p => items.push({y: 330, f: () => desk(p, t)}));
+    items.push({y: 440, f: () => bossDesk(t)},
+      {y: 424, f: () => { oval(252, 438, 88, 9, 'rgba(0,0,0,.35)'); rr(168, 406, 168, 22, 10, '#4b5fc0'); rr(172, 424, 160, 12, 4, '#33438f'); }},
+      {y: 436, f: () => { oval(1080, 456, 50, 8, 'rgba(0,0,0,.35)'); rr(1075, 428, 10, 26, 2, '#2b6482'); oval(1080, 426, 46, 13, '#c99a6b'); rr(1064, 418, 20, 6, 1, '#fff'); rr(1094, 415, 8, 9, 2, '#ff9f5a'); }},
+      {y: 432, f: () => plant(1356, 436, 1.15, t)}, {y: 433, f: () => plant(60, 446, 1.1, t)}, {y: 180, f: () => plant(1372, 196, .8, t)}, {y: 180, f: () => plant(460, 192, .7, t)});
+    items.sort((a, b) => a.y - b.y).forEach(o => o.f());
+    P.forEach(bubble);
+  }
+  // 동작 줄이기 설정이면 걷지 않고 자리에 앉아 있으며 1초마다 상태만 갱신
+  if (still) { setInterval(() => frame(performance.now()), 1000); frame(0); } else requestAnimationFrame(frame);
+
+  // 직원을 누르면 지금 하는 일을 말해 줌
+  const hit = e => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * W / r.width; return [...P].sort((a, b) => b.y - a.y).find(p => Math.abs(x - p.x) < 24 && y < p.y + 6 && y > p.y - 88); };
+  cv.onmousemove = e => { cv.style.cursor = hit(e) ? 'pointer' : 'default'; };
+  cv.onclick = e => { const p = hit(e); if (p) speak(p, p.mode === 'run' ? (p.msg || '작업 중입니다') : p.mode === 'error' ? '작업이 멈췄습니다' : pick(['네, leedong님!', '맡겨만 주세요!', '지금은 대기 중입니다']), 3000); };
+
+  // 숨기기 / 보이기 (이 기기에 기억)
+  const show = on => { boxEl.classList.toggle('off', !on); btn.textContent = on ? '직원 모습 숨기기' : '직원 모습 보이기'; try { localStorage.setItem('jarvis.officeFloor', on ? '1' : '0'); } catch {} };
+  let on = true; try { on = localStorage.getItem('jarvis.officeFloor') !== '0'; } catch {}
+  show(on); btn.onclick = () => show(boxEl.classList.contains('off'));
+  // 사무실 화면 모드: 업무 입력 칸은 숨기고 직원들이 일하는 모습을 크게 보여 줌 (자비스에서 "사무실 화면 띄워줘")
+  const liveBtn = document.getElementById('liveBtn');
+  const setLive = v => { document.body.classList.toggle('live', v); liveBtn.textContent = v ? '업무 화면' : '사무실 화면'; if (v) show(true); };
+  liveBtn.onclick = () => { const v = !document.body.classList.contains('live'); setLive(v); history.replaceState(null, '', v ? '?view=live' + location.hash : location.pathname + location.hash); };
+  if (new URLSearchParams(location.search).get('view') === 'live') setLive(true);
 })();
 </script>
 </body>

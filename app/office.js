@@ -377,6 +377,7 @@ ${extra || ''}`;
     const t = String(text || '').trim();
     if (!t || /^(대화|!)[:\s]/.test(t)) return null;               // '대화:' 또는 '!'로 시작하면 일반 대화
     const hasOfficeFile = (files || []).some(f => OFFICE_FILE.test(f));
+    if (/사무실/.test(t) && /(화면|보여|띄워|열어|이동|전환|구경)/.test(t) && !/(작성|만들|제작|정리|변환|수정)/.test(t)) return null; // 화면 전환 명령은 업무가 아님
     const forced = /사무실/.test(t);
     const isDoc = DOC_WORD.test(t) || hasOfficeFile;
     const make = MAKE_WORD.test(t) || /해\s*줘|해줘|부탁|보고/.test(t);

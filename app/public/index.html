@@ -912,6 +912,14 @@
       speak(msg).then(talkContinue);
       return;
     }
+    // "사무실 화면 띄워줘" 같은 화면 전환 명령은 AI를 거치지 않고 바로 사무실 화면으로 이동
+    if (!pending.length && /사무실/.test(text) && /(화면|보여|띄워|띄어|열어|이동|전환|구경|들어가|가자|가줘)/.test(text) && !/(작성|만들|정리해|변환|수정)/.test(text)){
+      $('input').value = ''; addMsg('u', text);
+      const m = '사무실 화면으로 전환합니다, leedong님.'; addMsg('j', m); setState('thinking', '사무실로 이동 중…');
+      if (cfg.tts || talk) speak(m);
+      setTimeout(() => { location.href = '/office?view=live'; }, 1300);
+      return;
+    }
     $('input').value = '';
     busy = true; stopRec(); stopSpeaking();
     const sending = pending.splice(0); renderAttach();
