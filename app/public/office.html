@@ -157,6 +157,11 @@
   .dropov div{border:2px dashed #00e5ff;padding:44px 70px;font-size:22px;letter-spacing:.2em;color:#7ff6ff;text-align:center;line-height:1.8;
     box-shadow:0 0 40px rgba(0,229,255,.45),inset 0 0 40px rgba(0,229,255,.15);background:rgba(0,30,45,.6)}
   .dropov small{display:block;font-size:13px;letter-spacing:.1em;color:#cfefff}
+  #floor3d{position:relative;width:100%;aspect-ratio:1400/620;min-height:340px;background:#01030a}
+  #floor3d[hidden]{display:none}
+  .floorbox.is3d #floor{display:none}
+  body.live #floor3d{aspect-ratio:auto;height:calc(100vh - 170px);min-height:460px}
+  #f3note{position:absolute;left:12px;bottom:8px;font-size:12px;color:#7fb4c9;pointer-events:none;letter-spacing:.04em}
   body.live .stats{display:none}
   body.live .wrap>div:first-child>.card:not(:nth-child(2)){display:none}
   body.live .floorbox{max-width:none;width:calc(100% - 24px);margin-top:10px}
@@ -170,7 +175,7 @@
 <canvas id="obg"></canvas>
 <header>
   <div><b>AI 사무실</b> <span class="small">&nbsp;접수 → 분석 → 작성 → 검수 → 서류</span></div>
-  <div><span id="oClock"></span> <button id="liveBtn">사무실 화면</button> <button id="floorBtn">직원 모습 숨기기</button> <button id="rulesBtn">사무실 지침</button> <button onclick="location.href='/'">← 자비스</button></div>
+  <div><span id="oClock"></span> <button id="v3Btn">3D 보기</button> <button id="liveBtn">사무실 화면</button> <button id="floorBtn">직원 모습 숨기기</button> <button id="rulesBtn">사무실 지침</button> <button onclick="location.href='/'">← 자비스</button></div>
 </header>
 <div class="stats">
   <div class="stat w"><i>⚙️</i><div><b id="stWork">-</b><span>작업 중</span></div></div>
@@ -182,7 +187,7 @@
   <div class="nowtop"><div id="nowIcon"></div><div class="nowtxt"><div id="nowHead"></div><div id="nowMsg"></div></div><div class="nowtime" id="nowTime"></div></div>
   <div id="nowBar"></div>
 </div>
-<div class="floorbox" id="floorBox"><canvas id="floor" role="img" aria-label="직원 다섯 명이 일하는 사무실 모습"></canvas></div>
+<div class="floorbox" id="floorBox"><div id="floor3d" hidden></div><canvas id="floor" role="img" aria-label="직원 다섯 명이 일하는 사무실 모습"></canvas></div>
 <div class="wrap">
   <div>
     <div class="card">
@@ -770,6 +775,10 @@ refresh().then(() => startPoll()).catch(e => { $('detail').innerHTML = '<div cla
   cv.onmousemove = e => { cv.style.cursor = hit(e) ? 'pointer' : 'default'; };
   cv.onclick = e => { const p = hit(e); if (p) speak(p, p.mode === 'run' ? (p.msg || '작업 중입니다') : p.mode === 'error' ? '작업이 멈췄습니다' : pick(['네, leedong님!', '맡겨만 주세요!', '지금은 대기 중입니다']), 3000); };
 
+  // 3D 화면이 읽어 가는 정보 (직원 행동 엔진은 이 2D 장면 쪽에서 계속 돌아감)
+  window.officeCore = {P, counts: () => ({work: num('stWork'), rep: num('stRep'), ok: num('stOk')}),
+    poke: p => speak(p, p.mode === 'run' ? (p.msg || '작업 중입니다') : p.mode === 'error' ? '작업이 멈췄습니다' : pick(['네, leedong님!', '맡겨만 주세요!', '지금은 대기 중입니다']), 3000)};
+
   // 숨기기 / 보이기 (이 기기에 기억)
   const show = on => { boxEl.classList.toggle('off', !on); btn.textContent = on ? '직원 모습 숨기기' : '직원 모습 보이기'; try { localStorage.setItem('jarvis.officeFloor', on ? '1' : '0'); } catch {} };
   let on = true; try { on = localStorage.getItem('jarvis.officeFloor') !== '0'; } catch {}
@@ -779,6 +788,32 @@ refresh().then(() => startPoll()).catch(e => { $('detail').innerHTML = '<div cla
   const setLive = v => { document.body.classList.toggle('live', v); liveBtn.textContent = v ? '업무 화면' : '사무실 화면'; if (v) show(true); };
   liveBtn.onclick = () => { const v = !document.body.classList.contains('live'); setLive(v); history.replaceState(null, '', v ? '?view=live' + location.hash : location.pathname + location.hash); };
   if (new URLSearchParams(location.search).get('view') === 'live') setLive(true);
+})();
+</script>
+<script>
+// ---------- 3D 사무실 (Three.js) ----------
+(() => {
+  const box = document.getElementById('floorBox'), host = document.getElementById('floor3d'), btn = document.getElementById('v3Btn');
+  let scene3d = null, loading = false;
+  const hasGL = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } })();
+  async function on() {
+    if (scene3d || loading) return; loading = true;
+    try {
+      const m = await import('/office3d.js');
+      host.hidden = false; box.classList.add('is3d');
+      scene3d = m.start(host, window.officeCore);
+      const n = document.createElement('div'); n.id = 'f3note'; n.textContent = '끌어서 돌리기 · 휠로 확대 · 직원을 누르면 말을 합니다'; host.appendChild(n);
+      btn.textContent = '2D 보기'; try { localStorage.setItem('jarvis.office3d', '1'); } catch {}
+    } catch (e) { console.warn('3D 화면을 시작하지 못했습니다:', e); host.hidden = true; box.classList.remove('is3d'); btn.textContent = '3D 보기'; btn.disabled = true; btn.title = '이 기기에서는 3D를 쓸 수 없습니다'; }
+    loading = false;
+  }
+  function off() {
+    if (scene3d) { scene3d.stop(); scene3d = null; }
+    host.innerHTML = ''; host.hidden = true; box.classList.remove('is3d'); btn.textContent = '3D 보기'; try { localStorage.setItem('jarvis.office3d', '0'); } catch {}
+  }
+  btn.onclick = () => scene3d ? off() : on();
+  if (!hasGL) { btn.disabled = true; btn.title = '이 기기에서는 3D를 쓸 수 없습니다'; }
+  else { let pref = '1'; try { pref = localStorage.getItem('jarvis.office3d') || '1'; } catch {} if (pref !== '0') on(); }
 })();
 </script>
 </body>

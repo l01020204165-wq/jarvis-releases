@@ -394,6 +394,13 @@ ${extra || ''}`;
 
   // ---------- HTTP ----------
   async function handlePage(req, res, url) {
+    // 3D 사무실 화면용 정적 파일 (Three.js 라이브러리 + 장면 스크립트)
+    if (req.method === 'GET' && (url === '/three.module.min.js' || url === '/office3d.js')) {
+      const f = path.join(APP_DIR, 'public', url.slice(1));
+      if (!fs.existsSync(f)) { res.writeHead(404); res.end(); return true; }
+      res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': url === '/office3d.js' ? 'no-cache' : 'public, max-age=86400' });
+      fs.createReadStream(f).pipe(res); return true;
+    }
     if (req.method === 'GET' && (url === '/office' || url === '/office/' || url === '/office.html')) {
       res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' });
       fs.createReadStream(path.join(APP_DIR, 'public', 'office.html')).pipe(res);

@@ -1,10 +1,10 @@
 {
-  "version": "1.4.0",
+  "version": "1.5.0",
   "date": "2026-12-17",
   "notes": [
-    "AI 사무실을 우주 정거장 배경으로 개편 (별·지구·성운 전망창, 지나가는 우주선)",
-    "자비스에서 \"사무실 화면 띄워줘\" 라고 하면 사무실 화면으로 전환",
-    "사무실 화면 모드 (직원들이 움직이는 모습을 크게 보기)"
+    "AI 사무실 3D 화면 추가 (우주 정거장 사무실을 입체로, 끌어서 돌리기·확대)",
+    "책상 위 홀로그램 현황판에 직원별 실시간 상태 표시",
+    "3D를 쓸 수 없는 기기는 자동으로 기존 2D 화면 유지"
   ],
   "base": "app/",
   "files": {
@@ -16,7 +16,7 @@
     "server.js": "160d073d68458b00f8442808fa69f499f0387ba7e52121a3f667b3266ec6db6f",
     "updater.js": "fb604b0b7a07d3b79c1ad37e0368d30f430a1d46b756275f08f0971aa6de473a",
     "pin.js": "e9c2e4bb713e111455d72a120e35421ea97e40f32da184d87e451482b4002bbf",
-    "office.js": "9328e8122e551db9b1be0eeddaf7bc2b4cac920d273c4f1919e0340f497c1c1d",
+    "office.js": "92e62deababcdfc602588e697e86c5929d64ed0e5393b23d9cd026260117b9f5",
     "office-dump.js": "6e02fac8ae1ebe8cd5a480a70c6d3d937c48d8eec8e189c9f46744c27d5e0dee",
     "office-render.ps1": "9af4c484aa68be61040f217dd3f491e3d5caeb34974e178ac7395f51cb80c61c",
     "start-mac-linux-tablet.sh": "64c3c997a30b3366b1b4d4664b314989201ee6331b7e45fe903a3af1ba9d722c",
@@ -30,8 +30,10 @@
     "public/index.html": "0bef587a3242345ae140f9b994975e2a06c4c038d131bc2f4680acb1dc3ab9dd",
     "public/jarvis.ico": "c4b69d30903532c812a672259de3ee3ece39e91d7b3bbddeb2b044203d7f1312",
     "public/manifest.webmanifest": "ea9571cda41730b61c73fb4db4bb26dec1068816203aed5aaf8517293b2632d9",
-    "public/office.html": "447faf48c301cde00a97ab5889a5bdea138bbeabe410c739d7c3f1572511589b",
+    "public/office.html": "07808fcc458d63864cd31139ae309c95e34b735e6c2b1fbcd528ba1a98a10f51",
+    "public/office3d.js": "e49de7a78cde964464d2d99f6b4fecde92c2fc369b6d71149facff312c3f9d1f",
     "public/sw.js": "38a010c4044a394e3527e0e861e1cd082ac0d99ba69b1baca8e4033c48fe645b",
+    "public/three.module.min.js": "3e690ac7d180b0aadf0891bea39eec643e29e2d3e75c99b18689518665f69ba6",
     "설치방법/1_PC_설치방법.pdf": "ae6f2d0dd4b4a075e8051e5fd1280fd25df1bba76a8de22e7bcaa5c6d8f2a0f9",
     "설치방법/2_안드로이드태블릿_설치방법.pdf": "c5c6817cb29e72e01f89d3c59316919655dd66905c5767a4e135f2eaaaf7729c",
     "설치방법/3_아이폰_설치방법.pdf": "2e29a1d8798505b44dd6975f1abcaefc7049908ede9b23f736be400102496d07"
