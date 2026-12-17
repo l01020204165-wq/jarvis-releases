@@ -269,6 +269,8 @@
     <small><button type="button" id="siriGuideBtn" class="pill">📱 "시리야, 자비스" 연결 안내</button></small>
     <div class="row"><input type="checkbox" id="tts"> 음성으로 대답하기</div>
     <div class="row"><input type="checkbox" id="talkTts"> 대화 모드에서 음성으로 대답하기</div>
+    <div class="row">목소리 톤 <input type="range" id="pitch" min="0.1" max="1.2" step="0.05" style="flex:1"> <button type="button" id="pitchTest" class="pill">들어보기</button></div>
+    <small>왼쪽일수록 저음입니다. 목소리 종류는 기기에 설치된 한국어 음성에 따라 달라집니다.</small>
     <div class="row"><input type="checkbox" id="wake"> "자비스" 호출어 상시 대기</div>
     <menu><button type="button" id="quitBtn" style="margin-right:auto;display:none">자비스 끄기</button><button value="cancel">닫기</button><button id="saveBtn" value="ok">저장</button></menu>
   </form>
@@ -328,7 +330,7 @@
     get(k, d){ try { const v = localStorage.getItem('jarvis.'+k); return v === null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v){ try { localStorage.setItem('jarvis.'+k, JSON.stringify(v)); } catch {} }
   };
-  const cfg = { tts: store.get('tts', true), talkTts: store.get('talkTts', true), wake: store.get('wake', false) };
+  const cfg = { pitch: Number(store.get('pitch', 0.45)), tts: store.get('tts', true), talkTts: store.get('talkTts', true), wake: store.get('wake', false) };
 
   // ---------- 기기 연결(태블릿) ----------
   let pairWaiters = [];
@@ -704,7 +706,7 @@
       if (my !== speakToken) return;
       await new Promise(res => {
         const u = new SpeechSynthesisUtterance(chunk);
-        u.lang = 'ko-KR'; u.rate = 1.05; u.pitch = .9; if (v) u.voice = v;
+        u.lang = 'ko-KR'; u.rate = .96; u.pitch = Math.max(.1, Math.min(1.5, cfg.pitch)); if (v) u.voice = v;
         let done = false;
         const finish = () => { if (!done){ done = true; clearTimeout(wd); clearInterval(keep); res(); } };
         // 끝났다는 신호가 안 와도 일정 시간 뒤 다음으로 넘어감
@@ -1086,7 +1088,7 @@
     log.innerHTML = ''; addMsg('j', '새 대화를 시작합니다, leedong님. 저장된 메모와 자료는 그대로 남아 있습니다.');
   };
   $('settingsBtn').onclick = async () => {
-    $('tts').checked = cfg.tts; $('talkTts').checked = cfg.talkTts; $('wake').checked = cfg.wake;
+    $('tts').checked = cfg.tts; $('talkTts').checked = cfg.talkTts; $('wake').checked = cfg.wake; $('pitch').value = cfg.pitch;
     try { const i = await (await api('/api/info')).json(); $('homePath').textContent = i.home; $('modelName').textContent = i.model;
       $('verInfo').textContent = i.version; $('updInfo').textContent = updDesc(i.update);
       siriInfo = i; } catch {}
@@ -1183,8 +1185,13 @@
     $('settings').close(); log.innerHTML = ''; addMsg('j', '자비스를 종료했습니다. 다시 켜려면 바탕화면의 JARVIS 아이콘을 실행하세요.'); setState('offline');
     setTimeout(() => window.close(), 1500);
   };
+  $('pitchTest').onclick = () => {
+    if (!('speechSynthesis' in window)) return;
+    speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance('안녕하세요, 자비스입니다. 목소리 톤을 확인해 보세요.');
+    u.lang = 'ko-KR'; u.rate = .96; u.pitch = Number($('pitch').value); const v = pickVoice(); if (v) u.voice = v; speechSynthesis.speak(u);
+  };
   $('saveBtn').onclick = () => {
-    cfg.tts = $('tts').checked; cfg.talkTts = $('talkTts').checked; cfg.wake = $('wake').checked;
+    cfg.tts = $('tts').checked; cfg.talkTts = $('talkTts').checked; cfg.wake = $('wake').checked; cfg.pitch = Number($('pitch').value); store.set('pitch', cfg.pitch);
     store.set('tts', cfg.tts); store.set('talkTts', cfg.talkTts); store.set('wake', cfg.wake);
     renderTalkTts();
     if (cfg.wake) startRec('wake'); else if (recMode === 'wake') stopRec();
