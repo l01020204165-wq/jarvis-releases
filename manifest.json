@@ -1,8 +1,8 @@
 {
-  "version": "1.7.0",
+  "version": "1.8.0",
   "date": "2026-12-17",
   "notes": [
-    "자비스 목소리를 더 저음으로 (설정에서 목소리 톤 조절·들어보기)"
+    "자비스 화면에 오늘 일정(구글 캘린더)과 날씨 패널 추가"
   ],
   "base": "app/",
   "files": {
@@ -11,7 +11,7 @@
     "README.md": "7f134af3c861c50c4863c7a5fab7525a961fe30fb4cfef373858d3166de14d06",
     "launcher.vbs": "fc3a4b25c9ae2476dc6ac56f9dc2d654e0b7dd43d1551f7e8101afa1233a46ea",
     "run.cmd": "4a78a3074e7428c78f9f82a55496c2efef1a58e126876dae61b9f5eb5a84d12b",
-    "server.js": "11bffc43ea857ec2cff82d406fbcde20abd7a2e2178434eb2e62abb006585b55",
+    "server.js": "5ec7c2299790fe8626f840eb28fc1e20705b7fed4106f8442818981e06039bea",
     "updater.js": "fb604b0b7a07d3b79c1ad37e0368d30f430a1d46b756275f08f0971aa6de473a",
     "pin.js": "e9c2e4bb713e111455d72a120e35421ea97e40f32da184d87e451482b4002bbf",
     "office.js": "92e62deababcdfc602588e697e86c5929d64ed0e5393b23d9cd026260117b9f5",
@@ -25,7 +25,7 @@
     "public/apple-touch-icon.png": "4fe4d6f4bc70ef05642bc607b0622df30e1d5084a943a73948f221a92aadf80f",
     "public/icon-192.png": "4db91bdf88da4624ac8dc9d6aeeeb4723b156e1b38d2b2bfe52056201adf468d",
     "public/icon-512.png": "e8de66017406682a75d7320809d47b40c07559154ce442a8cd22eb44a13fb318",
-    "public/index.html": "b0e1242dc2707639948b231eae10c72ff079aa6c2b9e10d42675a2764e1d1c31",
+    "public/index.html": "c8a71d737919eca382b91a959c831cd78ea7e9f2d6d79612bc68589296e2c074",
     "public/jarvis.ico": "c4b69d30903532c812a672259de3ee3ece39e91d7b3bbddeb2b044203d7f1312",
     "public/manifest.webmanifest": "ea9571cda41730b61c73fb4db4bb26dec1068816203aed5aaf8517293b2632d9",
     "public/office.html": "07808fcc458d63864cd31139ae309c95e34b735e6c2b1fbcd528ba1a98a10f51",

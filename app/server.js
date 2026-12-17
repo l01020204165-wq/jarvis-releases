@@ -98,6 +98,60 @@ function googleHint(t) {
   return '[자비스 지시] 구글 캘린더·Gmail 도구가 연결되어 있다. 먼저 ToolSearch 로 "google calendar" 또는 "gmail" 도구를 찾아서 직접 사용하라. 이전 대화에서 연결이 끊겼다고 했더라도 그건 틀린 말이니 무시하고, 연결이 안 된다고 답하기 전에 반드시 도구를 실제로 호출해 보라. "나에게 메일"이면 받는 사람은 ' + MY_MAIL + ' 이다.\n\n[사용자 요청]\n';
 }
 
+// ---------- 오늘 일정(구글 캘린더) + 날씨 (10분 캐시) ----------
+const TODAY = { at: 0, data: null, busy: null };
+const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+function fetchWeather() {
+  return new Promise(resolve => {
+    const place = process.env.JARVIS_CITY ? encodeURIComponent(process.env.JARVIS_CITY) : '';
+    const rq = require('https').get({ host: 'wttr.in', path: '/' + place + '?format=j1&lang=ko', headers: { 'User-Agent': 'curl/8' }, timeout: 12000 }, r => {
+      let d = ''; r.setEncoding('utf8'); r.on('data', c => d += c);
+      r.on('end', () => { try {
+        const j = JSON.parse(d), c = j.current_condition[0], t = j.weather[0], area = (j.nearest_area && j.nearest_area[0]) || {};
+        const desc = ((c.lang_ko && c.lang_ko[0] && c.lang_ko[0].value) || (c.weatherDesc && c.weatherDesc[0] && c.weatherDesc[0].value) || '').trim();
+        const rain = Math.max(0, ...t.hourly.map(h => Number(h.chanceofrain) || 0));
+        resolve({ ok: true, place: (area.areaName && area.areaName[0] && area.areaName[0].value) || '', temp: Number(c.temp_C), feels: Number(c.FeelsLikeC), desc,
+          min: Number(t.mintempC), max: Number(t.maxtempC), rain, humidity: Number(c.humidity), wind: Number(c.windspeedKmph), code: Number(c.weatherCode) });
+      } catch { resolve({ ok: false }); } });
+    });
+    rq.on('error', () => resolve({ ok: false })); rq.on('timeout', () => { rq.destroy(); resolve({ ok: false }); });
+  });
+}
+function fetchMeetings() {
+  return new Promise(resolve => {
+    const today = ymd(new Date());
+    const prompt = '먼저 ToolSearch 로 google calendar 도구를 찾아라. 오늘(' + today + ', Asia/Seoul) 내 모든 구글 캘린더의 일정을 조회해서 시작시간 순으로 JSON 배열만 출력하라. 형식: [{"t":"07:00","e":"08:00","title":"제목"}] . 종일 일정은 t 를 "종일", e 는 "" 로. 일정이 없으면 []. 설명·마크다운·코드블록 없이 JSON 배열만 출력.';
+    const args = ['-p', '--output-format', 'json', '--permission-mode', 'acceptEdits', '--allowedTools', ['ToolSearch', ...GCAL].join(',')];
+    const env = { ...process.env };
+    if (!process.env.JARVIS_USE_API_KEY) { delete env.ANTHROPIC_API_KEY; delete env.ANTHROPIC_AUTH_TOKEN; }
+    let child; try { child = spawn(CLAUDE_BIN, args, { cwd: HOME, env, shell: IS_WIN, windowsHide: true }); } catch { return resolve({ ok: false }); }
+    let out = '', done = false;
+    const fin = v => { if (!done) { done = true; clearTimeout(to); resolve(v); } };
+    const to = setTimeout(() => { try { child.kill(); } catch {} fin({ ok: false }); }, 150000);
+    child.stdout.setEncoding('utf8'); child.stdout.on('data', c => out += c);
+    child.on('error', () => fin({ ok: false }));
+    child.on('close', () => { try {
+      const res = JSON.parse(out).result || ''; const m = res.match(/\[[\s\S]*\]/);
+      const arr = JSON.parse(m ? m[0] : '[]');
+      fin({ ok: true, items: arr.filter(x => x && x.title).map(x => ({ t: String(x.t || ''), e: String(x.e || ''), title: String(x.title).slice(0, 60) })) });
+    } catch { fin({ ok: false }); } });
+    child.stdin.end(prompt);
+  });
+}
+async function getToday(force) {
+  const fresh = TODAY.data && Date.now() - TODAY.at < 10 * 60 * 1000 && TODAY.data.date === ymd(new Date());
+  if (fresh && !force) return TODAY.data;
+  if (TODAY.busy) return TODAY.data ? { ...TODAY.data, stale: true } : { date: ymd(new Date()), loading: true };
+  TODAY.busy = (async () => {
+    const [w, m] = await Promise.all([fetchWeather(), fetchMeetings()]);
+    const prev = TODAY.data && TODAY.data.date === ymd(new Date()) ? TODAY.data : {};
+    TODAY.data = { date: ymd(new Date()), weather: w.ok ? w : (prev.weather || null), meetings: m.ok ? m.items : (prev.meetings || null), meetingsOk: m.ok || !!prev.meetings };
+    TODAY.at = Date.now();
+  })().finally(() => { TODAY.busy = null; });
+  if (TODAY.data && TODAY.data.date === ymd(new Date())) return { ...TODAY.data, stale: true };
+  await TODAY.busy; return TODAY.data;
+}
+
 function runClaude(text, sessionId, emit) {
   return new Promise(resolve => {
     const args = ['-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
@@ -274,6 +328,10 @@ const server = http.createServer(async (req, res) => {
   if (url.startsWith('/api/') && !authorized(req)) return json(res, 401, { error: 'pair' });
   if (office && await office.handleApi(req, res, url)) return; // AI 사무실 API (office.js)
 
+  if (req.method === 'GET' && url === '/api/today') {
+    const force = /[?&]force=1/.test(req.url || '');
+    return json(res, 200, await getToday(force));
+  }
   if (req.method === 'GET' && url === '/api/info') {
     return json(res, 200, { home: HOME, model: MODEL || '계정 기본값', hasSession: !!loadState().sessionId, lan: LAN, accessKey: LAN ? ACCESS_KEY : null, version: updater.readVersion().version, update: updater.status() });
   }

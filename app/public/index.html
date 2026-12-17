@@ -162,6 +162,19 @@
   .jb .bar i{display:block;height:100%;width:100%;background:var(--accent);box-shadow:0 0 8px var(--accent)}
   .jb.work .bar i{width:35%;animation:scanH 1.4s linear infinite;background:linear-gradient(90deg,transparent,var(--accent),transparent)}
   .jb.err .js{color:#ff6070}.jb.rep .js{color:#28ffaa}
+  #todayBox{margin-top:12px;border-top:1px solid rgba(var(--accent-rgb),.3);padding-top:10px}
+  #todayBox h4{margin-bottom:8px;cursor:pointer}
+  .wx{display:flex;align-items:center;gap:10px;margin-bottom:8px;color:var(--text)}
+  .wx .ic{font-size:30px;line-height:1;filter:drop-shadow(0 0 6px rgba(var(--accent-rgb),.6))}
+  .wx .tp{font-size:24px;font-weight:300;letter-spacing:.02em;color:var(--accent)}
+  .wx .ds{font-size:11px;letter-spacing:.04em;line-height:1.5}.wx .ds small{display:block;color:var(--dim);font-size:10px;letter-spacing:.06em}
+  #mtList{max-height:190px;overflow:auto}
+  .mt{display:flex;gap:8px;padding:5px 0;border-top:1px dashed rgba(var(--accent-rgb),.2);font-size:11.5px;letter-spacing:.02em;color:var(--text)}
+  .mt .tm{flex:0 0 44px;color:var(--accent);font-variant-numeric:tabular-nums}
+  .mt .ti{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .mt.now{color:#fff;text-shadow:0 0 8px var(--accent)}.mt.now .tm::before{content:"▶";margin-right:2px}
+  .mt.past{opacity:.38}
+  .mt.none{color:var(--dim);display:block}
   .side .go{display:block;margin-top:10px;text-align:center;border:1px solid rgba(var(--accent-rgb),.5);color:var(--accent);padding:6px;letter-spacing:.2em;text-decoration:none;font-size:11px}
   .side .go:hover{background:rgba(var(--accent-rgb),.12);box-shadow:0 0 14px rgba(var(--accent-rgb),.4)}
   .diag{display:grid;grid-template-columns:50px 1fr;gap:7px 8px;align-items:center;margin-bottom:12px}
@@ -231,6 +244,11 @@
       <div class="kv"><span>DATE</span><b id="dgDate">-</b></div>
       <div class="kv"><span>MODEL</span><b id="dgModel">-</b></div>
       <div class="kv"><span>MODE</span><b id="dgMode">-</b></div>
+      <div id="todayBox">
+        <h4 id="todayHd" title="눌러서 새로고침">TODAY <span id="todayAt">-</span></h4>
+        <div class="wx" id="wxBox"><span class="ic">…</span><div class="ds">날씨 불러오는 중</div></div>
+        <div id="mtList"><div class="mt none">일정 불러오는 중…</div></div>
+      </div>
     </aside>
     <div class="caption" id="caption" title="눌러서 대화 기록 보기">
       <div class="cw"><span id="capWho">JARVIS</span><em>▸ 클릭하면 대화 내용이 열립니다</em></div>
@@ -1029,6 +1047,44 @@
     } catch { $('officePanel').style.display = 'none'; }
   }
   setInterval(() => refreshOffice(), 6000); refreshOffice(true);
+
+  // ---------- 오늘 일정 + 날씨 ----------
+  const wxIcon = c => c === 113 ? '☀️' : c === 116 ? '⛅' : c === 119 || c === 122 ? '☁️' : [143,248,260].includes(c) ? '🌫️' : [200,386,389,392,395].includes(c) ? '⛈️'
+    : [179,227,230,323,326,329,332,335,338,368,371].includes(c) ? '❄️' : c >= 176 ? '🌧️' : '🌤️';
+  const esc2 = t => String(t).replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
+  const wxKo = c => c === 113 ? '맑음' : c === 116 ? '구름 조금' : c === 119 ? '구름 많음' : c === 122 ? '흐림' : [143,248,260].includes(c) ? '안개' : [200,386,389,392,395].includes(c) ? '천둥·번개'
+    : [179,227,230,323,326,329,332,335,338,368,371].includes(c) ? '눈' : c >= 176 ? '비' : '';
+  let todayData = null;
+  function renderToday(){
+    const d = todayData; if (!d) return;
+    const now = new Date(), nm = now.getHours() * 60 + now.getMinutes();
+    $('todayAt').textContent = pad2(now.getMonth() + 1) + '/' + pad2(now.getDate());
+    const w = d.weather;
+    $('wxBox').innerHTML = w ? '<span class="ic">' + wxIcon(w.code) + '</span><span class="tp">' + w.temp + '°</span><div class="ds">' + esc2(wxKo(w.code) || w.desc || '') +
+      '<small>' + w.min + '° / ' + w.max + '° · 강수 ' + w.rain + '%</small>' + '</div>'
+      : '<span class="ic">🌐</span><div class="ds">날씨를 가져오지 못했습니다</div>';
+    const box = $('mtList');
+    if (d.loading){ box.innerHTML = '<div class="mt none">일정 불러오는 중…</div>'; return; }
+    if (!d.meetings){ box.innerHTML = '<div class="mt none">일정을 가져오지 못했습니다 (구글 캘린더 연결 확인)</div>'; return; }
+    if (!d.meetings.length){ box.innerHTML = '<div class="mt none">오늘은 일정이 없습니다</div>'; return; }
+    const mins = s => { const m = /^(\d{1,2}):(\d{2})/.exec(s || ''); return m ? (+m[1]) * 60 + (+m[2]) : null; };
+    box.innerHTML = d.meetings.map(x => {
+      const a = mins(x.t), b = mins(x.e);
+      let cls = '';
+      if (a != null){ if (b != null && nm >= b) cls = 'past'; else if (nm >= a) cls = 'now'; }
+      return '<div class="mt ' + cls + '"><span class="tm">' + esc2(x.t || '') + '</span><span class="ti" title="' + esc2(x.title) + '">' + esc2(x.title) + '</span></div>';
+    }).join('');
+  }
+  function pad2(n){ return String(n).padStart(2, '0'); }
+  async function loadToday(force){
+    try {
+      const r = await api('/api/today' + (force ? '?force=1' : '')); if (!r.ok) return;
+      todayData = await r.json(); renderToday();
+      if (todayData.loading || todayData.stale) setTimeout(() => loadToday(false), 20000);
+    } catch {}
+  }
+  $('todayHd').onclick = () => { $('wxBox').style.opacity = .5; loadToday(true).finally(() => { $('wxBox').style.opacity = 1; }); };
+  setInterval(renderToday, 60000); setInterval(() => loadToday(false), 10 * 60 * 1000); loadToday(false);
   // 오른쪽 계기판 (상태에 따라 움직임)
   setInterval(() => {
     const m = hudMode(), L = H.level;
