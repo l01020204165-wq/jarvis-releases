@@ -104,6 +104,8 @@
   .thumbs img{max-width:140px;max-height:140px;border-radius:6px;border:1px solid var(--line)}
   .thumbs .f{font-size:12px;color:var(--cyan2);border:1px solid var(--line);border-radius:6px;padding:4px 8px}
   .app.drag .log{border-color:var(--cyan);box-shadow:0 0 24px rgba(0,229,255,.35)}
+  footer textarea{flex:1;resize:none;font-family:inherit;line-height:1.4;max-height:160px;overflow-y:auto;width:0;background:rgba(0,30,45,.6);border:1px solid var(--line);color:var(--text);padding:12px 14px;border-radius:6px;font-size:16px;outline:none;min-width:0}
+  footer textarea:focus{border-color:var(--accent);box-shadow:0 0 14px rgba(var(--accent-rgb),.35)}
   footer input{flex:1;width:0;background:rgba(0,30,45,.6);border:1px solid var(--line);color:var(--text);padding:12px 14px;border-radius:6px;font-size:16px;outline:none;min-width:0}
   footer input:focus{border-color:var(--accent);box-shadow:0 0 14px rgba(var(--accent-rgb),.35)}
   .btn{background:rgba(0,229,255,.1);border:1px solid var(--cyan);color:var(--cyan);border-radius:6px;padding:0 16px;min-width:52px;min-height:48px;cursor:pointer;font-size:20px;touch-action:manipulation}
@@ -280,7 +282,7 @@
     <button class="btn" id="talkTtsBtn" title="대화 모드 음성 대답 켜기/끄기" style="display:none">🔊</button>
     <button class="btn" id="attachBtn" title="사진·파일 보내기">📎</button>
     <input type="file" id="fileInput" multiple hidden accept="image/*,.pdf,.txt,.csv,.md,.json,.log,.xlsx,.xls,.xlsm,.pptx,.ppt,.docx,.doc,.hwp,.hwpx">
-    <input id="input" placeholder="자비스에게 말하세요… (PPT·엑셀·워드 업무는 사무실로 자동 전달)" autocomplete="off">
+    <textarea id="input" rows="1" placeholder="자비스에게 말하세요… (줄바꿈: Shift+Enter)" autocomplete="off"></textarea>
     <button class="btn" id="sendBtn" title="전송">➤</button>
   </footer>
 </div>
@@ -1353,10 +1355,13 @@
     if (e.key !== 'Enter' || e.shiftKey) return;
     e.preventDefault();
     if (e.isComposing || e.keyCode === 229){ sendAfterCompose = true; return; }
-    handle($('input').value);
+    handle($('input').value); setTimeout(() => growIn(), 50);
   });
+  const growIn = () => { const i = $('input'); i.style.height = 'auto'; i.style.height = Math.min(i.scrollHeight, 160) + 'px'; };
+  $('input').addEventListener('input', growIn);
+  $('sendBtn').addEventListener('click', () => setTimeout(growIn, 0));
   $('input').addEventListener('compositionend', () => {
-    if (sendAfterCompose){ sendAfterCompose = false; setTimeout(() => handle($('input').value), 0); }
+    if (sendAfterCompose){ sendAfterCompose = false; setTimeout(() => { handle($('input').value); setTimeout(growIn, 50); }, 0); }
   });
   $('micBtn').onclick = () => {
     if (recMode === 'command'){ rec.stop(); return; }

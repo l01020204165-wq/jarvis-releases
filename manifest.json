@@ -1,11 +1,8 @@
 {
-  "version": "3.0.0",
+  "version": "3.0.1",
   "date": "2026-12-17",
   "notes": [
-    "2단계 눈: 카메라 모션·자리 감지, 손에 든 물건 인식·보관 (기본 꺼짐)",
-    "3단계 손발: 프로그램·폴더 열기, 파일 찾기, 화면 보기, 클립보드",
-    "4단계 두뇌: 하루 대화 자동 정리, 기억 후보, 주간 보고 자동 작성",
-    "메일 발송은 보내라고 말할 때만 허용"
+    "채팅창에서 Shift+Enter 로 줄바꿈 (Enter 는 그대로 전송)"
   ],
   "base": "app/",
   "files": {
@@ -32,7 +29,7 @@
     "public/apple-touch-icon.png": "4fe4d6f4bc70ef05642bc607b0622df30e1d5084a943a73948f221a92aadf80f",
     "public/icon-192.png": "4db91bdf88da4624ac8dc9d6aeeeb4723b156e1b38d2b2bfe52056201adf468d",
     "public/icon-512.png": "e8de66017406682a75d7320809d47b40c07559154ce442a8cd22eb44a13fb318",
-    "public/index.html": "ed2724d3a104afbb215dc45d9442cddce004693f9b63d2f4af403483cd48b702",
+    "public/index.html": "916b757d14bd8cd3054f6eb987a0db28a1b419ba3fcbacf29179796e832a3d27",
     "public/jarvis.ico": "c4b69d30903532c812a672259de3ee3ece39e91d7b3bbddeb2b044203d7f1312",
     "public/manifest.webmanifest": "ea9571cda41730b61c73fb4db4bb26dec1068816203aed5aaf8517293b2632d9",
     "public/office.html": "07808fcc458d63864cd31139ae309c95e34b735e6c2b1fbcd528ba1a98a10f51",
