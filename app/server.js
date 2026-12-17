@@ -53,6 +53,10 @@ function ensureHome() {
   const tpl = path.join(APP_DIR, 'template', 'CLAUDE.md');
   const dst = path.join(HOME, 'CLAUDE.md');
   if (!fs.existsSync(dst) && fs.existsSync(tpl)) fs.copyFileSync(tpl, dst);
+  try { // 예전 호칭 '주인님' 이 남아 있으면 leedong님으로 교체
+    const old = fs.readFileSync(dst, 'utf8');
+    if (/"주인님"이라고 부릅니다\.\s*$/m.test(old)) fs.writeFileSync(dst, old.replace(/- 사용자를 "주인님"이라고 부릅니다\./, '- 사용자를 이름 "leedong"으로, "leedong님"이라고 부릅니다. ("주인님"이라고 부르지 않습니다.)'));
+  } catch {}
   try {
     const cur = fs.readFileSync(dst, 'utf8');
     if (!cur.includes(GOOGLE_RULES_MARK)) fs.appendFileSync(dst, '\n\n' + GOOGLE_RULES_MARK + '\n' +

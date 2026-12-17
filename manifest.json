@@ -1,8 +1,8 @@
 {
-  "version": "2.1.0",
+  "version": "2.1.1",
   "date": "2026-12-17",
   "notes": [
-    "Plaud 회의 녹음 연동 (녹음 검색·요약·전문 가져오기)"
+    "호칭을 leedong님으로 통일 (주인님 사용 안 함), 예전 지침 자동 교체"
   ],
   "base": "app/",
   "files": {
@@ -11,7 +11,7 @@
     "README.md": "7f134af3c861c50c4863c7a5fab7525a961fe30fb4cfef373858d3166de14d06",
     "launcher.vbs": "fc3a4b25c9ae2476dc6ac56f9dc2d654e0b7dd43d1551f7e8101afa1233a46ea",
     "run.cmd": "4a78a3074e7428c78f9f82a55496c2efef1a58e126876dae61b9f5eb5a84d12b",
-    "server.js": "cba41206dbf67cc6af5f534d4d37b2e87e1302ff2668e8f3240031c85a7eafad",
+    "server.js": "236f39c0b91aac2381c692068eaa94d0eb4a0db42664f33904d933ab1dafd0a9",
     "updater.js": "fb604b0b7a07d3b79c1ad37e0368d30f430a1d46b756275f08f0971aa6de473a",
     "pin.js": "e9c2e4bb713e111455d72a120e35421ea97e40f32da184d87e451482b4002bbf",
     "office.js": "92e62deababcdfc602588e697e86c5929d64ed0e5393b23d9cd026260117b9f5",
@@ -21,7 +21,7 @@
     "start-mac-linux.sh": "859219be770678b46073496f5958b35499c9e2918699b47fabc4673cfbe2b2c1",
     "start-windows-tablet.bat": "184c782df30cd0ad7656fe91596ea7f10cba0dc9d5cae2c2fc61b2e4d4929f60",
     "start-windows.bat": "44ae82c8916d104b939ab7c9fec9568821cf81bc0dcfaa06dd3381c9da5ad6ae",
-    "template/CLAUDE.md": "20004984614e8e2bc26d693adf9ae5025ddfea87dad8f73caa41c7cf98767538",
+    "template/CLAUDE.md": "fb7983febe44d34098424cff607e4484e0618c684c32fd18b8fc25eae06cc079",
     "public/apple-touch-icon.png": "4fe4d6f4bc70ef05642bc607b0622df30e1d5084a943a73948f221a92aadf80f",
     "public/icon-192.png": "4db91bdf88da4624ac8dc9d6aeeeb4723b156e1b38d2b2bfe52056201adf468d",
     "public/icon-512.png": "e8de66017406682a75d7320809d47b40c07559154ce442a8cd22eb44a13fb318",
