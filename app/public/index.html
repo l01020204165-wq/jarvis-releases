@@ -184,6 +184,8 @@
   .mt.now{color:#fff;text-shadow:0 0 8px var(--accent)}.mt.now .tm::before{content:"▶";margin-right:2px}
   .mt.past{opacity:.38}
   .mt.none{color:var(--dim);display:block}
+  #rmList .mt .tm{flex:0 0 auto;color:#ffd166}#rmList{margin-top:6px}
+  #briefBtn.busy{opacity:.5;pointer-events:none}
   .side .go{display:block;margin-top:10px;text-align:center;border:1px solid rgba(var(--accent-rgb),.5);color:var(--accent);padding:6px;letter-spacing:.2em;text-decoration:none;font-size:11px}
   .side .go:hover{background:rgba(var(--accent-rgb),.12);box-shadow:0 0 14px rgba(var(--accent-rgb),.4)}
   .diag{display:grid;grid-template-columns:50px 1fr;gap:7px 8px;align-items:center;margin-bottom:12px}
@@ -227,7 +229,7 @@
 <div class="app">
   <header>
     <div><b>J.A.R.V.I.S.</b><span class="sub">&nbsp; JUST A RATHER VERY INTELLIGENT SYSTEM</span></div>
-    <div><span id="clock"></span> &nbsp;<button id="logBtn">대화 기록</button> <button id="newBtn">새 대화</button> <button id="officeBtn" onclick="location.href='/office'">사무실</button> <button id="settingsBtn">설정</button></div>
+    <div><span id="clock"></span> &nbsp;<button id="logBtn">대화 기록</button> <button id="newBtn">새 대화</button> <button id="briefBtn" title="오늘 브리핑 (일정·날씨·메일·회의 녹음)">브리핑</button> <button id="officeBtn" onclick="location.href='/office'">사무실</button> <button id="settingsBtn">설정</button></div>
   </header>
   <main class="stage">
     <div class="core">
@@ -258,6 +260,7 @@
         <h4 id="todayHd" title="눌러서 새로고침">TODAY <span id="todayAt">-</span></h4>
         <div class="wx" id="wxBox"><span class="ic">…</span><div class="ds">날씨 불러오는 중</div></div>
         <div id="mtList"><div class="mt none">일정 불러오는 중…</div></div>
+        <div id="rmList"></div>
       </div>
     </aside>
     <div class="caption" id="caption" title="눌러서 대화 기록 보기">
@@ -298,6 +301,7 @@
     <div class="row"><input type="checkbox" id="tts"> 음성으로 대답하기</div>
     <div class="row"><input type="checkbox" id="talkTts"> 대화 모드에서 음성으로 대답하기</div>
     <div class="row"><input type="checkbox" id="visualChk"> 답변을 이미지(그림)로도 보여주기 · 대화가 끝나면 자동으로 꺼짐</div>
+    <div class="row"><input type="checkbox" id="autoBriefChk"> 하루 첫 접속 때 아침 브리핑 자동으로 하기</div>
     <div class="row">목소리 톤 <input type="range" id="pitch" min="0.1" max="1.2" step="0.05" style="flex:1"> <button type="button" id="pitchTest" class="pill">들어보기</button></div>
     <small>왼쪽일수록 저음입니다. 목소리 종류는 기기에 설치된 한국어 음성에 따라 달라집니다.</small>
     <div class="row"><input type="checkbox" id="wake"> "자비스" 호출어 상시 대기</div>
@@ -359,7 +363,7 @@
     get(k, d){ try { const v = localStorage.getItem('jarvis.'+k); return v === null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v){ try { localStorage.setItem('jarvis.'+k, JSON.stringify(v)); } catch {} }
   };
-  const cfg = { pitch: Number(store.get('pitch', 0.45)), visual: store.get('visual', true), tts: store.get('tts', true), talkTts: store.get('talkTts', true), wake: store.get('wake', false) };
+  const cfg = { pitch: Number(store.get('pitch', 0.45)), autoBrief: store.get('autoBrief', true), visual: store.get('visual', true), tts: store.get('tts', true), talkTts: store.get('talkTts', true), wake: store.get('wake', false) };
 
   // ---------- 기기 연결(태블릿) ----------
   let pairWaiters = [];
@@ -943,6 +947,10 @@
       speak(msg).then(talkContinue);
       return;
     }
+    // "브리핑 해줘" → 일정·날씨·메일·녹음을 말로 정리
+    if (!pending.length && /(브리핑|오늘 (할 ?일|일정) (정리|알려|말해)|아침 보고)/.test(text) && !/(만들|작성|보고서)/.test(text)){
+      $('input').value = ''; addMsg('u', text); runBriefing(true); return;
+    }
     // "사무실에서 만든 자료 보여줘" → AI를 거치지 않고 사무실 보고서 이미지를 대화창에 바로 올려 보여줌
     if (!pending.length && /(자료|서류|보고서|문서|결과물|점검표|회의록|엑셀|파워포인트|PPT|워드|표)/i.test(text) && /(보여|띄워|열어|보기|올려|보고싶|보고 싶|확인)/.test(text)
         && !/(만들어|작성해|써줘|제작|변환|수정해|고쳐|메일|보내)/.test(text) && /(사무실|만들었|만든|작성했|작성한|서랍|지난|최근|했던|rev)/i.test(text)){
@@ -990,6 +998,7 @@
           const ev = JSON.parse(line);
           if (ev.type === 'text'){ out += ev.text; el.textContent = stripViz(out).trim() || '…'; setCaption('j', el.textContent); if (toolKind && out.trim()) toolKind = null; }
           else if (ev.type === 'office'){ trackOffice(ev.id, ev.title, box); }
+          else if (ev.type === 'reminder'){ setTimeout(loadReminders, 300); }
           else if (ev.type === 'tool'){
             const d = document.createElement('div');
             d.textContent = ev.label + (ev.detail ? ': ' + ev.detail : '');
@@ -1128,6 +1137,63 @@
   }
   setInterval(() => refreshOffice(), 6000); refreshOffice(true);
 
+  // ---------- 알림 · 일정 임박 알림 · 아침 브리핑 ----------
+  function chime(){
+    try { const ac = new (window.AudioContext || window.webkitAudioContext)(); [880, 1175, 1568].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(.0001, ac.currentTime + i * .16); g.gain.exponentialRampToValueAtTime(.25, ac.currentTime + i * .16 + .03);
+      g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime + i * .16 + .5); o.connect(g); g.connect(ac.destination); o.start(ac.currentTime + i * .16); o.stop(ac.currentTime + i * .16 + .55); }); } catch {}
+  }
+  function pushAlert(title, body){
+    chime();
+    const msg = title + ' ' + body;
+    addMsg('j', msg); try { openLog(); } catch {}
+    try { if ('Notification' in window && Notification.permission === 'granted') new Notification('J.A.R.V.I.S.', { body: msg }); } catch {}
+    if (!busy) speak(msg);
+  }
+  let rmAsked = false;
+  async function loadReminders(){
+    try {
+      const r = await api('/api/reminders'); if (!r.ok) return; const d = await r.json();
+      for (const x of d.due || []){
+        pushAlert('알림입니다, leedong님.', x.what);
+        api('/api/reminders/ack', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ id: x.id }) }).catch(() => {});
+      }
+      const box = $('rmList');
+      box.innerHTML = (d.upcoming || []).slice(0, 3).map(x => '<div class="mt"><span class="tm">⏰ ' + (new Date(x.at).toDateString() === new Date().toDateString() ? '' : '내일 ') + pad2(new Date(x.at).getHours()) + ':' + pad2(new Date(x.at).getMinutes()) + '</span><span class="ti">' + esc2(x.what) + '</span></div>').join('');
+      if ((d.upcoming || []).length && !rmAsked && 'Notification' in window && Notification.permission === 'default'){ rmAsked = true; try { Notification.requestPermission(); } catch {} }
+    } catch {}
+  }
+  setInterval(loadReminders, 10000); setTimeout(loadReminders, 1500);
+  // 회의 10분 전 / 시작 알림 (일정은 10분마다 새로 받아옴)
+  function checkMeetingAlerts(){
+    const d = todayData; if (!d || !d.meetings) return;
+    const now = new Date(), nm = now.getHours() * 60 + now.getMinutes(), key = 'mtAlert:' + d.date;
+    let done = {}; try { done = JSON.parse(localStorage.getItem(key) || '{}'); } catch {}
+    for (const x of d.meetings){
+      const m = /^(\d{1,2}):(\d{2})/.exec(x.t || ''); if (!m) continue;
+      const diff = (+m[1]) * 60 + (+m[2]) - nm, id = x.t + x.title;
+      if (diff > 0 && diff <= 10 && !done[id + ':pre']){ done[id + ':pre'] = 1; pushAlert('곧 일정이 있습니다, leedong님.', diff + '분 뒤 ' + x.t + ' ' + x.title + ' 일정입니다.'); }
+      else if (diff <= 0 && diff > -3 && !done[id + ':now'] && !done[id + ':pre']){ done[id + ':now'] = 1; pushAlert('일정 시작 시간입니다, leedong님.', x.t + ' ' + x.title); }
+    }
+    try { localStorage.setItem(key, JSON.stringify(done)); } catch {}
+  }
+  async function runBriefing(manual){
+    const b = $('briefBtn'); if (b.classList.contains('busy')) return; b.classList.add('busy');
+    const hold = addMsg('j', '브리핑을 준비하고 있습니다, leedong님. 일정·날씨·메일·회의 녹음을 확인 중입니다…'); setState('thinking', '브리핑 준비 중…');
+    try {
+      const r = await api('/api/briefing' + (manual ? '?force=1' : '')); const d = await r.json();
+      const txt = d && d.ok ? d.text : '브리핑을 만들지 못했습니다. 잠시 후 다시 불러 주세요, leedong님.';
+      hold.querySelector('.t').textContent = txt; setCaption('j', txt); setState('idle');
+      if (d && d.ok){ try { localStorage.setItem('briefDay', new Date().toDateString()); } catch {} }
+      if (!busy) speak(txt);
+    } catch { hold.querySelector('.t').textContent = '브리핑을 만들지 못했습니다.'; setState('idle'); }
+    finally { b.classList.remove('busy'); }
+  }
+  $('briefBtn').onclick = () => runBriefing(true);
+  setTimeout(() => { // 하루 첫 접속이면 자동 브리핑 (오전 5시 이후)
+    try { if (cfg.autoBrief !== false && new Date().getHours() >= 5 && localStorage.getItem('briefDay') !== new Date().toDateString()) runBriefing(false); } catch {}
+  }, 5000);
+
   // ---------- 오늘 일정 + 날씨 ----------
   const wxIcon = c => c === 113 ? '☀️' : c === 116 ? '⛅' : c === 119 || c === 122 ? '☁️' : [143,248,260].includes(c) ? '🌫️' : [200,386,389,392,395].includes(c) ? '⛈️'
     : [179,227,230,323,326,329,332,335,338,368,371].includes(c) ? '❄️' : c >= 176 ? '🌧️' : '🌤️';
@@ -1159,12 +1225,12 @@
   async function loadToday(force){
     try {
       const r = await api('/api/today' + (force ? '?force=1' : '')); if (!r.ok) return;
-      todayData = await r.json(); renderToday();
+      todayData = await r.json(); renderToday(); checkMeetingAlerts();
       if (todayData.loading || todayData.stale) setTimeout(() => loadToday(false), 20000);
     } catch {}
   }
   $('todayHd').onclick = () => { $('wxBox').style.opacity = .5; loadToday(true).finally(() => { $('wxBox').style.opacity = 1; }); };
-  setInterval(renderToday, 60000); setInterval(() => loadToday(false), 10 * 60 * 1000); loadToday(false);
+  setInterval(() => { renderToday(); checkMeetingAlerts(); }, 60000); setInterval(() => loadToday(false), 10 * 60 * 1000); loadToday(false);
   // 오른쪽 계기판 (상태에 따라 움직임)
   setInterval(() => {
     const m = hudMode(), L = H.level;
@@ -1224,7 +1290,7 @@
     closeViz(); log.innerHTML = ''; addMsg('j', '새 대화를 시작합니다, leedong님. 저장된 메모와 자료는 그대로 남아 있습니다.');
   };
   $('settingsBtn').onclick = async () => {
-    $('tts').checked = cfg.tts; $('talkTts').checked = cfg.talkTts; $('wake').checked = cfg.wake; $('pitch').value = cfg.pitch; $('visualChk').checked = cfg.visual !== false;
+    $('tts').checked = cfg.tts; $('talkTts').checked = cfg.talkTts; $('wake').checked = cfg.wake; $('pitch').value = cfg.pitch; $('visualChk').checked = cfg.visual !== false; $('autoBriefChk').checked = cfg.autoBrief !== false;
     try { const i = await (await api('/api/info')).json(); $('homePath').textContent = i.home; $('modelName').textContent = i.model;
       $('verInfo').textContent = i.version; $('updInfo').textContent = updDesc(i.update);
       siriInfo = i; } catch {}
@@ -1327,7 +1393,7 @@
     u.lang = 'ko-KR'; u.rate = .96; u.pitch = Number($('pitch').value); const v = pickVoice(); if (v) u.voice = v; speechSynthesis.speak(u);
   };
   $('saveBtn').onclick = () => {
-    cfg.tts = $('tts').checked; cfg.talkTts = $('talkTts').checked; cfg.wake = $('wake').checked; cfg.pitch = Number($('pitch').value); store.set('pitch', cfg.pitch); cfg.visual = $('visualChk').checked; store.set('visual', cfg.visual); if (!cfg.visual) closeViz();
+    cfg.tts = $('tts').checked; cfg.talkTts = $('talkTts').checked; cfg.wake = $('wake').checked; cfg.pitch = Number($('pitch').value); store.set('pitch', cfg.pitch); cfg.autoBrief = $('autoBriefChk').checked; store.set('autoBrief', cfg.autoBrief); cfg.visual = $('visualChk').checked; store.set('visual', cfg.visual); if (!cfg.visual) closeViz();
     store.set('tts', cfg.tts); store.set('talkTts', cfg.talkTts); store.set('wake', cfg.wake);
     renderTalkTts();
     if (cfg.wake) startRec('wake'); else if (recMode === 'wake') stopRec();
