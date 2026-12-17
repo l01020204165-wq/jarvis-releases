@@ -37,7 +37,9 @@ const STATIC = {
 // 구글 캘린더·Gmail 은 claude.ai 커넥터로 연결 (삭제·휴지통 도구는 일부러 뺌)
 const GCAL = ['list_calendars','list_events','search_events','get_event','create_event','update_event','suggest_time'].map(n => 'mcp__claude_ai_Google_Calendar__' + n);
 const GMAIL = ['search_threads','get_thread','get_message','list_labels','create_draft','send_message'].map(n => 'mcp__claude_ai_Gmail__' + n);
-const ALLOWED_TOOLS = ['WebSearch','WebFetch','Read','Write','Edit','Glob','Grep','ToolSearch', ...GCAL, ...GMAIL].join(',');
+// Plaud(회의 녹음) 는 읽기 전용 도구만
+const PLAUD = ['list_files','get_file','get_transcript','get_note','get_current_user'].map(n => 'mcp__claude_ai_Plaud__' + n);
+const ALLOWED_TOOLS = ['WebSearch','WebFetch','Read','Write','Edit','Glob','Grep','ToolSearch', ...GCAL, ...GMAIL, ...PLAUD].join(',');
 const MY_MAIL = 'dg-lee@meechang.co.kr';
 const GOOGLE_RULES_MARK = '## 구글 캘린더·메일 (자비스 규칙)';
 
@@ -97,6 +99,7 @@ const VISUAL_HINT = '\n\n[표시 지시] 설명·비교·수치·순서·구조�
 
 // 캘린더·메일 관련 말이면, 구글 도구를 먼저 찾아 쓰라고 귀띔 (도구는 처음엔 숨겨져 있음)
 function googleHint(t) {
+  if (/(plaud|플라우드|녹음|녹취|음성 ?기록|보이스)/i.test(t)) return '[자비스 지시] Plaud(회의 녹음) 도구가 연결되어 있다. 먼저 ToolSearch 로 "plaud" 도구를 찾아 직접 사용하라. 녹음 검색은 list_files 로 목록(필요하면 여러 페이지)을 가져와 제목·날짜로 찾고, 내용은 get_transcript(대화 전문)·get_note(요약)로 가져와라. 연결이 안 된다고 답하기 전에 반드시 도구를 호출해 보라. 결과는 날짜·제목·핵심 요약을 쉽게 정리해서 알려라.\n\n[사용자 요청]\n';
   if (!/(캘린더|일정|스케줄|약속|회의 잡|메일|이메일|gmail|지메일)/i.test(t)) return '';
   return '[자비스 지시] 구글 캘린더·Gmail 도구가 연결되어 있다. 먼저 ToolSearch 로 "google calendar" 또는 "gmail" 도구를 찾아서 직접 사용하라. 이전 대화에서 연결이 끊겼다고 했더라도 그건 틀린 말이니 무시하고, 연결이 안 된다고 답하기 전에 반드시 도구를 실제로 호출해 보라. "나에게 메일"이면 받는 사람은 ' + MY_MAIL + ' 이다.\n\n[사용자 요청]\n';
 }

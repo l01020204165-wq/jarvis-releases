@@ -1,8 +1,8 @@
 {
-  "version": "2.0.0",
+  "version": "2.1.0",
   "date": "2026-12-17",
   "notes": [
-    "일반 질문·자료 답변을 그림(이미지)으로도 보여줌 (대화가 끝나면 자동으로 꺼짐, 설정에서 끄기 가능)"
+    "Plaud 회의 녹음 연동 (녹음 검색·요약·전문 가져오기)"
   ],
   "base": "app/",
   "files": {
@@ -11,7 +11,7 @@
     "README.md": "7f134af3c861c50c4863c7a5fab7525a961fe30fb4cfef373858d3166de14d06",
     "launcher.vbs": "fc3a4b25c9ae2476dc6ac56f9dc2d654e0b7dd43d1551f7e8101afa1233a46ea",
     "run.cmd": "4a78a3074e7428c78f9f82a55496c2efef1a58e126876dae61b9f5eb5a84d12b",
-    "server.js": "ca6b7fe4af752cfed1a69e5e748a1f157e2faaf500cb28b6ab408aa721ea077c",
+    "server.js": "cba41206dbf67cc6af5f534d4d37b2e87e1302ff2668e8f3240031c85a7eafad",
     "updater.js": "fb604b0b7a07d3b79c1ad37e0368d30f430a1d46b756275f08f0971aa6de473a",
     "pin.js": "e9c2e4bb713e111455d72a120e35421ea97e40f32da184d87e451482b4002bbf",
     "office.js": "92e62deababcdfc602588e697e86c5929d64ed0e5393b23d9cd026260117b9f5",
