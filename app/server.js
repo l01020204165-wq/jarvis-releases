@@ -92,6 +92,9 @@ function toolDetail(name, input) {
   return p ? path.relative(HOME, path.resolve(HOME, p)) || p : '';
 }
 
+// 답을 그림으로도 보여주게 하는 지시 (설정에서 끌 수 있음)
+const VISUAL_HINT = '\n\n[표시 지시] 설명·비교·수치·순서·구조·자료 정리가 있는 답이면, 글 답변 뒤에 이해를 돕는 그림 1개를 \x60\x60\x60svg 코드블록으로 붙여라. 완결된 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450"> 하나만. 맨 앞에 배경 사각형 fill=#0b1a26, 글자색 #e6f7ff, 강조색 #36d6ff 와 #28ffaa, font-family=sans-serif, 글자 크기 18 이상, 한글 사용. 막대그래프·표·순서도·비교 카드·구조도 중 내용에 맞는 형태로 한눈에 이해되게. 스크립트·외부 이미지·링크 금지. 인사, 한두 줄 짧은 답, 일정·메일 처리, 사무실 업무에는 그림을 붙이지 마라. 본문에 SVG 라는 말은 쓰지 마라.';
+
 // 캘린더·메일 관련 말이면, 구글 도구를 먼저 찾아 쓰라고 귀띔 (도구는 처음엔 숨겨져 있음)
 function googleHint(t) {
   if (!/(캘린더|일정|스케줄|약속|회의 잡|메일|이메일|gmail|지메일)/i.test(t)) return '';
@@ -373,6 +376,7 @@ const server = http.createServer(async (req, res) => {
       logText += '\n(첨부: ' + files.join(', ') + ')';
     }
 
+    if (body.visual !== false) prompt += VISUAL_HINT;
     res.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' });
     const emit = o => { try { res.write(JSON.stringify(o) + '\n'); } catch {} };
     const r = await converse(prompt, logText, emit);

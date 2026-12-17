@@ -162,6 +162,15 @@
   .jb .bar i{display:block;height:100%;width:100%;background:var(--accent);box-shadow:0 0 8px var(--accent)}
   .jb.work .bar i{width:35%;animation:scanH 1.4s linear infinite;background:linear-gradient(90deg,transparent,var(--accent),transparent)}
   .jb.err .js{color:#ff6070}.jb.rep .js{color:#28ffaa}
+  #vizCard{position:fixed;left:50%;top:64px;transform:translateX(-50%);width:min(760px,92vw);z-index:40;display:none;background:rgba(4,14,22,.94);
+    border:1px solid rgba(var(--accent-rgb),.6);box-shadow:0 0 34px rgba(var(--accent-rgb),.35);padding:8px}
+  #vizCard.on{display:block}
+  #vizCard .vh{display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:.25em;color:var(--accent);padding:0 2px 6px}
+  #vizCard .vh button{background:none;border:1px solid rgba(var(--accent-rgb),.5);color:var(--accent);cursor:pointer;padding:2px 9px;letter-spacing:.1em}
+  #vizCard img{display:block;width:100%;cursor:zoom-in;background:#0b1a26}
+  .vizchip{display:inline-block;margin:4px 0;cursor:pointer}
+  .vizchip+img.viz{display:none;width:100%;margin-top:4px;background:#0b1a26;cursor:zoom-in}
+  .vizchip.open+img.viz{display:block}
   #todayBox{margin-top:12px;border-top:1px solid rgba(var(--accent-rgb),.3);padding-top:10px}
   #todayBox h4{margin-bottom:8px;cursor:pointer}
   .wx{display:flex;align-items:center;gap:10px;margin-bottom:8px;color:var(--text)}
@@ -211,6 +220,7 @@
 </style>
 </head>
 <body>
+<div id="vizCard"><div class="vh"><span>VISUAL · 이미지로 보기</span><button type="button" id="vizX">끄기 ✕</button></div><img id="vizImg" alt=""></div>
 <div class="dropov" id="dropOv"><div>여기에 놓으세요<small>엑셀 · PPT · 워드 · PDF · 사진 · 텍스트 파일</small></div></div>
 <canvas id="bg"></canvas>
 <div class="update-bar" id="updateBar"><span id="updateText"></span><button id="updateBtn">업데이트</button><button class="later" id="updateLater">나중에</button></div>
@@ -287,6 +297,7 @@
     <small><button type="button" id="siriGuideBtn" class="pill">📱 "시리야, 자비스" 연결 안내</button></small>
     <div class="row"><input type="checkbox" id="tts"> 음성으로 대답하기</div>
     <div class="row"><input type="checkbox" id="talkTts"> 대화 모드에서 음성으로 대답하기</div>
+    <div class="row"><input type="checkbox" id="visualChk"> 답변을 이미지(그림)로도 보여주기 · 대화가 끝나면 자동으로 꺼짐</div>
     <div class="row">목소리 톤 <input type="range" id="pitch" min="0.1" max="1.2" step="0.05" style="flex:1"> <button type="button" id="pitchTest" class="pill">들어보기</button></div>
     <small>왼쪽일수록 저음입니다. 목소리 종류는 기기에 설치된 한국어 음성에 따라 달라집니다.</small>
     <div class="row"><input type="checkbox" id="wake"> "자비스" 호출어 상시 대기</div>
@@ -348,7 +359,7 @@
     get(k, d){ try { const v = localStorage.getItem('jarvis.'+k); return v === null ? d : JSON.parse(v); } catch { return d; } },
     set(k, v){ try { localStorage.setItem('jarvis.'+k, JSON.stringify(v)); } catch {} }
   };
-  const cfg = { pitch: Number(store.get('pitch', 0.45)), tts: store.get('tts', true), talkTts: store.get('talkTts', true), wake: store.get('wake', false) };
+  const cfg = { pitch: Number(store.get('pitch', 0.45)), visual: store.get('visual', true), tts: store.get('tts', true), talkTts: store.get('talkTts', true), wake: store.get('wake', false) };
 
   // ---------- 기기 연결(태블릿) ----------
   let pairWaiters = [];
@@ -785,7 +796,7 @@
   }
   function endTalk(msg){
     if (!talk) return;
-    talk = false; talkMiss = 0;
+    talk = false; talkMiss = 0; closeViz();
     $('talkBtn').classList.remove('on');
     renderTalkTts();
     if (recMode === 'command') stopRec();
@@ -948,6 +959,7 @@
       return;
     }
     $('input').value = '';
+    closeViz();
     busy = true; stopRec(); stopSpeaking();
     const sending = pending.splice(0); renderAttach();
     if (!text) text = sending.some(p => p.image) ? '보낸 사진을 확인해 주세요.' : '보낸 파일을 확인해 주세요.';
@@ -963,7 +975,7 @@
     try {
       const files = sending.length ? await uploadFiles(sending) : [];
       setState('thinking');
-      const res = await api('/api/chat', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ text, files }) });
+      const res = await api('/api/chat', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ text, files, visual: cfg.visual !== false }) });
       if (!res.ok){ const j = await res.json().catch(() => ({})); throw new Error(j.error || res.statusText); }
       const reader = res.body.getReader(), dec = new TextDecoder();
       let buf = '';
@@ -976,7 +988,7 @@
           const line = buf.slice(0,i); buf = buf.slice(i+1);
           if (!line.trim()) continue;
           const ev = JSON.parse(line);
-          if (ev.type === 'text'){ out += ev.text; el.textContent = out.trim() || '…'; setCaption('j', el.textContent); if (toolKind && out.trim()) toolKind = null; }
+          if (ev.type === 'text'){ out += ev.text; el.textContent = stripViz(out).trim() || '…'; setCaption('j', el.textContent); if (toolKind && out.trim()) toolKind = null; }
           else if (ev.type === 'office'){ trackOffice(ev.id, ev.title, box); }
           else if (ev.type === 'tool'){
             const d = document.createElement('div');
@@ -992,12 +1004,14 @@
       }
       // 도구를 쓴 경우 최종 답만 읽어줌 (중간 진행 멘트 제외)
       const answer = final ?? out.trim();
-      if (final && (tools.children.length || !out.trim())) el.textContent = final;
+      if (final && (tools.children.length || !out.trim())) el.textContent = stripViz(final);
+      else el.textContent = stripViz(el.textContent);
+      attachViz(box, answer);
       setCaption('j', el.textContent);
       box.classList.remove('streaming');
       busy = false;
       setState('idle');
-      speak(answer).then(() => { if (talk) talkContinue(); else if (cfg.wake && !busy && !rec) startRec('wake'); });
+      speak(stripViz(answer)).then(() => { if (talk) talkContinue(); else if (cfg.wake && !busy && !rec) startRec('wake'); });
     } catch (e){
       box.classList.add('err');
       el.textContent = '시스템 오류: ' + e.message; setCaption('err', el.textContent); $('logBtn').classList.add('ping');
@@ -1012,6 +1026,33 @@
   }
 
   // ---------- AI 사무실 연동 ----------
+  // ---------- 답변 이미지(SVG) 표시 ----------
+  const VIZ_RE = /\x60\x60\x60svg\s*([\s\S]*?)\x60\x60\x60/gi;
+  function stripViz(t){ return String(t || '').replace(VIZ_RE, '').replace(/\x60\x60\x60svg[\s\S]*$/i, '').replace(/\n{3,}/g, '\n\n').trim(); }
+  function cleanSvg(src){
+    let v = String(src || '').trim(); if (!/^<svg[\s>]/i.test(v) || !/<\/svg>\s*$/i.test(v)) return null;
+    v = v.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, '')
+         .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*')/gi, '').replace(/(xlink:)?href\s*=\s*("(?!#)[^"]*"|'(?!#)[^']*')/gi, '');
+    if (!/xmlns=/.test(v.slice(0, 200))) v = v.replace(/^<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(v);
+  }
+  let vizTimer = null;
+  function closeViz(){ clearTimeout(vizTimer); $('vizCard').classList.remove('on'); }
+  function attachViz(box, text){
+    if (cfg.visual === false) return;
+    const m = new RegExp(VIZ_RE.source, 'i').exec(String(text || '')); if (!m) return;
+    const src = cleanSvg(m[1]); if (!src) return;
+    // 대화 기록에는 접힌 채로(눌러야 보임) 남기고, 화면에는 카드로 띄움
+    const th = box.querySelector('.thumbs');
+    const chip = document.createElement('a'); chip.className = 'pill vizchip'; chip.href = '#'; chip.textContent = '🖼 이미지 보기';
+    const im = new Image(); im.className = 'viz'; im.src = src; im.onclick = () => lightbox(src);
+    chip.onclick = e => { e.preventDefault(); chip.classList.toggle('open'); chip.textContent = chip.classList.contains('open') ? '🖼 이미지 숨기기' : '🖼 이미지 보기'; };
+    th.appendChild(chip); th.appendChild(im);
+    $('vizImg').src = src; $('vizCard').classList.add('on');
+    clearTimeout(vizTimer); if (!talk) vizTimer = setTimeout(closeViz, 90000);
+  }
+  $('vizX').onclick = closeViz; $('vizImg').onclick = () => lightbox($('vizImg').src);
+
   // ---------- 사무실 자료 보여주기 ----------
   function lightbox(src){
     const ov = document.createElement('div');
@@ -1180,10 +1221,10 @@
   $('newBtn').onclick = async () => {
     if (busy) return;
     await api('/api/new', { method:'POST' });
-    log.innerHTML = ''; addMsg('j', '새 대화를 시작합니다, leedong님. 저장된 메모와 자료는 그대로 남아 있습니다.');
+    closeViz(); log.innerHTML = ''; addMsg('j', '새 대화를 시작합니다, leedong님. 저장된 메모와 자료는 그대로 남아 있습니다.');
   };
   $('settingsBtn').onclick = async () => {
-    $('tts').checked = cfg.tts; $('talkTts').checked = cfg.talkTts; $('wake').checked = cfg.wake; $('pitch').value = cfg.pitch;
+    $('tts').checked = cfg.tts; $('talkTts').checked = cfg.talkTts; $('wake').checked = cfg.wake; $('pitch').value = cfg.pitch; $('visualChk').checked = cfg.visual !== false;
     try { const i = await (await api('/api/info')).json(); $('homePath').textContent = i.home; $('modelName').textContent = i.model;
       $('verInfo').textContent = i.version; $('updInfo').textContent = updDesc(i.update);
       siriInfo = i; } catch {}
@@ -1286,7 +1327,7 @@
     u.lang = 'ko-KR'; u.rate = .96; u.pitch = Number($('pitch').value); const v = pickVoice(); if (v) u.voice = v; speechSynthesis.speak(u);
   };
   $('saveBtn').onclick = () => {
-    cfg.tts = $('tts').checked; cfg.talkTts = $('talkTts').checked; cfg.wake = $('wake').checked; cfg.pitch = Number($('pitch').value); store.set('pitch', cfg.pitch);
+    cfg.tts = $('tts').checked; cfg.talkTts = $('talkTts').checked; cfg.wake = $('wake').checked; cfg.pitch = Number($('pitch').value); store.set('pitch', cfg.pitch); cfg.visual = $('visualChk').checked; store.set('visual', cfg.visual); if (!cfg.visual) closeViz();
     store.set('tts', cfg.tts); store.set('talkTts', cfg.talkTts); store.set('wake', cfg.wake);
     renderTalkTts();
     if (cfg.wake) startRec('wake'); else if (recMode === 'wake') stopRec();
