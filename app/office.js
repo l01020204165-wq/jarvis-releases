@@ -242,6 +242,9 @@ ${extra || ''}`;
       lines.push(atts.length ? atts.map(f => `- 첨부: 첨부/${f}  (글자 풀이: ${rev}/변환/attach_${f}.txt, 이미지: ${rev}/변환/attach_${f}_미리보기/)`).join('\n') : '- 첨부 없음');
       if (ref) lines.push(`- 기억서랍 기준 문서: ${rev}/참고/기준문서_${ref.file}  (${ref.title}, ${ref.rev}, ${ref.date} 확정본. 글자 풀이: ${rev}/변환/ref_기준문서_${ref.file}.txt, 이미지: ${rev}/변환/ref_기준문서_${ref.file}_미리보기/ — 이 양식·구성을 기준으로 삼을 것)`);
       if (tpl) lines.push(`- 고정 PPT 양식(가장 우선): ${rev}/참고/고정양식_${tpl}  (글자 풀이: ${rev}/변환/ref_고정양식_${tpl}.txt, 이미지: ${rev}/변환/ref_고정양식_${tpl}_미리보기/). 이 파일을 복사해서 결과 파일을 만든다. 슬라이드 크기, 배경, 로고, 제목 위치, 표·글상자 배치, 글꼴, 색은 그대로 두고 글과 숫자 등 내용만 바꾼다. 내용이 많으면 같은 모양의 슬라이드를 복제한다. 양식에 적혀 있던 예전 내용과 숫자는 결과에 남기지 않는다.`);
+      // 양식과 같은 이름의 .md 가 있으면 어느 부분을 고정하고 무엇을 바꿀지 적은 설명서로 함께 전달
+      const guide = tpl && path.join(TEMPLATES, tpl.replace(/\.pptx$/i, '.md'));
+      if (guide && fs.existsSync(guide)) lines.push('', '## 고정 양식 설명 (이 설명대로 고정할 것과 바꿀 것을 지킴)', fs.readFileSync(guide, 'utf8').slice(0, 3000));
       if (prevFile) lines.push(`- 이전본: ${rev}/${prevFile}  (글자 풀이: ${rev}/변환/prev_${prevFile}.txt, 이미지: ${rev}/변환/prev_${prevFile}_미리보기/ — 이 파일을 바탕으로 수정 요청만 반영할 것)`);
       // 작업 폴더 기준 상대경로를 단순화하기 위해 rev 폴더에도 복사 안내
       fs.writeFileSync(path.join(jobDir(id), rev, '의뢰서.md'), lines.join('\n') + '\n');

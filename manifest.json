@@ -1,8 +1,8 @@
 {
-  "version": "3.4.0",
+  "version": "3.4.1",
   "date": "2026-12-18",
   "notes": [
-    "삼성노트 정리·주간 보고를 PPT로, 고정 PPT 양식 지원"
+    "고정 PPT 양식 설명서 지원"
   ],
   "base": "app/",
   "files": {
@@ -14,7 +14,7 @@
     "server.js": "b45d1de02549e7d0257bb198ee434e080d03125ee51b0bb9ba1f782f70e750f2",
     "updater.js": "fb604b0b7a07d3b79c1ad37e0368d30f430a1d46b756275f08f0971aa6de473a",
     "pin.js": "e9c2e4bb713e111455d72a120e35421ea97e40f32da184d87e451482b4002bbf",
-    "office.js": "2461cfd6585bacb32585ab02f16344178f5cf9ec2dbb526c96c532e4509e1a34",
+    "office.js": "c673a673f4779499ca841913c22ad68b8ec8954fa6fe6d67c5df5113cead34a0",
     "reminders.js": "66519c97201947d56fcaf872e165baa838f29453ceace1973a70fe2f5efa7644",
     "pc.js": "d6e91f2276cf2185d3b229e3ffc7714f69fd8bd67dd1a442ce9f2164d5a526ef",
     "brain.js": "2fa54afc336a703582f428c5d6e7ed611308c9e53b732e0852e0f7b61b63f877",
