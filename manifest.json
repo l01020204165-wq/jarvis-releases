@@ -1,8 +1,8 @@
 {
-  "version": "3.3.0",
+  "version": "3.4.0",
   "date": "2026-12-18",
   "notes": [
-    "사무실 작업 전에 엑셀·PPT·워드 중 어떤 파일인지 확인"
+    "삼성노트 정리·주간 보고를 PPT로, 고정 PPT 양식 지원"
   ],
   "base": "app/",
   "files": {
@@ -14,12 +14,12 @@
     "server.js": "b45d1de02549e7d0257bb198ee434e080d03125ee51b0bb9ba1f782f70e750f2",
     "updater.js": "fb604b0b7a07d3b79c1ad37e0368d30f430a1d46b756275f08f0971aa6de473a",
     "pin.js": "e9c2e4bb713e111455d72a120e35421ea97e40f32da184d87e451482b4002bbf",
-    "office.js": "1ef06aaf5b4265650c14bf4701ea93f634282bd5c69eac8bd515852f0466c975",
+    "office.js": "2461cfd6585bacb32585ab02f16344178f5cf9ec2dbb526c96c532e4509e1a34",
     "reminders.js": "66519c97201947d56fcaf872e165baa838f29453ceace1973a70fe2f5efa7644",
     "pc.js": "d6e91f2276cf2185d3b229e3ffc7714f69fd8bd67dd1a442ce9f2164d5a526ef",
-    "brain.js": "8d53087a3473cc3f2290200b432eeabbad0c71801eaf35909e488a9f8a9f80c9",
+    "brain.js": "2fa54afc336a703582f428c5d6e7ed611308c9e53b732e0852e0f7b61b63f877",
     "camera.js": "8da721021312b9a081b9c4256d3cc271071f798ddac33c5aa53359f9aaa927ae",
-    "notes.js": "5faff88ad5fdad54d5bf7053c448cb5872c467da4da10688427e9603bb8648bc",
+    "notes.js": "39acaa3c1a83846670c0d4a8a058a801421e98af8be20eb38bfb6cb2cccd7a57",
     "office-dump.js": "6e02fac8ae1ebe8cd5a480a70c6d3d937c48d8eec8e189c9f46744c27d5e0dee",
     "office-render.ps1": "9af4c484aa68be61040f217dd3f491e3d5caeb34974e178ac7395f51cb80c61c",
     "start-mac-linux-tablet.sh": "64c3c997a30b3366b1b4d4664b314989201ee6331b7e45fe903a3af1ba9d722c",

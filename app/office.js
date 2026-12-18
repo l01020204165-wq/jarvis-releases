@@ -16,6 +16,15 @@ module.exports = function createOffice(ctx) {
   const JOBS = path.join(ROOT, '작업');
   const DRAWER = path.join(ROOT, '기억서랍');
   const TOOLS = path.join(ROOT, '도구');
+  // 고정 PPT 양식: 이 폴더의 pptx(여러 개면 가장 최근 것)를 모든 새 PPT 업무의 틀로 사용
+  const TEMPLATES = path.join(ROOT, '양식');
+  try { fs.mkdirSync(TEMPLATES, { recursive: true }); } catch {}
+  function fixedTemplate() {
+    try {
+      return fs.readdirSync(TEMPLATES).filter(f => /\.pptx$/i.test(f) && !f.startsWith('~$'))
+        .map(f => ({ f, t: fs.statSync(path.join(TEMPLATES, f)).mtimeMs })).sort((a, b) => b.t - a.t).map(x => x.f)[0] || null;
+    } catch { return null; }
+  }
   const RULES = path.join(ROOT, '사무실지침.md');
   const RENDER_PS1 = path.join(APP_DIR, 'office-render.ps1');
   const DUMP_JS = path.join(APP_DIR, 'office-dump.js');
@@ -203,6 +212,9 @@ ${extra || ''}`;
         }
       }
       const prev = n > 1 ? job.revs.find(r => r.n === n - 1 && r.file) : null;
+      // 사장님이 PPT 를 직접 첨부했으면 그 파일이 우선
+      const tpl = job.format === 'pptx' && !prev && !atts.some(f => /\.pptx$/i.test(f)) ? fixedTemplate() : null;
+      if (tpl) fs.copyFileSync(path.join(TEMPLATES, tpl), path.join(refDir, '고정양식_' + tpl));
       let prevFile = null;
       if (prev) { prevFile = '이전본_' + prev.file; fs.copyFileSync(path.join(jobDir(id), prev.rev, prev.file), path.join(rdir, prevFile)); }
 
@@ -229,6 +241,7 @@ ${extra || ''}`;
       lines.push('', '## 자료');
       lines.push(atts.length ? atts.map(f => `- 첨부: 첨부/${f}  (글자 풀이: ${rev}/변환/attach_${f}.txt, 이미지: ${rev}/변환/attach_${f}_미리보기/)`).join('\n') : '- 첨부 없음');
       if (ref) lines.push(`- 기억서랍 기준 문서: ${rev}/참고/기준문서_${ref.file}  (${ref.title}, ${ref.rev}, ${ref.date} 확정본. 글자 풀이: ${rev}/변환/ref_기준문서_${ref.file}.txt, 이미지: ${rev}/변환/ref_기준문서_${ref.file}_미리보기/ — 이 양식·구성을 기준으로 삼을 것)`);
+      if (tpl) lines.push(`- 고정 PPT 양식(가장 우선): ${rev}/참고/고정양식_${tpl}  (글자 풀이: ${rev}/변환/ref_고정양식_${tpl}.txt, 이미지: ${rev}/변환/ref_고정양식_${tpl}_미리보기/). 이 파일을 복사해서 결과 파일을 만든다. 슬라이드 크기, 배경, 로고, 제목 위치, 표·글상자 배치, 글꼴, 색은 그대로 두고 글과 숫자 등 내용만 바꾼다. 내용이 많으면 같은 모양의 슬라이드를 복제한다. 양식에 적혀 있던 예전 내용과 숫자는 결과에 남기지 않는다.`);
       if (prevFile) lines.push(`- 이전본: ${rev}/${prevFile}  (글자 풀이: ${rev}/변환/prev_${prevFile}.txt, 이미지: ${rev}/변환/prev_${prevFile}_미리보기/ — 이 파일을 바탕으로 수정 요청만 반영할 것)`);
       // 작업 폴더 기준 상대경로를 단순화하기 위해 rev 폴더에도 복사 안내
       fs.writeFileSync(path.join(jobDir(id), rev, '의뢰서.md'), lines.join('\n') + '\n');
