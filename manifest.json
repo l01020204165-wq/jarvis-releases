@@ -1,8 +1,8 @@
 {
-  "version": "3.4.1",
+  "version": "3.5.0",
   "date": "2026-12-18",
   "notes": [
-    "고정 PPT 양식 설명서 지원"
+    "NAS 자료 읽기·분석 허용, 수정·저장 차단"
   ],
   "base": "app/",
   "files": {
@@ -11,16 +11,17 @@
     "README.md": "7f134af3c861c50c4863c7a5fab7525a961fe30fb4cfef373858d3166de14d06",
     "launcher.vbs": "fc3a4b25c9ae2476dc6ac56f9dc2d654e0b7dd43d1551f7e8101afa1233a46ea",
     "run.cmd": "4a78a3074e7428c78f9f82a55496c2efef1a58e126876dae61b9f5eb5a84d12b",
-    "server.js": "b45d1de02549e7d0257bb198ee434e080d03125ee51b0bb9ba1f782f70e750f2",
+    "server.js": "2ca6ef941d378f1a5c3b66b9b82ca4eadac3d5b7d3f6b67fe0a231d30e745405",
     "updater.js": "fb604b0b7a07d3b79c1ad37e0368d30f430a1d46b756275f08f0971aa6de473a",
     "pin.js": "e9c2e4bb713e111455d72a120e35421ea97e40f32da184d87e451482b4002bbf",
-    "office.js": "c673a673f4779499ca841913c22ad68b8ec8954fa6fe6d67c5df5113cead34a0",
+    "office.js": "5541e4ea354cfc786a9c3b2c5b7ae88d5820291e0bb247baead716114c58f9d5",
     "reminders.js": "66519c97201947d56fcaf872e165baa838f29453ceace1973a70fe2f5efa7644",
     "pc.js": "d6e91f2276cf2185d3b229e3ffc7714f69fd8bd67dd1a442ce9f2164d5a526ef",
     "brain.js": "2fa54afc336a703582f428c5d6e7ed611308c9e53b732e0852e0f7b61b63f877",
     "camera.js": "8da721021312b9a081b9c4256d3cc271071f798ddac33c5aa53359f9aaa927ae",
     "notes.js": "39acaa3c1a83846670c0d4a8a058a801421e98af8be20eb38bfb6cb2cccd7a57",
     "office-dump.js": "6e02fac8ae1ebe8cd5a480a70c6d3d937c48d8eec8e189c9f46744c27d5e0dee",
+    "nas-guard.js": "77bc099484a997ca20a7a94a4dc8a912c8a188ef75806cedc5b6b0e81217913d",
     "office-render.ps1": "9af4c484aa68be61040f217dd3f491e3d5caeb34974e178ac7395f51cb80c61c",
     "start-mac-linux-tablet.sh": "64c3c997a30b3366b1b4d4664b314989201ee6331b7e45fe903a3af1ba9d722c",
     "start-mac-linux.sh": "859219be770678b46073496f5958b35499c9e2918699b47fabc4673cfbe2b2c1",

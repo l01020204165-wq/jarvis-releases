@@ -9,6 +9,8 @@ const path = require('path');
 const crypto = require('crypto');
 const { spawn, execFile } = require('child_process');
 
+const nasGuard = require('./nas-guard');
+
 module.exports = function createOffice(ctx) {
   const { HOME, APP_DIR, CLAUDE_BIN, IS_WIN, readBody, json, checkAttachment } = ctx;
   const MODEL = process.env.JARVIS_MODEL || '';
@@ -101,6 +103,7 @@ module.exports = function createOffice(ctx) {
       const allowed = tools || 'Read,Write,Edit,Glob,Grep,Bash(node:*)';
       const args = ['-p', '--output-format', 'json', '--permission-mode', tools ? 'default' : 'acceptEdits', '--allowedTools', IS_WIN ? `"${allowed}"` : allowed];
       if (MODEL) args.push('--model', MODEL);
+      args.push(...nasGuard.args(HOME));
       const env = { ...process.env, NODE_PATH: path.join(TOOLS, 'node_modules'), OFFICE_DUMP: DUMP_JS };
       if (!process.env.JARVIS_USE_API_KEY) { delete env.ANTHROPIC_API_KEY; delete env.ANTHROPIC_AUTH_TOKEN; }
       let child;
@@ -213,7 +216,7 @@ ${extra || ''}`;
       }
       const prev = n > 1 ? job.revs.find(r => r.n === n - 1 && r.file) : null;
       // 사장님이 PPT 를 직접 첨부했으면 그 파일이 우선
-      const tpl = job.format === 'pptx' && !prev && !atts.some(f => /\.pptx$/i.test(f)) ? fixedTemplate() : null;
+      const tpl = job.format === 'pptx' && !prev && !atts.some(f => !f.startsWith('NAS_') && /\.pptx$/i.test(f)) ? fixedTemplate() : null;
       if (tpl) fs.copyFileSync(path.join(TEMPLATES, tpl), path.join(refDir, '고정양식_' + tpl));
       let prevFile = null;
       if (prev) { prevFile = '이전본_' + prev.file; fs.copyFileSync(path.join(jobDir(id), prev.rev, prev.file), path.join(rdir, prevFile)); }
@@ -409,6 +412,9 @@ ${job.request}${note ? '\n' + note : ''}`, jobDir(id), PLAUD_TOOLS);
     return { id: job.id, title: job.title, label: FORMATS[format] };
   }
 
+  // 요청 글 속의 파일 경로: "..." 로 감쌌거나, \\서버 로 시작해 확장자로 끝나는 것
+  const NAS_FILE = /@?(?:"((?:\\\\|[A-Za-z]:\\)[^"\r\n]+\.(?:pptx?|xlsx?|xlsm|docx?|pdf|csv|txt))"|(\\\\[^"\r\n]+?\.(?:pptx?|xlsx?|xlsm|docx?|pdf|csv|txt)))/gi;
+
   // 업무 접수 (사무실 화면·자비스 대화창 공용)
   function createJob(b) {
             const title = String(b.title || '').trim().slice(0, 80), request = String(b.request || '').trim().slice(0, 8000);
@@ -430,7 +436,16 @@ ${job.request}${note ? '\n' + note : ''}`, jobDir(id), PLAUD_TOOLS);
           fs.copyFileSync(src, path.join(rd, path.basename(dst)));
         }
       }
-      const format = FORMATS[b.format] ? b.format : namedFormat(request, names);
+      for (const m of request.matchAll(NAS_FILE)) {
+        const src = m[1] || m[2];
+        if (!nasGuard.isNetPath(src)) continue;
+        try {
+          if (fs.statSync(src).size > 50 * 1024 * 1024) throw new Error('50MB 가 넘습니다');
+          const name = 'NAS_' + cleanName(path.win32.basename(src));
+          fs.copyFileSync(src, path.join(jobDir(id), '첨부', name)); names.push(name);
+        } catch (e) { fs.rmSync(jobDir(id), { recursive: true, force: true }); return { error: 'NAS 파일을 읽지 못했습니다: ' + path.win32.basename(src) + ' (' + e.message.slice(0, 80) + ')' }; }
+      }
+      const format = FORMATS[b.format] ? b.format : namedFormat(request.replace(NAS_FILE, ' '), names.filter(f => !f.startsWith('NAS_')));
       const job = { id, title, docType, request, created: nowIso(), status: 'ask', attachments: names, revs: [], steps: freshSteps(), error: null };
       if (!format) { saveJob(job); return { id, ask: true }; }
       startWithFormat(job, format);
@@ -456,7 +471,7 @@ ${job.request}${note ? '\n' + note : ''}`, jobDir(id), PLAUD_TOOLS);
       if (ASK_WORD.test(t) && !/(작성|만들|제작)/.test(t)) return null;
     }
     let docType = ''; for (const [n, re] of DOC_TYPES) if (re.test(t)) { docType = n; break; }
-    let title = t.replace(/\s+/g, ' ').replace(/(사무실에서?|직원들?(이|한테)?|해\s*줘|해줘|부탁(해|드려요?)?|보고해줘?)/g, '').trim();
+    let title = t.replace(NAS_FILE, ' ').replace(/\s+/g, ' ').replace(/(사무실에서?|직원들?(이|한테)?|해\s*줘|해줘|부탁(해|드려요?)?|보고해줘?)/g, '').trim();
     title = title.replace(/\([^)]*\)?/g, '').replace(/\s+/g, ' ').trim();
     title = (docType && !title.startsWith(docType) ? docType + ' · ' : '') + title.slice(0, 26).trim();
     return { title: title.trim() || '자비스 요청 업무', docType, request: t };

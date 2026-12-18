@@ -15,6 +15,7 @@ const pinGate = require('./pin');
 
 const PORT = Number(process.env.JARVIS_PORT || 7777);
 const HOME = path.resolve(process.env.JARVIS_HOME || path.join(os.homedir(), 'JARVIS'));
+const nasGuard = require('./nas-guard'); // NAS 는 읽기만
 const CLAUDE_BIN = process.env.CLAUDE_BIN || 'claude';
 const MODEL = process.env.JARVIS_MODEL || ''; // 비우면 계정 기본 모델
 const IS_WIN = process.platform === 'win32';
@@ -133,6 +134,7 @@ function fetchMeetings() {
     const today = ymd(new Date());
     const prompt = '먼저 ToolSearch 로 google calendar 도구를 찾아라. 오늘(' + today + ', Asia/Seoul) 내 모든 구글 캘린더의 일정을 조회해서 시작시간 순으로 JSON 배열만 출력하라. 형식: [{"t":"07:00","e":"08:00","title":"제목"}] . 종일 일정은 t 를 "종일", e 는 "" 로. 일정이 없으면 []. 설명·마크다운·코드블록 없이 JSON 배열만 출력.';
     const args = ['-p', '--output-format', 'json', '--permission-mode', 'acceptEdits', '--allowedTools', ['ToolSearch', ...GCAL].join(',')];
+    args.push(...nasGuard.args(HOME));
     const env = { ...process.env };
     if (!process.env.JARVIS_USE_API_KEY) { delete env.ANTHROPIC_API_KEY; delete env.ANTHROPIC_AUTH_TOKEN; }
     let child; try { child = spawn(CLAUDE_BIN, args, { cwd: HOME, env, shell: IS_WIN, windowsHide: true }); } catch { return resolve({ ok: false }); }
@@ -156,6 +158,7 @@ const PLAUD_READ = ['list_files', 'get_note'].map(n => 'mcp__claude_ai_Plaud__' 
 function runOnce(prompt, tools, ms) {
   return new Promise(resolve => {
     const args = ['-p', '--output-format', 'json', '--permission-mode', 'acceptEdits', '--allowedTools', tools.join(',')];
+    args.push(...nasGuard.args(HOME));
     const env = { ...process.env };
     if (!process.env.JARVIS_USE_API_KEY) { delete env.ANTHROPIC_API_KEY; delete env.ANTHROPIC_AUTH_TOKEN; }
     let child; try { child = spawn(CLAUDE_BIN, args, { cwd: HOME, env, shell: IS_WIN, windowsHide: true }); } catch { return resolve(''); }
@@ -213,6 +216,7 @@ function runClaude(text, sessionId, emit, userText) {
   return new Promise(resolve => {
     const args = ['-p', '--output-format', 'stream-json', '--verbose', '--include-partial-messages',
       '--permission-mode', 'acceptEdits', '--allowedTools', toolsFor(userText)];
+    args.push(...nasGuard.args(HOME));
     if (MODEL) args.push('--model', MODEL);
     if (sessionId) args.push('--resume', sessionId);
 
