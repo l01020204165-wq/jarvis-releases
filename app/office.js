@@ -319,7 +319,7 @@ ${extra || ''}`;
     wj(path.join(dir, 'index.json'), idx);
     // 같은 업무의 다른 개정은 '승인됨' 표시를 풀고, 이 개정만 확정
     job.revs.forEach(r => { r.approved = false; }); rec.approved = true; rec.approvedAt = nowIso();
-    job.status = 'approved'; job.docType = type;
+    job.status = 'approved'; job.docType = type; delete job.hold;
     saveJob(job);
   }
 
@@ -334,7 +334,7 @@ ${extra || ''}`;
   // ---------- 요약 ----------
   function summary(j) {
     const last = j.revs[j.revs.length - 1];
-    return { id: j.id, title: j.title, docType: j.docType, status: j.status, created: j.created, updated: j.updated, rev: last ? last.rev : null, error: j.error };
+    return { id: j.id, title: j.title, docType: j.docType, status: j.status, created: j.created, updated: j.updated, rev: last ? last.rev : null, n: last ? last.n : null, hold: j.hold || null, error: j.error };
   }
   function drawerView() {
     return drawerTypes().map(t => ({ type: t, docs: drawerIndex(t).docs.map(d => ({ title: d.title, rev: d.rev, date: d.date, summary: d.summary })) }));
@@ -440,7 +440,7 @@ ${extra || ''}`;
         const b = await body(); const note = String((b && b.note) || '').trim().slice(0, 4000);
         if (!note) return json(res, 400, { error: '수정할 내용을 적어 주세요.' }), true;
         const n = Math.max(0, ...job.revs.map(r => r.n)) + 1;
-        job.status = 'queued'; saveJob(job);
+        job.status = 'queued'; delete job.hold; saveJob(job);
         enqueue(() => runPipeline(id, n, note));
         return json(res, 200, { ok: true, rev: revName(n) }), true;
       }
@@ -452,7 +452,20 @@ ${extra || ''}`;
         enqueue(() => runPipeline(id, n, note));
         return json(res, 200, { ok: true }), true;
       }
+      // 보류: 승인·수정을 미뤄 둠. off:true 이면 보류 해제(다시 보고 대기)
+      if (m === 'POST' && parts[2] === 'hold') {
+        const b = (await body()) || {};
+        if (b.off) {
+          if (job.status !== 'hold') return json(res, 409, { error: '보류 중인 업무가 아닙니다.' }), true;
+          job.status = 'report'; delete job.hold; saveJob(job);
+          return json(res, 200, { ok: true }), true;
+        }
+        if (job.status !== 'report' && job.status !== 'hold') return json(res, 409, { error: '보고 대기 중인 업무만 보류할 수 있습니다.' }), true;
+        job.status = 'hold'; job.hold = { at: nowIso(), note: String(b.note || '').trim().slice(0, 500) }; saveJob(job);
+        return json(res, 200, { ok: true }), true;
+      }
       if (m === 'POST' && parts[2] === 'approve') {
+        if (job.status === 'working' || job.status === 'queued') return json(res, 409, { error: '직원들이 작업 중입니다.' }), true;
         const b = await body(); const n = Number(b && b.rev);
         try { approve(job, n); } catch (e) { return json(res, 400, { error: e.message }), true; }
         return json(res, 200, { ok: true }), true;

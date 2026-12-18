@@ -954,6 +954,7 @@
       speak(msg).then(talkContinue);
       return;
     }
+    { const d = !pending.length && DECIDE_RE.exec(text); if (d){ $('input').value = ''; decideByWord(text, /보류/.test(d[1]) ? '보류' : '승인'); return; } }
     // "이거 뭐야?" "이거 보관해줘" → 카메라로 지금 보이는 것을 찍어 같이 보냄
     if (!pending.length && /(이거|이것|이\s*물건|이\s*서류|이\s*종이|이\s*제품|손에\s*든|들고\s*있는)/.test(text) && /(뭐|무엇|뭔지|알려|설명|읽어|보관|찍어|저장)/.test(text) && text.length < 40){
       if (!(window.JVision && JVision.on)){
@@ -1126,11 +1127,12 @@
       let j; try { j = await (await api('/api/office/jobs/' + id)).json(); } catch { return setTimeout(tick, 5000); }
       staffEl.textContent = (j.steps || []).map(s => (STEP_MARK[s.state] || '○') + ' ' + s.name).join('   ');
       refreshOffice();
-      if (j.status === 'report' || j.status === 'approved'){
+      if (j.status === 'report' || j.status === 'approved' || j.status === 'hold'){
         const r = j.revs[j.revs.length - 1];
-        const msg = '사무실 보고가 도착했습니다, leedong님. "' + title + '" ' + (r ? r.rev.toUpperCase() : '') + ' 입니다. 사무실에서 확인하고 승인하거나 수정을 요청해 주세요.';
+        const msg = '사무실 보고가 도착했습니다, leedong님. "' + title + '" ' + (r ? r.rev.toUpperCase() : '') + ' 입니다. 아래에서 승인 또는 보류를 선택하거나, 사무실에서 수정을 요청해 주세요.';
         const rb = addMsg('j', msg), th = rb.querySelector('.thumbs');
         ((r && r.pages) || []).slice(0, 3).forEach(p => { const im = new Image(); im.className = 'rep'; im.src = '/api/office/jobs/' + id + '/img/' + r.rev + '/' + p; im.onclick = () => { location.href = '/office#' + id; }; th.appendChild(im); });
+        if (j.status === 'report' && r) reportActions(rb, { id, title, n: r.n, rev: r.rev });
         if (!busy) speak(msg);
         return;
       }
@@ -1139,7 +1141,37 @@
     };
     tick();
   }
-  const OF_LABEL = { queued:'대기', working:'작업 중', report:'보고 대기', approved:'승인 완료', error:'오류' };
+  // ---------- 보고에 대한 승인·보류 ----------
+  async function decide(job, what){ // what: 'approve' | 'hold'
+    const r = await api('/api/office/jobs/' + job.id + '/' + what, { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(what === 'approve' ? { rev: job.n } : {}) });
+    if (!r.ok){ let e = {}; try { e = await r.json(); } catch {} throw new Error(e.error || '처리하지 못했습니다.'); }
+    refreshOffice(true);
+    return '"' + job.title + '" ' + String(job.rev || '').toUpperCase() + (what === 'approve' ? ' 을(를) 승인하고 기억서랍에 보관했습니다, leedong님.' : ' 을(를) 보류했습니다, leedong님.');
+  }
+  function reportActions(box, job){
+    const row = document.createElement('div'); row.className = 'ractions'; row.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-top:8px';
+    const name = document.createElement('span'); name.textContent = job.title + ' ' + String(job.rev || '').toUpperCase(); name.style.cssText = 'font-size:12px;color:var(--dim);align-self:center';
+    const mk = (label, what) => { const b = document.createElement('button'); b.textContent = label; b.onclick = async e => { e.stopPropagation(); row.querySelectorAll('button').forEach(x => x.disabled = true); try { const m = await decide(job, what); row.textContent = (what === 'approve' ? '✔ 승인함' : '⏸ 보류함') + ' · ' + job.title; addMsg('j', m); if (cfg.tts || talk) speak(m); } catch (err) { row.querySelectorAll('button').forEach(x => x.disabled = false); addMsg('err', err.message); } }; return b; };
+    row.append(name, mk('✔ 승인', 'approve'), mk('⏸ 보류', 'hold'));
+    box.appendChild(row);
+  }
+  // "승인해줘" / "보류해줘" 라고 말해도 처리 (대상이 여러 건이면 골라 달라고 함)
+  const DECIDE_RE = /^\s*(?:(?:이|그|방금)\s*)?(?:(?:보고|업무|건|거|것|보고서)\s*(?:는|은|를|을)?\s*)?(최종\s*승인|승인|보류)\s*(?:해\s*줘|해줄래|해\s*주세요|해|할게|처리(?:해\s*줘)?)?\s*[.!]?\s*$/;
+  async function decideByWord(text, word){
+    addMsg('u', text);
+    const what = word === '보류' ? 'hold' : 'approve';
+    let jobs = [];
+    try { jobs = (await (await api('/api/office/state')).json()).jobs || []; } catch {}
+    const open = jobs.filter(j => j.n && (j.status === 'report' || (what === 'approve' && j.status === 'hold')));
+    let m;
+    if (!open.length) m = (what === 'hold' ? '보류' : '승인') + '할 수 있는 보고가 없습니다, leedong님.';
+    else if (open.length > 1) m = '대상이 ' + open.length + '건입니다, leedong님. 아래에서 골라 주세요.';
+    else { try { m = await decide(open[0], what); } catch (e) { m = e.message; } }
+    const box = addMsg('j', m);
+    if (open.length > 1){ open.slice(0, 6).forEach(j => reportActions(box, j)); try { openLog(); } catch {} }
+    if (cfg.tts || talk) speak(m);
+  }
+  const OF_LABEL = { queued:'대기', working:'작업 중', report:'보고 대기', approved:'승인 완료', hold:'보류', error:'오류' };
   async function refreshOffice(force){
     if (document.hidden && !force) return;
     try {

@@ -1,8 +1,8 @@
 {
-  "version": "3.0.1",
-  "date": "2026-12-17",
+  "version": "3.1.0",
+  "date": "2026-12-18",
   "notes": [
-    "채팅창에서 Shift+Enter 로 줄바꿈 (Enter 는 그대로 전송)"
+    "사무실 보고에 승인·보류 (대화창 버튼, \"승인해줘/보류해줘\", 사무실 화면 보류·보류 해제)"
   ],
   "base": "app/",
   "files": {
@@ -14,7 +14,7 @@
     "server.js": "8f28b8e3a68a6ced690d32903f6c8af55c649a643ae67f63bebe6ccb5093d653",
     "updater.js": "fb604b0b7a07d3b79c1ad37e0368d30f430a1d46b756275f08f0971aa6de473a",
     "pin.js": "e9c2e4bb713e111455d72a120e35421ea97e40f32da184d87e451482b4002bbf",
-    "office.js": "92e62deababcdfc602588e697e86c5929d64ed0e5393b23d9cd026260117b9f5",
+    "office.js": "692cab5b48958e6be9a6b06ea1b7ef56a614bf4b489eeb54307409c490c816c3",
     "reminders.js": "66519c97201947d56fcaf872e165baa838f29453ceace1973a70fe2f5efa7644",
     "pc.js": "d6e91f2276cf2185d3b229e3ffc7714f69fd8bd67dd1a442ce9f2164d5a526ef",
     "brain.js": "648f5ae9f37bbf6e8b942537a2e37219a8260a80701db1f9ff2c06baf6a887d9",
@@ -29,10 +29,10 @@
     "public/apple-touch-icon.png": "4fe4d6f4bc70ef05642bc607b0622df30e1d5084a943a73948f221a92aadf80f",
     "public/icon-192.png": "4db91bdf88da4624ac8dc9d6aeeeb4723b156e1b38d2b2bfe52056201adf468d",
     "public/icon-512.png": "e8de66017406682a75d7320809d47b40c07559154ce442a8cd22eb44a13fb318",
-    "public/index.html": "916b757d14bd8cd3054f6eb987a0db28a1b419ba3fcbacf29179796e832a3d27",
+    "public/index.html": "594d927370a88eac4637b9201e99ba312ac46e78b25fd21bd98dd012770501c1",
     "public/jarvis.ico": "c4b69d30903532c812a672259de3ee3ece39e91d7b3bbddeb2b044203d7f1312",
     "public/manifest.webmanifest": "ea9571cda41730b61c73fb4db4bb26dec1068816203aed5aaf8517293b2632d9",
-    "public/office.html": "07808fcc458d63864cd31139ae309c95e34b735e6c2b1fbcd528ba1a98a10f51",
+    "public/office.html": "5f30ba3ef0b7bf06f293d0af415f0d46d93c732f6ba3aea6950def1c269a03de",
     "public/office3d.js": "e49de7a78cde964464d2d99f6b4fecde92c2fc369b6d71149facff312c3f9d1f",
     "public/sw.js": "38a010c4044a394e3527e0e861e1cd082ac0d99ba69b1baca8e4033c48fe645b",
     "public/three.module.min.js": "3e690ac7d180b0aadf0891bea39eec643e29e2d3e75c99b18689518665f69ba6",
