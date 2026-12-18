@@ -1,8 +1,8 @@
 {
-  "version": "3.2.0",
+  "version": "3.2.1",
   "date": "2026-12-18",
   "notes": [
-    "삼성 노트 연동: 최근 메모 보기·사무실 정리·일정 골라 캘린더 등록"
+    "사무실 업무에서 Plaud 녹음을 읽을 수 있게 수정(조회 전용)"
   ],
   "base": "app/",
   "files": {
@@ -14,7 +14,7 @@
     "server.js": "a70ba54e48781958a60c621eeb78a805cef1c401d8ba8df637fd2fee39ff63e2",
     "updater.js": "fb604b0b7a07d3b79c1ad37e0368d30f430a1d46b756275f08f0971aa6de473a",
     "pin.js": "e9c2e4bb713e111455d72a120e35421ea97e40f32da184d87e451482b4002bbf",
-    "office.js": "692cab5b48958e6be9a6b06ea1b7ef56a614bf4b489eeb54307409c490c816c3",
+    "office.js": "ce4bcf2a381e617a4c672ad400061aaed5a96730e82c2eb64c1852a0519cc69c",
     "reminders.js": "66519c97201947d56fcaf872e165baa838f29453ceace1973a70fe2f5efa7644",
     "pc.js": "d6e91f2276cf2185d3b229e3ffc7714f69fd8bd67dd1a442ce9f2164d5a526ef",
     "brain.js": "648f5ae9f37bbf6e8b942537a2e37219a8260a80701db1f9ff2c06baf6a887d9",
