@@ -1118,14 +1118,32 @@
     if (cfg.tts || talk) speak('사무실 자료를 화면에 올렸습니다, leedong님.');
   }
   const STEP_MARK = { wait:'○', run:'◉', done:'●', error:'✕' };
+  const officeCards = new Map(); // 업무마다 진행 카드는 하나만
   function trackOffice(id, title, box){
     const card = document.createElement('div'); card.className = 'officecard';
     card.innerHTML = '<a class="pill" target="_self"></a><div class="ostaff">직원들에게 전달 중…</div><div class="oimg"></div>';
     const a = card.querySelector('a'); a.href = '/office#' + id; a.textContent = '📋 사무실에서 보기';
     box.appendChild(card);
+    if (officeCards.has(id)) officeCards.get(id).remove();
+    officeCards.set(id, card);
     const staffEl = card.querySelector('.ostaff'), imgEl = card.querySelector('.oimg');
+    const askRow = () => {
+      if (card.querySelector('.fmtask')) return;
+      const row = document.createElement('div'); row.className = 'fmtask'; row.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;margin-top:6px';
+      [['xlsx','📊 엑셀'],['pptx','📽 PPT'],['docx','📄 워드']].forEach(([f, label]) => { const b = document.createElement('button'); b.textContent = label; b.onclick = async e => {
+        e.stopPropagation(); row.querySelectorAll('button').forEach(x => x.disabled = true);
+        const r = await api('/api/office/jobs/' + id + '/format', { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({ format: f }) });
+        if (!r.ok) row.querySelectorAll('button').forEach(x => x.disabled = false);
+      }; row.appendChild(b); });
+      card.appendChild(row);
+      try { openLog(); } catch {}
+    };
     const tick = async () => {
+      if (officeCards.get(id) !== card) return;
       let j; try { j = await (await api('/api/office/jobs/' + id)).json(); } catch { return setTimeout(tick, 5000); }
+      if (officeCards.get(id) !== card) return;
+      if (j.status === 'ask'){ staffEl.textContent = '파일 형식을 골라 주세요'; askRow(); refreshOffice(); return setTimeout(tick, 2000); }
+      const ar = card.querySelector('.fmtask'); if (ar) ar.remove();
       staffEl.textContent = (j.steps || []).map(s => (STEP_MARK[s.state] || '○') + ' ' + s.name).join('   ');
       refreshOffice();
       if (j.status === 'report' || j.status === 'approved' || j.status === 'hold'){
@@ -1172,7 +1190,7 @@
     if (open.length > 1){ open.slice(0, 6).forEach(j => reportActions(box, j)); try { openLog(); } catch {} }
     if (cfg.tts || talk) speak(m);
   }
-  const OF_LABEL = { queued:'대기', working:'작업 중', report:'보고 대기', approved:'승인 완료', hold:'보류', error:'오류' };
+  const OF_LABEL = { ask:'형식 선택 대기', queued:'대기', working:'작업 중', report:'보고 대기', approved:'승인 완료', hold:'보류', error:'오류' };
   async function refreshOffice(force){
     if (document.hidden && !force) return;
     try {

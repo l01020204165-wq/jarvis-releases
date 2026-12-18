@@ -27,7 +27,7 @@
   .job.sel{border-color:var(--cyan);background:rgba(0,229,255,.1)}
   .job .t{font-weight:600;margin-bottom:3px} .job .m{font-size:12px;color:var(--dim)}
   .badge{display:inline-block;font-size:11px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);margin-left:6px}
-  .b-working,.b-queued{color:var(--warn);border-color:var(--warn)} .b-report{color:var(--cyan);border-color:var(--cyan)} .b-approved{color:var(--ok);border-color:var(--ok)} .b-hold{color:#c9a3ff;border-color:#c9a3ff;background:rgba(201,163,255,.14)} .b-error{color:var(--bad);border-color:var(--bad)}
+  .b-working,.b-queued,.b-ask{color:var(--warn);border-color:var(--warn)} .b-report{color:var(--cyan);border-color:var(--cyan)} .b-approved{color:var(--ok);border-color:var(--ok)} .b-hold{color:#c9a3ff;border-color:#c9a3ff;background:rgba(201,163,255,.14)} .b-error{color:var(--bad);border-color:var(--bad)}
   .staff{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
   .st{flex:1;min-width:120px;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:12px;background:rgba(0,0,0,.25)}
   .st .n{font-size:13px;margin-bottom:2px}
@@ -220,7 +220,7 @@
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const STATUS = {queued:'대기 중', working:'작업 중', report:'보고 대기', approved:'승인됨', hold:'보류', error:'오류'};
+const STATUS = {ask:'형식 확인', queued:'대기 중', working:'작업 중', report:'보고 대기', approved:'승인됨', hold:'보류', error:'오류'};
 let sel = null, selRev = null, uploaded = [], poll = null;
 
 async function api(path, opt) {
@@ -353,6 +353,8 @@ async function showJob() {
   h += '<div class="staff">' + (j.steps || []).map(s => '<div class="st ' + s.state + '"><div class="n">' + s.icon + ' ' + esc(s.name) + '</div><div class="s">' +
     (s.state === 'run' ? '⏳ ' : s.state === 'done' ? '✅ ' : s.state === 'error' ? '❌ ' : '· ') + esc(s.msg || (s.state === 'wait' ? '대기' : '')) + '</div>' +
     (s.state === 'run' && s.start ? '<div class="tm">⏱ <span data-start="' + Number(s.start) + '"></span>째 작업 중</div>' : s.start && s.end ? '<div class="tm">⏱ ' + dur(s.end - s.start) + ' 걸림</div>' : '') + '</div>').join('') + '</div>';
+  if (j.status === 'ask') h += '<div class="report">어떤 파일로 만들까요? 고르면 직원들이 작업을 시작합니다.</div><div class="actions">' +
+    '<button class="pri" data-fmt="xlsx">📊 엑셀</button><button class="pri" data-fmt="pptx">📽 PPT</button><button class="pri" data-fmt="docx">📄 워드</button></div>';
   if (j.error) h += '<div class="err">' + esc(j.error) + '</div>' + (j.status === 'error' ? '<button id="retryBtn">다시 시도</button>' : '');
   if (revs.length) {
     h += '<div class="tabs">' + revs.map(r => '<div class="tab ' + (r.rev === selRev ? 'sel' : '') + '" data-rev="' + r.rev + '">' + r.rev.toUpperCase() +
@@ -380,6 +382,7 @@ async function showJob() {
   if ($('revNote') && keep.note) $('revNote').value = keep.note;
   $('detail').querySelectorAll('.tab').forEach(t => t.onclick = () => { selRev = t.dataset.rev; showJob(); });
   $('detail').querySelectorAll('.viewer img').forEach(i => i.onclick = () => { $('zoomImg').src = i.src; $('zoom').style.display = 'block'; });
+  $('detail').querySelectorAll('[data-fmt]').forEach(b => b.onclick = async () => { try { await post('/api/office/jobs/' + j.id + '/format', {format: b.dataset.fmt}); startPoll(); refresh(); } catch (e) { alert(e.message); } });
   if ($('retryBtn')) $('retryBtn').onclick = async () => { await post('/api/office/jobs/' + j.id + '/retry'); startPoll(); refresh(); };
   if ($('revBtn')) $('revBtn').onclick = async () => {
     try { await post('/api/office/jobs/' + j.id + '/revise', {note: $('revNote').value}); selRev = null; startPoll(); refresh(); } catch (e) { alert(e.message); }

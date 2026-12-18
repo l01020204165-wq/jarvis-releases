@@ -224,6 +224,7 @@ ${extra || ''}`;
       }
       const lines = [];
       lines.push(`# 의뢰서 (${rev})`, '', `- 업무 제목: ${job.title}`, `- 문서 종류: ${docType || '(미정)'}`, `- 개정 번호: ${rev}`, '', '## 사장님 요청', job.request || '(없음)');
+      if (job.format && !prev) lines.push('', '## 결과 파일 형식 (사장님 확인)', `${job.format} (${FORMATS[job.format]}) — 반드시 이 형식으로 만듭니다.`);
       if (note) lines.push('', '## 이번 개정(수정) 요청', note);
       lines.push('', '## 자료');
       lines.push(atts.length ? atts.map(f => `- 첨부: 첨부/${f}  (글자 풀이: ${rev}/변환/attach_${f}.txt, 이미지: ${rev}/변환/attach_${f}_미리보기/)`).join('\n') : '- 첨부 없음');
@@ -277,6 +278,7 @@ ${job.request}${note ? '\n' + note : ''}`, jobDir(id), PLAUD_TOOLS);
       } else {
         setStep(loadJob(id), 'analyst', 'done', '이전 분석을 그대로 사용');
       }
+      if (job.format && (!prev || fetched)) ext = '.' + job.format;
       if (!ext) ext = '.docx';
 
       // 3) 작성
@@ -365,6 +367,32 @@ ${job.request}${note ? '\n' + note : ''}`, jobDir(id), PLAUD_TOOLS);
     return drawerTypes().map(t => ({ type: t, docs: drawerIndex(t).docs.map(d => ({ title: d.title, rev: d.rev, date: d.date, summary: d.summary })) }));
   }
 
+  // 결과 파일 형식: 말에 분명히 적혀 있으면 그대로, 아니면 사장님께 먼저 확인
+  const FORMATS = { xlsx: '엑셀', pptx: 'PPT', docx: '워드' };
+  const FMT_WORD = { xlsx: '(?:엑셀|excel|xlsx)', pptx: '(?:pptx?|피피티|파워\\s*포인트)', docx: '(?:워드|word|docx)' };
+  function namedFormat(request, names) {
+    const hit = Object.keys(FMT_WORD).filter(k => new RegExp(FMT_WORD[k] + '\\s*(?:\\([^)]*\\))?\\s*(?:(?:파일|문서|자료|형식|보고서)\\s*)?(?:으?로(?![가-힣])|으?로\\s|작성|만들|제작|뽑)', 'i').test(request));
+    if (hit.length === 1) return hit[0];
+    // 첨부한 파일을 고쳐 달라는 말이면 그 파일 형식을 유지
+    const kinds = [...new Set(names.map(f => extOf(f).slice(1)).filter(e => FORMATS[e]))];
+    if (!hit.length && kinds.length === 1 && /(수정|업데이트|추가해|반영해)/.test(request)) return kinds[0];
+    return '';
+  }
+  function startWithFormat(job, format) {
+    job.format = format; job.status = 'queued'; job.steps = freshSteps(); saveJob(job);
+    enqueue(() => runPipeline(job.id, 1, ''));
+  }
+  // "엑셀로 해줘" 처럼 형식만 대답하면, 가장 최근의 '형식 확인 대기' 업무를 시작
+  const FMT_ANSWER = /^\s*(?:(?:그럼|그냥)\s*)?(엑셀|excel|ppt|피피티|파워\s*포인트|워드|word)\s*(?:파일)?\s*(?:으?로)?\s*(?:이?요|해\s*줘|해\s*주세요|해|만들어\s*줘|작성해\s*줘|부탁해)?\s*[.!]?\s*$/i;
+  function answerFormat(text) {
+    const m = FMT_ANSWER.exec(String(text || '')); if (!m) return null;
+    const job = allJobs().filter(j => j.status === 'ask').sort((a, b) => String(b.created).localeCompare(String(a.created)))[0];
+    if (!job) return null;
+    const format = /엑셀|excel/i.test(m[1]) ? 'xlsx' : /워드|word/i.test(m[1]) ? 'docx' : 'pptx';
+    startWithFormat(job, format);
+    return { id: job.id, title: job.title, label: FORMATS[format] };
+  }
+
   // 업무 접수 (사무실 화면·자비스 대화창 공용)
   function createJob(b) {
             const title = String(b.title || '').trim().slice(0, 80), request = String(b.request || '').trim().slice(0, 8000);
@@ -386,9 +414,10 @@ ${job.request}${note ? '\n' + note : ''}`, jobDir(id), PLAUD_TOOLS);
           fs.copyFileSync(src, path.join(rd, path.basename(dst)));
         }
       }
-      const job = { id, title, docType, request, created: nowIso(), status: 'queued', attachments: names, revs: [], steps: freshSteps(), error: null };
-      saveJob(job);
-      enqueue(() => runPipeline(id, 1, ''));
+      const format = FORMATS[b.format] ? b.format : namedFormat(request, names);
+      const job = { id, title, docType, request, created: nowIso(), status: 'ask', attachments: names, revs: [], steps: freshSteps(), error: null };
+      if (!format) { saveJob(job); return { id, ask: true }; }
+      startWithFormat(job, format);
       return { id };
   }
 
@@ -454,13 +483,21 @@ ${job.request}${note ? '\n' + note : ''}`, jobDir(id), PLAUD_TOOLS);
       const b = await body(); if (!b) return json(res, 400, { error: 'bad json' }), true;
       const r = createJob(b);
       if (r.error) return json(res, 400, { error: r.error }), true;
-      return json(res, 200, { id: r.id }), true;
+      return json(res, 200, { id: r.id, ask: !!r.ask }), true;
     }
     if (parts[0] === 'jobs' && parts[1]) {
       const id = parts[1]; const job = loadJob(id);
       if (!job) return json(res, 404, { error: '업무를 찾을 수 없습니다.' }), true;
       if (m === 'GET' && parts.length === 2) return json(res, 200, job), true;
+      if (m === 'POST' && parts[2] === 'format') {
+        const b = await body(); const f = String((b && b.format) || '');
+        if (!FORMATS[f]) return json(res, 400, { error: '엑셀, PPT, 워드 중에서 골라 주세요.' }), true;
+        if (job.status !== 'ask') return json(res, 409, { error: '이미 형식을 정한 업무입니다.' }), true;
+        startWithFormat(job, f);
+        return json(res, 200, { ok: true }), true;
+      }
       if (m === 'POST' && parts[2] === 'revise') {
+        if (job.status === 'ask') return json(res, 409, { error: '먼저 파일 형식을 골라 주세요.' }), true;
         if (job.status === 'working' || job.status === 'queued') return json(res, 409, { error: '직원들이 작업 중입니다.' }), true;
         const b = await body(); const note = String((b && b.note) || '').trim().slice(0, 4000);
         if (!note) return json(res, 400, { error: '수정할 내용을 적어 주세요.' }), true;
@@ -520,5 +557,5 @@ ${job.request}${note ? '\n' + note : ''}`, jobDir(id), PLAUD_TOOLS);
     return json(res, 404, { error: 'not found' }), true;
   }
 
-  return { handlePage, handleApi, createJob, detect, getJob: id => loadJob(id) };
+  return { handlePage, handleApi, createJob, detect, answerFormat, getJob: id => loadJob(id) };
 };

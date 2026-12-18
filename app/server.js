@@ -489,11 +489,23 @@ const server = http.createServer(async (req, res) => {
 
     // 서류 업무(PPT·엑셀·워드·회의록 등)는 AI 사무실로 넘김. 일반 대화로 하려면 "대화:" 를 앞에 붙임
     if (office) {
+      let a = null; try { a = !files.length && office.answerFormat(text); } catch {}
+      if (a) {
+        const msg = `${a.label}로 작업을 시작합니다, leedong님. 끝나면 보고 이미지를 보여드리겠습니다.`;
+        appendLog('나', text);
+        appendLog('자비스', msg + ` (사무실 업무 ${a.id})`);
+        res.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' });
+        res.write(JSON.stringify({ type: 'office', id: a.id, title: a.title }) + '\n');
+        res.write(JSON.stringify({ type: 'done', text: msg }) + '\n');
+        return res.end();
+      }
       let d = null; try { d = office.detect(text, files); } catch {}
       if (d) {
         const r = office.createJob({ ...d, files, remember: false });
         if (r && r.id) {
-          const msg = `사무실로 업무를 넘겼습니다, leedong님. 직원들이 "${d.title}" 작업을 시작했습니다. 끝나면 보고 이미지를 보여드리겠습니다.`;
+          const msg = r.ask
+            ? `leedong님, "${d.title}" 업무를 엑셀, PPT, 워드 중 어떤 파일로 만들까요? 아래 버튼을 누르거나 "엑셀로", "PPT로"라고 말씀해 주세요.`
+            : `사무실로 업무를 넘겼습니다, leedong님. 직원들이 "${d.title}" 작업을 시작했습니다. 끝나면 보고 이미지를 보여드리겠습니다.`;
           appendLog('나', text + (files.length ? '\n(첨부: ' + files.join(', ') + ')' : ''));
           appendLog('자비스', msg + ` (사무실 업무 ${r.id})`);
           res.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' });

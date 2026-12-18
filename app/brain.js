@@ -54,7 +54,7 @@ module.exports = function ({ home, runOnce, createJob, log }) {
     const range = `${days[0]} ~ ${days[days.length - 1]}`;
     const material = parts.map(([d, t]) => `### ${d}\n${t.replace(/^# .*\n/, '').replace(/\(자비스가[^\n]*\n/, '').trim()}`).join('\n\n').slice(0, 6500);
     const r = createJob({
-      title: `주간 업무 보고 (${days[0].slice(5)}~${days[days.length - 1].slice(5)})`, docType: '주간보고', remember: false,
+      title: `주간 업무 보고 (${days[0].slice(5)}~${days[days.length - 1].slice(5)})`, docType: '주간보고', format: 'docx', remember: false,
       request: `이번 주(${range}) 주간 업무 보고서를 워드(docx) 1~2쪽으로 작성해 주세요. 구성: 1) 금주 실적 2) 이슈·확인 사항 3) 차주 계획. ` +
         `아래 '하루 정리' 자료만 근거로 쓰고, 자료에 없는 내용은 만들지 말고 "(확인 필요)"로 표시하세요.\n\n${material}`,
     });
