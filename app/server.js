@@ -395,6 +395,7 @@ const server = http.createServer(async (req, res) => {
   if (reminders && await reminders.api(req, res, url, json, readBody)) return;
   if (pc && await pc.api(req, res, url, json, readBody)) return;
   if (camera && await camera.api(req, res, url)) return;
+  if (notes && await notes.api(req, res, url)) return;
   if (req.method === 'GET' && url === '/api/briefing') {
     const force = /[?&]force=1/.test(req.url || '');
     return json(res, 200, await getBriefing(force));
@@ -456,6 +457,19 @@ const server = http.createServer(async (req, res) => {
         appendLog('나', text); appendLog('자비스', r.reply);
         res.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' });
         if (r.shots && r.shots.length) res.write(JSON.stringify({ type: 'camshots', items: r.shots }) + '\n');
+        res.write(JSON.stringify({ type: 'done', text: r.reply }) + '\n');
+        return res.end();
+      }
+    }
+
+    // 삼성 노트 최근 메모 (notes.js)
+    if (notes && !files.length && !/^(대화:|!)/.test(text)) {
+      let r = null; try { r = await notes.chat(text); } catch (e) { r = { reply: '삼성 노트를 읽지 못했습니다: ' + e.message }; }
+      if (r && r.reply) {
+        appendLog('나', text); appendLog('자비스', r.reply);
+        res.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' });
+        if (r.job) res.write(JSON.stringify({ type: 'office', id: r.job.id, title: r.job.title }) + '\n');
+        if (r.items && r.items.length) res.write(JSON.stringify({ type: 'schedule', items: r.items }) + '\n');
         res.write(JSON.stringify({ type: 'done', text: r.reply }) + '\n');
         return res.end();
       }
@@ -586,6 +600,9 @@ catch (e) { console.log('  [AI 사무실] 불러오지 못했습니다: ' + e.me
 let camera = null;
 try { camera = require('./camera')({ home: HOME, runOnce, readRaw, json }); }
 catch (e) { console.log('  [카메라 보관] 불러오지 못했습니다: ' + e.message); }
+let notes = null;
+try { notes = require('./notes')({ home: HOME, runOnce, readBody, json, createJob: b => (office && office.createJob ? office.createJob(b) : { error: '사무실을 사용할 수 없습니다.' }) }); }
+catch (e) { console.log('  [삼성 노트] 불러오지 못했습니다: ' + e.message); }
 let brain = null;
 try { brain = require('./brain')({ home: HOME, runOnce, createJob: b => (office && office.createJob ? office.createJob(b) : { error: '사무실을 쓸 수 없습니다.' }), log: m => console.log(m) }); brain.start(); }
 catch (e) { console.log('  [자동 정리] 불러오지 못했습니다: ' + e.message); }

@@ -1,8 +1,8 @@
 {
-  "version": "3.1.0",
+  "version": "3.2.0",
   "date": "2026-12-18",
   "notes": [
-    "사무실 보고에 승인·보류 (대화창 버튼, \"승인해줘/보류해줘\", 사무실 화면 보류·보류 해제)"
+    "삼성 노트 연동: 최근 메모 보기·사무실 정리·일정 골라 캘린더 등록"
   ],
   "base": "app/",
   "files": {
@@ -11,7 +11,7 @@
     "README.md": "7f134af3c861c50c4863c7a5fab7525a961fe30fb4cfef373858d3166de14d06",
     "launcher.vbs": "fc3a4b25c9ae2476dc6ac56f9dc2d654e0b7dd43d1551f7e8101afa1233a46ea",
     "run.cmd": "4a78a3074e7428c78f9f82a55496c2efef1a58e126876dae61b9f5eb5a84d12b",
-    "server.js": "8f28b8e3a68a6ced690d32903f6c8af55c649a643ae67f63bebe6ccb5093d653",
+    "server.js": "a70ba54e48781958a60c621eeb78a805cef1c401d8ba8df637fd2fee39ff63e2",
     "updater.js": "fb604b0b7a07d3b79c1ad37e0368d30f430a1d46b756275f08f0971aa6de473a",
     "pin.js": "e9c2e4bb713e111455d72a120e35421ea97e40f32da184d87e451482b4002bbf",
     "office.js": "692cab5b48958e6be9a6b06ea1b7ef56a614bf4b489eeb54307409c490c816c3",
@@ -19,6 +19,7 @@
     "pc.js": "d6e91f2276cf2185d3b229e3ffc7714f69fd8bd67dd1a442ce9f2164d5a526ef",
     "brain.js": "648f5ae9f37bbf6e8b942537a2e37219a8260a80701db1f9ff2c06baf6a887d9",
     "camera.js": "8da721021312b9a081b9c4256d3cc271071f798ddac33c5aa53359f9aaa927ae",
+    "notes.js": "9766bfa104daf13bb63f436681721b207f3c4d37ffb72f4d31f12ef56ce5dea6",
     "office-dump.js": "6e02fac8ae1ebe8cd5a480a70c6d3d937c48d8eec8e189c9f46744c27d5e0dee",
     "office-render.ps1": "9af4c484aa68be61040f217dd3f491e3d5caeb34974e178ac7395f51cb80c61c",
     "start-mac-linux-tablet.sh": "64c3c997a30b3366b1b4d4664b314989201ee6331b7e45fe903a3af1ba9d722c",
@@ -29,7 +30,7 @@
     "public/apple-touch-icon.png": "4fe4d6f4bc70ef05642bc607b0622df30e1d5084a943a73948f221a92aadf80f",
     "public/icon-192.png": "4db91bdf88da4624ac8dc9d6aeeeb4723b156e1b38d2b2bfe52056201adf468d",
     "public/icon-512.png": "e8de66017406682a75d7320809d47b40c07559154ce442a8cd22eb44a13fb318",
-    "public/index.html": "594d927370a88eac4637b9201e99ba312ac46e78b25fd21bd98dd012770501c1",
+    "public/index.html": "1917eaebb0979824d2a86346731ca30db872b9a4143e3982d93822663ad40554",
     "public/jarvis.ico": "c4b69d30903532c812a672259de3ee3ece39e91d7b3bbddeb2b044203d7f1312",
     "public/manifest.webmanifest": "ea9571cda41730b61c73fb4db4bb26dec1068816203aed5aaf8517293b2632d9",
     "public/office.html": "5f30ba3ef0b7bf06f293d0af415f0d46d93c732f6ba3aea6950def1c269a03de",
