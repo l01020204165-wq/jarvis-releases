@@ -15,14 +15,17 @@ function netLetters() {
 const UNC_PATH = /^\s*["']?(\\\\|\/\/)(?![?.][\\/])/;            // 파일 경로가 \\서버\... 형태
 const NAS_TEXT = /(\\{2,}|(?<!:)\/\/)nas\b/i;                      // 글 속의 \\NAS, //NAS
 const UNC_TEXT = /(^|[\s"'=(])\\\\[\w가-힣.-]+\\/;                 // 명령 속의 \\서버\
-const onNetDrive = s => netLetters().some(d => new RegExp('(^|[^A-Za-z])' + d + ':([\\\\/]|["\'\\s]|$)', 'i').test(s));
+// 드라이브는 "T:\\" 처럼 경로 모양일 때만. 코드 속 { x: 1, w: 4 } 같은 좌표를 드라이브로 오해하지 않게 함
+const onNetDrive = s => netLetters().some(d => new RegExp('(^|[^A-Za-z])' + d + ':[\\\\/]', 'i').test(s));
+// 명령에서는 "cd T:" 처럼 대문자 드라이브만 적은 것도 차단
+const bareNetDrive = s => netLetters().some(d => new RegExp('(^|[\\s"\'=])' + d + ':($|[\\s"\';&|])').test(s));
 const isNetPath = p => UNC_PATH.test(p) || NAS_TEXT.test(p) || onNetDrive(p.slice(0, 3));
 
 function reason(tool, input) {
   const i = input || {};
   if (/^(Bash|PowerShell)$/.test(tool)) {
     const c = String(i.command || '');
-    return NAS_TEXT.test(c) || UNC_TEXT.test(c) || onNetDrive(c) ? '명령에 네트워크(NAS) 경로가 있습니다.' : '';
+    return NAS_TEXT.test(c) || UNC_TEXT.test(c) || onNetDrive(c) || bareNetDrive(c) || netLetters().some(d => new RegExp('(^|[;&|]\\s*)(cd|pushd|chdir|sl|set-location)\\s+(/d\\s+)?["\']?' + d + ':', 'i').test(c)) ? '명령에 네트워크(NAS) 경로가 있습니다.' : '';
   }
   const p = String(i.file_path || i.notebook_path || '');
   if (isNetPath(p)) return '네트워크(NAS) 폴더에는 저장·수정할 수 없습니다.';

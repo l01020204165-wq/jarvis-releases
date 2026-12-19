@@ -1,8 +1,8 @@
 {
-  "version": "3.6.0",
+  "version": "3.6.1",
   "date": "2026-12-19",
   "notes": [
-    "사무실 업무 날짜별 목록, 지난 업무를 오늘 날짜로 이어서 작업"
+    "NAS 보호 장치가 정상 PPT 작성을 막던 문제 수정"
   ],
   "base": "app/",
   "files": {
@@ -21,7 +21,7 @@
     "camera.js": "8da721021312b9a081b9c4256d3cc271071f798ddac33c5aa53359f9aaa927ae",
     "notes.js": "39acaa3c1a83846670c0d4a8a058a801421e98af8be20eb38bfb6cb2cccd7a57",
     "office-dump.js": "6e02fac8ae1ebe8cd5a480a70c6d3d937c48d8eec8e189c9f46744c27d5e0dee",
-    "nas-guard.js": "77bc099484a997ca20a7a94a4dc8a912c8a188ef75806cedc5b6b0e81217913d",
+    "nas-guard.js": "d78750df4a8f4c08ff171381e9c93a7b22dd9a0277d59432aa9ff50adaa99d60",
     "office-render.ps1": "9af4c484aa68be61040f217dd3f491e3d5caeb34974e178ac7395f51cb80c61c",
     "start-mac-linux-tablet.sh": "64c3c997a30b3366b1b4d4664b314989201ee6331b7e45fe903a3af1ba9d722c",
     "start-mac-linux.sh": "859219be770678b46073496f5958b35499c9e2918699b47fabc4673cfbe2b2c1",
