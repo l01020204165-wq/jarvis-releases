@@ -1,8 +1,8 @@
 {
-  "version": "3.5.0",
-  "date": "2026-12-18",
+  "version": "3.6.0",
+  "date": "2026-12-19",
   "notes": [
-    "NAS 자료 읽기·분석 허용, 수정·저장 차단"
+    "사무실 업무 날짜별 목록, 지난 업무를 오늘 날짜로 이어서 작업"
   ],
   "base": "app/",
   "files": {
@@ -14,7 +14,7 @@
     "server.js": "2ca6ef941d378f1a5c3b66b9b82ca4eadac3d5b7d3f6b67fe0a231d30e745405",
     "updater.js": "fb604b0b7a07d3b79c1ad37e0368d30f430a1d46b756275f08f0971aa6de473a",
     "pin.js": "e9c2e4bb713e111455d72a120e35421ea97e40f32da184d87e451482b4002bbf",
-    "office.js": "5541e4ea354cfc786a9c3b2c5b7ae88d5820291e0bb247baead716114c58f9d5",
+    "office.js": "0cea4451d260c34494b772dbf4d1fd8650b1d50f30e43e5564407143e55bb4b2",
     "reminders.js": "66519c97201947d56fcaf872e165baa838f29453ceace1973a70fe2f5efa7644",
     "pc.js": "d6e91f2276cf2185d3b229e3ffc7714f69fd8bd67dd1a442ce9f2164d5a526ef",
     "brain.js": "2fa54afc336a703582f428c5d6e7ed611308c9e53b732e0852e0f7b61b63f877",
@@ -34,7 +34,7 @@
     "public/index.html": "0f08026286a382714b3d9a25235071e32eb82e011f7133e85fe8efab21de1e8d",
     "public/jarvis.ico": "c4b69d30903532c812a672259de3ee3ece39e91d7b3bbddeb2b044203d7f1312",
     "public/manifest.webmanifest": "ea9571cda41730b61c73fb4db4bb26dec1068816203aed5aaf8517293b2632d9",
-    "public/office.html": "673617813a699baf7ee56451244b2408b31dae575cb187c36304994fe2ac2615",
+    "public/office.html": "7418a7739032717f76ed9dab81c9acc7565d18e4298b708a516c1f74aec9feac",
     "public/office3d.js": "e49de7a78cde964464d2d99f6b4fecde92c2fc369b6d71149facff312c3f9d1f",
     "public/sw.js": "38a010c4044a394e3527e0e861e1cd082ac0d99ba69b1baca8e4033c48fe645b",
     "public/three.module.min.js": "3e690ac7d180b0aadf0891bea39eec643e29e2d3e75c99b18689518665f69ba6",

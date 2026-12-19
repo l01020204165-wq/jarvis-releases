@@ -215,11 +215,13 @@ ${extra || ''}`;
         }
       }
       const prev = n > 1 ? job.revs.find(r => r.n === n - 1 && r.file) : null;
+      const carried = !prev && job.base ? job.base : null; // 지난 업무에서 가져온 파일
       // 사장님이 PPT 를 직접 첨부했으면 그 파일이 우선
-      const tpl = job.format === 'pptx' && !prev && !atts.some(f => !f.startsWith('NAS_') && /\.pptx$/i.test(f)) ? fixedTemplate() : null;
+      const tpl = job.format === 'pptx' && !prev && !carried && !atts.some(f => !f.startsWith('NAS_') && /\.pptx$/i.test(f)) ? fixedTemplate() : null;
       if (tpl) fs.copyFileSync(path.join(TEMPLATES, tpl), path.join(refDir, '고정양식_' + tpl));
       let prevFile = null;
       if (prev) { prevFile = '이전본_' + prev.file; fs.copyFileSync(path.join(jobDir(id), prev.rev, prev.file), path.join(rdir, prevFile)); }
+      else if (carried) { prevFile = '이전본_' + carried; fs.copyFileSync(path.join(jobDir(id), '이전업무', carried), path.join(rdir, prevFile)); }
 
       const toConvert = [
         ...atts.map(f => [path.join(attachDir, f), 'attach_' + f]),
@@ -356,7 +358,9 @@ ${job.request}${note ? '\n' + note : ''}`, jobDir(id), PLAUD_TOOLS);
     const dir = path.join(DRAWER, cleanName(type)); fs.mkdirSync(dir, { recursive: true });
     const stamp = new Date(); const date = `${stamp.getFullYear()}-${pad(stamp.getMonth() + 1)}-${pad(stamp.getDate())}`;
     const base = path.basename(rec.file, path.extname(rec.file));
-    const fileName = `${base}_확정${path.extname(rec.file)}`;
+    // 이어서 만든 업무는 이름이 같을 수 있으니, 다른 업무의 확정본은 덮어쓰지 않음
+    let fileName = `${base}_확정${path.extname(rec.file)}`;
+    if (fs.existsSync(path.join(dir, fileName)) && !drawerIndex(type).docs.some(d => d.file === fileName && d.jobId === job.id)) fileName = `${base}_확정_${job.id}${path.extname(rec.file)}`;
     fs.copyFileSync(path.join(jobDir(job.id), rec.rev, rec.file), path.join(dir, fileName));
     const idx = drawerIndex(type);
     idx.docs = idx.docs.filter(d => !(d.jobId === job.id && d.rev === rec.rev));
@@ -414,6 +418,31 @@ ${job.request}${note ? '\n' + note : ''}`, jobDir(id), PLAUD_TOOLS);
 
   // 요청 글 속의 파일 경로: "..." 로 감쌌거나, \\서버 로 시작해 확장자로 끝나는 것
   const NAS_FILE = /@?(?:"((?:\\\\|[A-Za-z]:\\)[^"\r\n]+\.(?:pptx?|xlsx?|xlsm|docx?|pdf|csv|txt))"|(\\\\[^"\r\n]+?\.(?:pptx?|xlsx?|xlsm|docx?|pdf|csv|txt)))/gi;
+
+  // 지난 업무를 오늘 날짜의 새 업무로 가져와 이어서 작업 (원래 업무는 그대로 둠)
+  function continueJob(old, note) {
+    const d = new Date();
+    const id = `${String(d.getFullYear()).slice(2)}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}-${crypto.randomBytes(2).toString('hex')}`;
+    const today = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    // 바탕이 될 파일부터 확인: 최근 결과 파일이 사라졌으면 예전 개정으로 몰래 대신하지 않음
+    const last = [...old.revs].reverse().find(r => r.file);
+    const src = last ? path.join(jobDir(old.id), last.rev, last.file) : old.base ? path.join(jobDir(old.id), '이전업무', old.base) : null;
+    if (src && !fs.existsSync(src)) return { error: '지난 업무의 최근 파일을 찾을 수 없습니다: ' + path.basename(src) };
+    fs.mkdirSync(path.join(jobDir(id), '첨부'), { recursive: true });
+    for (const f of old.attachments || []) {
+      try { fs.copyFileSync(path.join(jobDir(old.id), '첨부', f), path.join(jobDir(id), '첨부', f)); }
+      catch { fs.rmSync(jobDir(id), { recursive: true, force: true }); return { error: '지난 업무의 첨부 파일을 가져오지 못했습니다: ' + f }; }
+    }
+    try { fs.copyFileSync(path.join(jobDir(old.id), '녹음자료.md'), path.join(jobDir(id), '녹음자료.md')); } catch {}
+    let base = null;
+    if (src) { base = path.basename(src); fs.mkdirSync(path.join(jobDir(id), '이전업무'), { recursive: true }); fs.copyFileSync(src, path.join(jobDir(id), '이전업무', base)); }
+    const origin = old.origin || old.request;
+    const request = `지난 업무를 오늘(${today}) 기준으로 이어서 작업합니다.\n\n[이번에 할 일]\n${note}\n\n[처음 요청]\n${origin}`.slice(0, 8000);
+    const format = base ? extOf(base).slice(1) : old.format || '';
+    const job = { id, title: old.title, docType: old.docType, request, origin, from: { id: old.id, created: old.created }, base, created: nowIso(), status: 'ask', attachments: [...(old.attachments || [])], revs: [], steps: freshSteps(), error: null };
+    if (FORMATS[format]) startWithFormat(job, format); else saveJob(job);
+    return { id, ask: !FORMATS[format] };
+  }
 
   // 업무 접수 (사무실 화면·자비스 대화창 공용)
   function createJob(b) {
@@ -520,6 +549,13 @@ ${job.request}${note ? '\n' + note : ''}`, jobDir(id), PLAUD_TOOLS);
       const id = parts[1]; const job = loadJob(id);
       if (!job) return json(res, 404, { error: '업무를 찾을 수 없습니다.' }), true;
       if (m === 'GET' && parts.length === 2) return json(res, 200, job), true;
+      if (m === 'POST' && parts[2] === 'continue') {
+        if (job.status === 'working' || job.status === 'queued') return json(res, 409, { error: '직원들이 작업 중입니다.' }), true;
+        const b = await body(); const note = String((b && b.note) || '').trim().slice(0, 4000);
+        if (!note) return json(res, 400, { error: '이번에 할 일을 적어 주세요.' }), true;
+        const r = continueJob(job, note);
+        return json(res, r.error ? 409 : 200, r), true;
+      }
       if (m === 'POST' && parts[2] === 'format') {
         const b = await body(); const f = String((b && b.format) || '');
         if (!FORMATS[f]) return json(res, 400, { error: '엑셀, PPT, 워드 중에서 골라 주세요.' }), true;
