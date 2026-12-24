@@ -1,0 +1,942 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 사무실 · EDEN</title>
+<link rel="icon" href="/icon-192.png">
+<style>
+  :root{--bg:#110d03;--panel:rgba(56,38,7,.45);--line:rgba(228,147,37,.3);--cyan:#e49125;--text:#faecd4;--dim:#b29e7b;--warn:#ffb84d;--ok:#28ffaa;--bad:#ff5a6e}
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif}
+  body{background:radial-gradient(circle at 50% 35%,rgba(190,20,20,.4),transparent 65%),repeating-linear-gradient(0deg,rgba(255,59,48,.07) 0 1px,transparent 1px 40px),repeating-linear-gradient(90deg,rgba(255,59,48,.07) 0 1px,transparent 1px 40px),#0d0204}
+  header{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(17,13,3,.92);z-index:5}
+  header b{letter-spacing:.12em;color:var(--cyan)}
+  button,.btn{font:inherit;color:var(--text);background:rgba(228,145,37,.08);border:1px solid var(--line);border-radius:8px;padding:7px 13px;cursor:pointer}
+  button:hover{background:rgba(228,145,37,.2)} button:disabled{opacity:.4;cursor:default}
+  button.pri{background:rgba(228,145,37,.25);border-color:var(--cyan)} button.ok{background:rgba(40,255,170,.18);border-color:var(--ok)}
+  .wrap{display:grid;grid-template-columns:330px 1fr;gap:14px;padding:14px 18px;max-width:1500px;margin:auto}
+  @media(max-width:900px){.wrap{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+  h3{margin:0 0 10px;font-size:15px;color:var(--cyan);letter-spacing:.04em}
+  label{display:block;font-size:12px;color:var(--dim);margin:10px 0 4px}
+  input[type=text],textarea{width:100%;background:rgba(0,0,0,.35);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit}
+  textarea{min-height:110px;resize:vertical}
+  .files{font-size:12px;color:var(--dim);margin-top:6px;line-height:1.6}
+  .job{padding:10px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;cursor:pointer;background:rgba(0,0,0,.2)}
+  .job.sel{border-color:var(--cyan);background:rgba(228,145,37,.1)}
+  .job .t{font-weight:600;margin-bottom:3px} .job .m{font-size:12px;color:var(--dim)}
+  .badge{display:inline-block;font-size:11px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);margin-left:6px}
+  .b-working,.b-queued,.b-ask{color:var(--warn);border-color:var(--warn)} .b-report{color:var(--cyan);border-color:var(--cyan)} .b-approved{color:var(--ok);border-color:var(--ok)} .b-hold{color:#c9a3ff;border-color:#c9a3ff;background:rgba(201,163,255,.14)} .b-error{color:var(--bad);border-color:var(--bad)}
+  .staff{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+  .st{flex:1;min-width:120px;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:12px;background:rgba(0,0,0,.25)}
+  .st .n{font-size:13px;margin-bottom:2px}
+  .st.run{border-color:var(--warn);animation:pulse 1.2s infinite} .st.done{border-color:var(--ok)} .st.error{border-color:var(--bad)}
+  .st .s{color:var(--dim);min-height:2.4em}
+  @keyframes pulse{50%{box-shadow:0 0 12px rgba(255,184,77,.5)}}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .tab{padding:5px 12px;border-radius:8px;border:1px solid var(--line);cursor:pointer;font-size:13px}
+  .tab.sel{background:rgba(228,145,37,.25);border-color:var(--cyan)}
+  .viewer{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:10px}
+  .viewer img{width:100%;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:zoom-in}
+  .report{white-space:pre-wrap;line-height:1.65;font-size:14px;border-left:3px solid var(--cyan);padding:6px 12px;margin:10px 0;background:rgba(0,0,0,.2)}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:flex-start}
+  .small{font-size:12px;color:var(--dim)}
+  #dayFilter{width:100%;margin-bottom:8px;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:#2e2008;color:var(--text);font:inherit}
+  #jobs{max-height:560px;overflow-y:auto;overflow-x:hidden} .day{font-size:12px;color:var(--cyan);margin:6px 2px}
+  .drawer .ty{margin-bottom:8px;font-size:13px} .drawer .ty b{color:var(--cyan)} .drawer .d{color:var(--dim);font-size:12px;margin-left:10px}
+  .err{color:var(--bad);margin:8px 0;white-space:pre-wrap}
+  .tplrow{display:flex;gap:8px} .tplrow select{flex:1;min-width:0;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:#2e2008;color:var(--text);font:inherit}
+  .trow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}
+  #trashBtn{font-size:12px;margin-bottom:8px}
+  #zoom{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;overflow:auto;z-index:20;cursor:zoom-out;padding:10px}
+  #zoom img{width:100%;max-width:1700px;display:block;margin:auto;background:#fff}
+  dialog{background:#1e1708;color:var(--text);border:1px solid var(--cyan);border-radius:12px;max-width:640px;width:92%}
+  dialog::backdrop{background:rgba(0,0,0,.6)}
+
+  /* ===== 사무실 HUD 디자인 (이 블록을 지우면 예전 모양으로 돌아감) ===== */
+  #obg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+  header{background:linear-gradient(180deg,rgba(34,4,4,.6),rgba(20,2,2,.4));border-bottom:none;gap:10px;flex-wrap:wrap}
+  header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;
+    background:linear-gradient(90deg,transparent,var(--cyan),transparent) 0 0/260px 2px no-repeat,rgba(228,145,37,.25);animation:hline 6s linear infinite}
+  @keyframes hline{from{background-position:-260px 0,0 0}to{background-position:calc(100% + 260px) 0,0 0}}
+  header b{font-size:20px;letter-spacing:.2em;text-shadow:0 0 16px rgba(228,145,37,.8),0 0 40px rgba(228,145,37,.4)}
+  #oClock{color:var(--cyan);font-variant-numeric:tabular-nums;letter-spacing:.12em;margin-right:8px}
+  button{transition:background .2s,border-color .2s,box-shadow .2s}
+  button:hover:not(:disabled){border-color:var(--cyan);box-shadow:0 0 16px rgba(228,145,37,.4)}
+  button.pri{background:linear-gradient(90deg,rgba(228,145,37,.38),rgba(236,204,99,.38));color:#fff;font-weight:600}
+  button.ok{background:linear-gradient(90deg,rgba(40,255,170,.32),rgba(185,109,23,.28));color:#fff;font-weight:600}
+  button.ok:hover:not(:disabled){border-color:var(--ok);box-shadow:0 0 16px rgba(40,255,170,.45)}
+  #submitBtn{width:100%;padding:12px;letter-spacing:.06em}
+  button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+  input[type=text]:focus,textarea:focus{border-color:var(--cyan);box-shadow:0 0 14px rgba(228,145,37,.3)}
+  input[type=checkbox]{accent-color:var(--cyan)}
+  input[type=file]{width:100%;color:var(--dim);font-size:12px}
+  input[type=file]::file-selector-button{font:inherit;color:var(--text);background:rgba(228,145,37,.12);border:1px solid var(--line);border-radius:6px;padding:6px 10px;margin-right:8px;cursor:pointer}
+
+  .stats{position:relative;z-index:1;display:grid;grid-template-columns:repeat(4,1fr);gap:14px;max-width:1500px;margin:auto;padding:16px 18px 0}
+  .stat{--c:var(--cyan);display:flex;align-items:center;gap:14px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;
+    background:linear-gradient(120deg,rgba(69,47,9,.26),rgba(28,19,3,.24));box-shadow:inset 0 -2px 0 var(--c)}
+  .stat i{font-style:normal;font-size:24px} .stat b{display:block;font-size:26px;line-height:1.1;color:var(--c);text-shadow:0 0 18px var(--c);font-variant-numeric:tabular-nums}
+  .stat span{font-size:12px;color:var(--dim)}
+  .stat.w{--c:var(--warn)} .stat.a{--c:var(--ok)} .stat.d{--c:#a99aff}
+  body.busy .stat.w i{animation:bob 1.2s ease-in-out infinite}
+
+  .wrap{position:relative;z-index:1;grid-template-columns:330px minmax(0,1fr)}
+  .card{position:relative;background:linear-gradient(160deg,rgba(72,49,9,.3),rgba(30,21,4,.36));box-shadow:0 10px 34px rgba(0,0,0,.4),inset 0 0 36px rgba(228,145,37,.05)}
+  .card::before,.card::after{content:"";position:absolute;width:22px;height:22px;pointer-events:none;filter:drop-shadow(0 0 5px var(--cyan))}
+  .card::before{left:-1px;top:-1px;border-left:2px solid var(--cyan);border-top:2px solid var(--cyan);border-radius:12px 0 0 0}
+  .card::after{right:-1px;bottom:-1px;border-right:2px solid var(--cyan);border-bottom:2px solid var(--cyan);border-radius:0 0 12px 0}
+  h3{text-shadow:0 0 12px rgba(228,145,37,.5)} #detail h3{font-size:20px}
+  .job{transition:transform .2s,border-color .2s,box-shadow .2s}
+  .job:hover{transform:translateX(4px);border-color:var(--cyan)}
+  .job.sel{background:linear-gradient(90deg,rgba(228,145,37,.22),rgba(228,145,37,.04));box-shadow:0 0 18px rgba(228,145,37,.25)}
+  .badge{font-weight:400;white-space:nowrap;text-shadow:none}
+  .b-working{background:rgba(255,184,77,.14)} .b-report{background:rgba(228,145,37,.14)} .b-approved{background:rgba(40,255,170,.14)} .b-error{background:rgba(255,90,110,.14)}
+
+  .staff{gap:12px;margin:14px 0 18px}
+  .st{position:relative;overflow:hidden;padding:12px;background:linear-gradient(180deg,rgba(83,57,10,.45),rgba(22,16,3,.6));border-bottom-width:3px}
+  .st .n{font-size:15px;font-weight:600;margin-bottom:5px}
+  .st.run{background:linear-gradient(180deg,rgba(110,70,0,.5),rgba(30,18,0,.6));animation:pulse 1.25s infinite}
+  .st.run::after{content:"";position:absolute;left:0;bottom:0;width:40%;height:3px;background:linear-gradient(90deg,transparent,#fff,transparent);animation:run 1.25s linear infinite}
+  .st.run .s{color:#ffe0ae}
+  .st.done{background:linear-gradient(180deg,rgba(0,90,65,.45),rgba(22,12,3,.6))}
+  .st.error{background:linear-gradient(180deg,rgba(110,10,30,.45),rgba(30,4,10,.6))}
+  @keyframes run{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
+  @keyframes pulse{50%{box-shadow:0 0 24px rgba(255,184,77,.6)}}
+  .tab{transition:.2s} .tab:hover{border-color:var(--cyan)} .tab.sel{box-shadow:0 0 14px rgba(228,145,37,.35)}
+  .viewer{grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr))}
+  .viewer img{transition:box-shadow .2s,border-color .2s} .viewer img:hover{border-color:var(--cyan);box-shadow:0 0 26px rgba(228,145,37,.45)}
+  .report{border-radius:0 10px 10px 0;background:linear-gradient(90deg,rgba(228,145,37,.12),rgba(0,0,0,.2))}
+  dialog{box-shadow:0 0 60px rgba(228,145,37,.35)}
+
+  /* 진행 상황판 (작업 중에만 나타남) */
+  #now{--c:var(--warn);display:none;position:relative;z-index:1;max-width:1464px;margin:14px auto 0;width:calc(100% - 36px);padding:16px 20px;cursor:pointer;
+    border:1px solid var(--c);border-radius:12px;background:linear-gradient(100deg,rgba(90,58,0,.6),rgba(29,22,8,.85));box-shadow:0 0 28px rgba(255,184,77,.25)}
+  #now.show{display:block}
+  #now.ok{--c:var(--ok);background:linear-gradient(100deg,rgba(0,90,65,.6),rgba(29,22,8,.85));box-shadow:0 0 28px rgba(40,255,170,.25)}
+  #now.bad{--c:var(--bad);background:linear-gradient(100deg,rgba(110,10,30,.6),rgba(29,22,8,.85));box-shadow:0 0 28px rgba(255,90,110,.25)}
+  .nowtop{display:flex;align-items:center;gap:16px}
+  #nowIcon{font-size:34px} #now:not(.ok):not(.bad) #nowIcon{animation:bob 1.2s ease-in-out infinite}
+  .nowtxt{flex:1;min-width:0} #nowHead{font-size:18px;font-weight:600;color:var(--c)} #nowMsg{margin-top:3px;font-size:14px;overflow-wrap:anywhere}
+  .nowtime{text-align:right;font-size:12px;color:var(--dim);white-space:nowrap} .nowtime b{display:block;font-size:22px;color:var(--text);font-variant-numeric:tabular-nums}
+  #nowBar{display:flex;gap:6px;margin-top:14px}
+  #nowBar div{flex:1;font-size:12px;color:var(--dim);text-align:center}
+  #nowBar div::before{content:"";display:block;height:8px;border-radius:4px;margin-bottom:5px;background:rgba(255,255,255,.12)}
+  #nowBar .done{color:var(--ok)} #nowBar .done::before{background:var(--ok);box-shadow:0 0 10px rgba(40,255,170,.6)}
+  #nowBar .error{color:var(--bad)} #nowBar .error::before{background:var(--bad)}
+  #nowBar .run{color:var(--warn);font-weight:600}
+  #nowBar .run::before{background:linear-gradient(90deg,rgba(255,184,77,.3) 0%,#ffe0ae 50%,rgba(255,184,77,.3) 100%) 0 0/200% 100%;animation:flowbar 1.4s linear infinite}
+  @keyframes flowbar{from{background-position:200% 0}to{background-position:0 0}}
+  .st .tm{margin-top:5px;font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums} .st.run .tm{color:var(--warn)}
+
+  /* 직원들이 움직이는 사무실 */
+  .floorbox{position:relative;z-index:1;max-width:1464px;width:calc(100% - 36px);margin:14px auto 0;border:1px solid var(--line);border-radius:12px;overflow-x:auto;overflow-y:hidden;
+    background:#1c1506;box-shadow:0 10px 34px rgba(0,0,0,.45),0 0 26px rgba(228,145,37,.12)}
+  .floorbox.off{display:none}
+  #floor{display:block;width:100%;min-width:820px;aspect-ratio:1400/480}
+
+  /* 업무를 고르기 전 첫 화면 */
+  .lobby{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:30px;min-height:540px;text-align:center}
+  .reactor{position:relative;width:190px;height:190px;display:grid;place-items:center;font-size:58px;border-radius:50%;
+    background:radial-gradient(circle,rgba(228,145,37,.4),rgba(228,145,37,.06) 60%,transparent 70%)}
+  .reactor u{position:absolute;inset:0;border-radius:50%;border:3px solid transparent;border-top-color:var(--cyan);border-bottom-color:var(--cyan);animation:spin 7s linear infinite;filter:drop-shadow(0 0 8px var(--cyan))}
+  .reactor u:nth-child(2){inset:16px;border:2px dashed rgba(228,145,37,.5);animation-duration:22s;animation-direction:reverse}
+  .reactor u:nth-child(3){inset:32px;border-color:transparent #a99aff;animation-duration:4s}
+  body.busy .reactor u{animation-duration:1.8s;border-top-color:var(--warn);border-bottom-color:var(--warn)}
+  .lobby h2{margin:0;font-size:24px;font-weight:600;text-shadow:0 0 20px rgba(228,145,37,.6)} .lobby p{margin:8px 0 0;color:var(--dim)}
+  .flow{display:flex;width:100%;max-width:760px}
+  .flow div{position:relative;flex:1;font-size:13px}
+  .flow div i{position:relative;z-index:1;display:grid;place-items:center;width:58px;height:58px;margin:0 auto 8px;font-style:normal;font-size:25px;border-radius:16px;border:1px solid var(--line);background:#2e2008;animation:glow 5s infinite}
+  .flow div:not(:last-child)::after{content:"";position:absolute;top:29px;left:50%;width:100%;height:2px;background:linear-gradient(90deg,var(--cyan),rgba(228,145,37,.15))}
+  .flow div:nth-child(2) i{animation-delay:1s}.flow div:nth-child(3) i{animation-delay:2s}.flow div:nth-child(4) i{animation-delay:3s}.flow div:nth-child(5) i{animation-delay:4s}
+  @keyframes glow{0%,24%,100%{border-color:var(--line);box-shadow:none}10%{border-color:var(--cyan);box-shadow:0 0 26px rgba(228,145,37,.75)}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes bob{50%{transform:translateY(-5px)}}
+  @media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,1fr);gap:8px}.lobby{min-height:380px}.flow div i{width:46px;height:46px;font-size:20px}.flow div:not(:last-child)::after{top:23px}}
+  body.calm,body.calm *,body.calm *::before,body.calm *::after{animation:none!important;transition:none!important}
+
+  .dropov{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;pointer-events:none;
+    background:radial-gradient(circle at center,rgba(228,145,37,.18),rgba(17,12,2,.82));backdrop-filter:blur(3px)}
+  .dropov.show{display:flex}
+  .dropov div{border:2px dashed #e49125;padding:44px 70px;font-size:22px;letter-spacing:.2em;color:#f1c48d;text-align:center;line-height:1.8;
+    box-shadow:0 0 40px rgba(228,145,37,.45),inset 0 0 40px rgba(228,145,37,.15);background:rgba(42,28,5,.6)}
+  .dropov small{display:block;font-size:13px;letter-spacing:.1em;color:#faecd4}
+  #floor3d{position:relative;width:100%;aspect-ratio:1400/620;min-height:340px;background:#0a0802}
+  #floor3d[hidden]{display:none}
+  .floorbox.is3d #floor{display:none}
+  body.live #floor3d{aspect-ratio:auto;height:calc(100vh - 170px);min-height:460px}
+  #f3note{position:absolute;left:12px;bottom:8px;font-size:12px;color:#c3ab85;pointer-events:none;letter-spacing:.04em}
+  body.live .stats{display:none}
+  body.live .wrap>div:first-child>.card:not(:nth-child(2)){display:none}
+  body.live .floorbox{max-width:none;width:calc(100% - 24px);margin-top:10px}
+  body.live #floor{min-width:0}
+  body.live #floorBtn{display:none}
+  /* 이든 화면 분위기: 은은한 주사선과 가장자리 어둠 */
+  body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:6;
+    background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 62%,rgba(10,6,0,.5) 100%)}
+  header b::before{content:"EDEN · ";opacity:.7;font-weight:400}
+</style>
+</head>
+<body>
+<script>try{if(JSON.parse(localStorage.getItem('jarvis.calm'))===true)document.body.classList.add('calm')}catch{}</script>
+<div class="dropov" id="dropOv"><div>여기에 놓으세요<small>엑셀 · PPT · 워드 · PDF · 사진 · 텍스트 파일</small></div></div>
+
+<canvas id="obg"></canvas>
+<header>
+  <div><b>AI 사무실</b> <span class="small">&nbsp;접수 → 분석 → 작성 → 검수 → 서류</span></div>
+  <div><span id="oClock"></span> <button id="v3Btn">3D 보기</button> <button id="liveBtn">사무실 화면</button> <button id="floorBtn">직원 모습 숨기기</button> <button id="rulesBtn">사무실 지침</button> <button onclick="location.href='/'">← 이든</button></div>
+</header>
+<div class="stats">
+  <div class="stat w"><i>⚙️</i><div><b id="stWork">-</b><span>작업 중</span></div></div>
+  <div class="stat"><i>📨</i><div><b id="stRep">-</b><span>보고 대기</span></div></div>
+  <div class="stat a"><i>✅</i><div><b id="stOk">-</b><span>승인됨</span></div></div>
+  <div class="stat d"><i>🗄️</i><div><b id="stDoc">-</b><span>기억서랍 문서</span></div></div>
+</div>
+<div id="now" title="눌러서 이 업무 보기">
+  <div class="nowtop"><div id="nowIcon"></div><div class="nowtxt"><div id="nowHead"></div><div id="nowMsg"></div></div><div class="nowtime" id="nowTime"></div></div>
+  <div id="nowBar"></div>
+</div>
+<div class="floorbox" id="floorBox"><div id="floor3d" hidden></div><canvas id="floor" role="img" aria-label="직원 다섯 명이 일하는 사무실 모습"></canvas></div>
+<div class="wrap">
+  <div>
+    <div class="card">
+      <h3>새 업무 의뢰</h3>
+      <label>업무 제목</label><input type="text" id="fTitle" placeholder="예: 12월 3주차 정례회의 회의록">
+      <label>문서 종류 (기억서랍 분류)</label><input type="text" id="fType" list="typeList" placeholder="예: 회의록">
+      <datalist id="typeList"></datalist>
+      <label>요청 내용</label><textarea id="fReq" placeholder="예: 첨부한 메모를 지난 회의록 양식에 맞춰 회의록으로 작성해서 보고해줘"></textarea>
+      <label>보고 양식 (PPT)</label>
+      <div class="tplrow"><select id="fTpl"></select><button type="button" id="tplBtn">양식 등록</button><input type="file" id="tplFile" accept=".pptx" hidden></div>
+      <label>첨부 자료 (엑셀·PPT·Word·PDF·사진·텍스트)</label>
+      <input type="file" id="fFiles" multiple>
+      <div class="files" id="fList"></div>
+      <label style="display:flex;gap:6px;align-items:center;color:var(--text)"><input type="checkbox" id="fRemember"> 첨부 자료를 기억서랍(해당 종류)에도 보관</label>
+      <div class="actions"><button class="pri" id="submitBtn">직원들에게 맡기기</button></div>
+      <div class="err" id="fErr"></div>
+    </div>
+    <div class="card" style="margin-top:12px"><h3>업무 목록</h3><button type="button" id="trashBtn">🗑 휴지통 · 백업</button><select id="dayFilter" aria-label="날짜 선택"><option value="">전체 날짜</option></select><div id="jobs"><div class="small">아직 업무가 없습니다.</div></div></div>
+    <div class="card drawer" style="margin-top:12px"><h3>기억서랍 (확정본)</h3><div id="drawer"><div class="small">승인한 문서가 여기에 보관되고, 다음 작업의 기준이 됩니다.</div></div></div>
+  </div>
+  <div class="card" id="detail"><div class="lobby">
+    <div class="reactor"><u></u><u></u><u></u>🏢</div>
+    <div><h2>무엇을 맡기시겠습니까, __EDEN_USER__님?</h2><p>업무 목록에서 업무를 고르거나 새로 의뢰해 주세요.</p></div>
+    <div class="flow"><div><i>📥</i>접수</div><div><i>🔍</i>분석</div><div><i>✍️</i>작성</div><div><i>🧐</i>검수</div><div><i>📄</i>서류</div></div>
+  </div></div>
+</div>
+<div id="zoom"><img id="zoomImg"></div>
+<dialog id="trashDlg"><h3>휴지통</h3><div class="small">삭제한 업무를 되살릴 수 있습니다.</div><div id="trashList"></div>
+  <h3 style="margin-top:14px">자동 백업</h3><div class="small" id="bkInfo">확인 중…</div>
+  <div class="actions"><button class="pri" id="bkNow">지금 백업</button><button id="trashClose">닫기</button></div></dialog>
+<dialog id="rulesDlg"><h3>사무실 지침</h3><div class="small">직원들이 매번 먼저 읽는 규칙입니다. 자유롭게 고치세요.</div>
+  <textarea id="rulesTxt" style="min-height:260px;margin-top:8px"></textarea>
+  <div class="actions"><button class="pri" id="rulesSave">저장</button><button id="rulesClose">닫기</button></div></dialog>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const STATUS = {ask:'형식 확인', queued:'대기 중', working:'작업 중', report:'보고 대기', approved:'승인됨', hold:'보류', error:'오류'};
+let sel = null, selRev = null, uploaded = [], poll = null;
+const dayKey = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+function dayLabel(k) {
+  const y = new Date(); y.setDate(y.getDate() - 1);
+  return k + ' (' + '일월화수목금토'[new Date(k + 'T00:00').getDay()] + ')' + (k === dayKey(Date.now()) ? ' · 오늘' : k === dayKey(y) ? ' · 어제' : '');
+}
+// 날짜별 업무 목록
+function drawJobs(list) {
+  const days = [...new Set(list.map(j => dayKey(j.created)))], box = $('dayFilter'), pick = box.value;
+  const opts = '<option value="">전체 날짜 (' + list.length + '건)</option>' + days.map(k => '<option value="' + k + '">' + dayLabel(k) + ' · ' + list.filter(j => dayKey(j.created) === k).length + '건</option>').join('');
+  if (box.dataset.h !== opts) { box.dataset.h = opts; box.innerHTML = opts; box.value = days.includes(pick) ? pick : ''; }
+  box.onchange = () => drawJobs(list);
+  let day = '';
+  $('jobs').innerHTML = list.filter(j => !box.value || dayKey(j.created) === box.value).map(j => {
+    const k = dayKey(j.created), head = k !== day ? '<div class="day">' + dayLabel(k) + '</div>' : ''; day = k;
+    return head + '<div class="job ' + (j.id === sel ? 'sel' : '') + '" data-id="' + j.id + '"><div class="t">' + esc(j.title) +
+      '<span class="badge b-' + j.status + '">' + (STATUS[j.status] || j.status) + '</span></div><div class="m">' +
+      esc(j.docType || '종류 미정') + ' · ' + (j.rev || '-') + ' · ' + new Date(j.created).toLocaleTimeString('ko-KR', {hour:'2-digit', minute:'2-digit'}) + '</div></div>';
+  }).join('') || '<div class="small">아직 업무가 없습니다.</div>';
+  $('jobs').querySelectorAll('.job').forEach(d => d.onclick = () => { sel = d.dataset.id; selRev = null; refresh(); startPoll(); });
+}
+
+async function api(path, opt) {
+  const r = await fetch(path, opt);
+  let j = {}; try { j = await r.json(); } catch {}
+  if (!r.ok) throw new Error(j.error || ('오류 ' + r.status));
+  return j;
+}
+const post = (p, b) => api(p, {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(b || {})});
+
+$('fFiles').onchange = async e => {
+  const list = [...e.target.files]; $('fErr').textContent = '';
+  for (const f of list) {
+    $('fList').innerHTML += '⏳ ' + esc(f.name) + ' 올리는 중…<br>';
+    try {
+      const r = await api('/api/upload?name=' + encodeURIComponent(f.name), {method:'POST', body: f});
+      uploaded.push({name: f.name, path: r.path});
+    } catch (err) { $('fErr').textContent = f.name + ': ' + err.message; }
+  }
+  $('fFiles').value = '';
+  $('fList').innerHTML = uploaded.map((u, i) => '📎 ' + esc(u.name) + ' <a href="#" data-i="' + i + '" style="color:var(--bad)">[빼기]</a>').join('<br>');
+  $('fList').querySelectorAll('a').forEach(a => a.onclick = ev => { ev.preventDefault(); uploaded.splice(+a.dataset.i, 1); $('fFiles').onchange({target:{files:[]}}); });
+};
+
+// 파일 끌어다 놓기 (창 어디든)
+let dragN = 0;
+const hasFiles = e => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
+document.addEventListener('dragenter', e => { if (hasFiles(e)){ e.preventDefault(); dragN++; $('dropOv').classList.add('show'); } });
+document.addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
+document.addEventListener('dragleave', e => { if (hasFiles(e) && --dragN <= 0){ dragN = 0; $('dropOv').classList.remove('show'); } });
+document.addEventListener('drop', e => {
+  if (!hasFiles(e)) return;
+  e.preventDefault(); dragN = 0; $('dropOv').classList.remove('show');
+  if (e.dataTransfer.files.length) $('fFiles').onchange({target:{files:e.dataTransfer.files}});
+});
+
+$('submitBtn').onclick = async () => {
+  $('fErr').textContent = '';
+  try {
+    const r = await post('/api/office/jobs', {title: $('fTitle').value, docType: $('fType').value, request: $('fReq').value, files: uploaded.map(u => u.path), remember: $('fRemember').checked, template: $('fTpl').value});
+    $('fTitle').value = ''; $('fReq').value = ''; uploaded = []; $('fList').innerHTML = '';
+    sel = r.id; selRev = null; await refresh(); startPoll();
+  } catch (e) { $('fErr').textContent = e.message; }
+};
+
+// ---------- 보고 양식 ----------
+async function loadTemplates(pick) {
+  const r = await api('/api/office/templates'), box = $('fTpl'), was = pick ?? box.value;
+  box.innerHTML = '<option value="">자동 (요청에 맞춰 고름)</option>' + r.list.map(f => '<option value="' + esc(f) + '">' + esc(f.replace(/\.pptx$/i, '')) + (f === r.base ? ' (기본)' : '') + '</option>').join('') + '<option value="none">양식 사용 안 함</option>';
+  box.value = was; if (box.selectedIndex < 0) box.value = '';
+}
+loadTemplates().catch(() => {});
+$('tplBtn').onclick = () => $('tplFile').click();
+$('tplFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const name = prompt('양식 이름을 보고서 종류로 적어 주세요.\n예: 비가동보고, 주간보고, 회의록\n(요청 글에 이 말이 있으면 이 양식을 자동으로 씁니다)', f.name.replace(/\.pptx$/i, ''));
+  if (!name || !name.trim()) return;
+  try {
+    const up = await api('/api/upload?name=' + encodeURIComponent(f.name), {method:'POST', body: f});
+    const send = replace => fetch('/api/office/templates', {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({file: up.path, name, replace})});
+    let res = await send(false), out = await res.json();
+    if (out.exists) {
+      if (!confirm('같은 이름의 양식이 있습니다. 새 파일로 바꿀까요?\n(예전 양식은 양식\\이전 폴더에 남습니다)')) return;
+      res = await send(true); out = await res.json();
+    }
+    if (!res.ok) throw new Error(out.error || '등록하지 못했습니다.');
+    await loadTemplates(); alert('양식을 등록했습니다: ' + out.name);
+  } catch (err) { alert(err.message); }
+};
+// ---------- 휴지통 · 백업 ----------
+function showBackup(b) {
+  $('bkInfo').textContent = (b.last ? '마지막 백업: ' + b.last + ' · 보관 ' + b.count + '일치' : '아직 백업이 없습니다.') + ' · 위치: ' + b.dir + (b.error ? ' · ⚠ ' + b.error : '');
+}
+async function drawTrash() {
+  const r = await api('/api/office/trash');
+  $('trashList').innerHTML = r.jobs.length ? r.jobs.map(j => '<div class="trow"><span>' + esc(j.title) + ' <span class="small">' + dayLabel(dayKey(j.created)) + '</span></span><button data-id="' + j.id + '">되살리기</button></div>').join('') : '<div class="small">휴지통이 비어 있습니다.</div>';
+  $('trashList').querySelectorAll('button').forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    try { await post('/api/office/trash/' + b.dataset.id); await drawTrash(); lastDetail = ''; await refresh(); } catch (e) { alert(e.message); b.disabled = false; }
+  });
+}
+$('trashBtn').onclick = async () => {
+  $('trashDlg').showModal();
+  try { await drawTrash(); showBackup(await api('/api/backup')); } catch (e) { $('bkInfo').textContent = e.message; }
+};
+$('trashClose').onclick = () => $('trashDlg').close();
+$('bkNow').onclick = async () => {
+  $('bkNow').disabled = true; $('bkInfo').textContent = '백업하는 중…';
+  try { showBackup(await post('/api/backup')); } catch (e) { $('bkInfo').textContent = e.message; }
+  $('bkNow').disabled = false;
+};
+
+async function refresh() {
+  const s = await api('/api/office/state');
+  $('typeList').innerHTML = s.types.map(t => '<option value="' + esc(t) + '">').join('');
+  drawJobs(s.jobs);
+  $('drawer').innerHTML = s.drawer.length ? s.drawer.map(t => '<div class="ty"><b>' + esc(t.type) + '</b>' +
+    t.docs.slice(0, 5).map(d => '<div class="d">' + esc(d.title) + ' · ' + esc(d.rev) + ' · ' + esc(d.date) + '</div>').join('') + '</div>').join('')
+    : '<div class="small">승인한 문서가 여기에 보관되고, 다음 작업의 기준이 됩니다.</div>';
+  const busy = s.jobs.some(j => j.status === 'working' || j.status === 'queued');
+  const count = (...st) => s.jobs.filter(j => st.includes(j.status)).length;
+  $('stWork').textContent = count('working', 'queued'); $('stRep').textContent = count('report') + (count('hold') ? ' (보류 ' + count('hold') + ')' : ''); $('stOk').textContent = count('approved');
+  $('stDoc').textContent = s.drawer.reduce((n, t) => n + t.docs.length, 0);
+  document.body.classList.toggle('busy', busy);
+  await showNow(s.jobs).catch(() => {});
+  if (sel) await showJob();
+  if (!busy && poll) { clearInterval(poll); poll = null; }
+}
+function startPoll() { if (!poll) poll = setInterval(() => refresh().catch(() => {}), 2500); }
+// 쉬는 동안에도 가끔 확인해서, 이든 화면에서 맡긴 업무가 시작되면 바로 보여줌
+setInterval(async () => {
+  if (poll) return;
+  try { const s = await api('/api/office/state'); if (s.jobs.some(j => j.status === 'working' || j.status === 'queued')) { startPoll(); refresh().catch(() => {}); } } catch {}
+}, 8000);
+
+// ---------- 진행 상황판 ----------
+const PAGE_TITLE = document.title;
+let nowId = null, lastDetail = '';
+const dur = ms => { const t = Math.max(0, Math.floor(ms / 1000)), m = Math.floor(t / 60); return (m ? m + '분 ' : '') + (t % 60) + '초'; };
+function tickTimes() { document.querySelectorAll('[data-start]').forEach(e => { e.textContent = dur(Date.now() - Number(e.dataset.start)); }); }
+setInterval(tickTimes, 1000);
+async function showNow(jobs) {
+  const waiting = jobs.filter(j => j.status === 'queued').length;
+  const live = jobs.find(j => j.status === 'working') || jobs.find(j => j.status === 'queued');
+  if (live) nowId = live.id;
+  if (nowId && !jobs.some(x => x.id === nowId)) { nowId = null; $('now').className = ''; document.title = PAGE_TITLE; if (window.officeScene) window.officeScene.update(null); } // 삭제된 업무
+  if (!nowId) return;                       // 이 화면에서 지켜본 작업이 없으면 표시하지 않음
+  const j = await api('/api/office/jobs/' + nowId);
+  if (window.officeScene) window.officeScene.update(j);
+  const steps = j.steps || [], total = steps.length;
+  const begin = (steps.find(s => s.start) || {}).start;
+  const running = j.status === 'working', queued = j.status === 'queued', bad = j.status === 'error';
+  const box = $('now'); box.className = 'show' + (bad ? ' bad' : running || queued ? '' : ' ok');
+  if (running) {
+    const i = steps.findIndex(s => s.state === 'run');
+    const cur = steps[i] || steps.find(s => s.state === 'wait');
+    const no = cur ? steps.indexOf(cur) + 1 : total, name = cur ? cur.name : '마무리';
+    $('nowIcon').textContent = cur ? cur.icon : '⏳';
+    $('nowHead').textContent = '처리 중 · ' + total + '단계 중 ' + no + '단계 · ' + name;
+    $('nowMsg').textContent = j.title + ' — ' + ((cur && cur.msg) || '다음 단계를 준비하는 중') + (waiting ? ' (대기 업무 ' + waiting + '건)' : '');
+    $('nowTime').innerHTML = begin ? '경과 시간<b data-start="' + Number(begin) + '"></b>' : '';
+    document.title = '⏳ ' + no + '/' + total + ' ' + name + ' · AI 사무실';
+  } else if (queued) {
+    $('nowIcon').textContent = '⏳'; $('nowHead').textContent = '접수됨 · 곧 시작합니다'; $('nowMsg').textContent = j.title; $('nowTime').textContent = '';
+    document.title = '⏳ 대기 중 · AI 사무실';
+  } else {
+    const end = Math.max(0, ...steps.map(s => s.end || 0));
+    $('nowIcon').textContent = bad ? '⚠️' : '✅';
+    $('nowHead').textContent = bad ? '작업이 멈췄습니다' : j.status === 'approved' ? '승인 완료' : j.status === 'hold' ? '보류 중' : '처리 완료 · 보고가 도착했습니다';
+    $('nowMsg').textContent = j.title + ' — ' + (bad ? (j.error || '오류') : '눌러서 확인해 주세요');
+    $('nowTime').innerHTML = begin && end > begin ? '걸린 시간<b>' + dur(end - begin) + '</b>' : '';
+    document.title = (bad ? '⚠️ 작업 오류' : '✅ 보고 도착') + ' · AI 사무실';
+  }
+  const bar = steps.map(s => '<div class="' + s.state + '">' + esc(s.name) + '</div>').join('');
+  if ($('nowBar').dataset.h !== bar) { $('nowBar').dataset.h = bar; $('nowBar').innerHTML = bar; }
+  tickTimes();
+}
+$('now').onclick = () => {
+  if (!nowId) return;
+  sel = nowId; selRev = null;
+  if (!document.body.classList.contains('busy')) { nowId = null; $('now').className = ''; document.title = PAGE_TITLE; if (window.officeScene) window.officeScene.update(null); } // 끝난 알림은 누르면 사라짐
+  refresh().then(() => $('detail').scrollIntoView({block: 'nearest'})).catch(() => {});
+};
+
+async function showJob() {
+  let j; try { j = await api('/api/office/jobs/' + sel); } catch { return; }
+  const revs = j.revs || [];
+  if (!selRev || !revs.find(r => r.rev === selRev)) { const last = revs[revs.length - 1]; selRev = last ? last.rev : null; }
+  const rec = revs.find(r => r.rev === selRev);
+  const working = j.status === 'working' || j.status === 'queued';
+  let h = '<h3>' + esc(j.title) + ' <span class="badge b-' + j.status + '">' + (STATUS[j.status] || j.status) + '</span></h3>';
+  h += '<div class="small">' + esc(j.docType || '종류 미정') + (j.attachments && j.attachments.length ? ' · 첨부 ' + j.attachments.map(esc).join(', ') : '') + '</div>';
+  h += '<div class="staff">' + (j.steps || []).map(s => '<div class="st ' + s.state + '"><div class="n">' + s.icon + ' ' + esc(s.name) + '</div><div class="s">' +
+    (s.state === 'run' ? '⏳ ' : s.state === 'done' ? '✅ ' : s.state === 'error' ? '❌ ' : '· ') + esc(s.msg || (s.state === 'wait' ? '대기' : '')) + '</div>' +
+    (s.state === 'run' && s.start ? '<div class="tm">⏱ <span data-start="' + Number(s.start) + '"></span>째 작업 중</div>' : s.start && s.end ? '<div class="tm">⏱ ' + dur(s.end - s.start) + ' 걸림</div>' : '') + '</div>').join('') + '</div>';
+  if (j.from) h += '<div class="small">↪ ' + dayLabel(dayKey(j.from.created)) + ' 업무를 이어서 작업</div>';
+  if (!working) h += '<div class="actions"><button id="contBtn">📅 오늘 날짜로 이어서 작업</button><button id="delBtn">🗑 업무 삭제</button></div>';
+  if (j.status === 'ask') h += '<div class="report">어떤 파일로 만들까요? 고르면 직원들이 작업을 시작합니다.</div><div class="actions">' +
+    '<button class="pri" data-fmt="xlsx">📊 엑셀</button><button class="pri" data-fmt="pptx">📽 PPT</button><button class="pri" data-fmt="docx">📄 워드</button></div>';
+  if (j.error) h += '<div class="err">' + esc(j.error) + '</div>' + (j.status === 'error' ? '<button id="retryBtn">다시 시도</button>' : '');
+  if (revs.length) {
+    h += '<div class="tabs">' + revs.map(r => '<div class="tab ' + (r.rev === selRev ? 'sel' : '') + '" data-rev="' + r.rev + '">' + r.rev.toUpperCase() +
+      (r.approved ? ' ✔ 확정' : '') + '</div>').join('') + '</div>';
+  }
+  if (rec) {
+    if (rec.note) h += '<div class="small">수정 요청: ' + esc(rec.note) + '</div>';
+    if (rec.state === 'report' || rec.pages.length) {
+      h += '<div class="report">' + esc(rec.report || '') + '</div>';
+      h += '<div class="viewer">' + rec.pages.map(p => '<img loading="lazy" src="/api/office/jobs/' + j.id + '/img/' + rec.rev + '/' + p + '">').join('') + '</div>';
+      h += '<div class="small" style="margin-top:6px">※ 보고는 이미지로만 보여드립니다. 파일은 아래에서 요청하거나 승인할 때만 받을 수 있습니다.</div>';
+      if (j.status === 'hold') h += '<div class="small" style="color:#c9a3ff">⏸ 보류 중' + (j.hold && j.hold.note ? ' — ' + esc(j.hold.note) : '') + '</div>';
+      h += '<div class="actions">' +
+        '<button class="ok" id="apBtn" ' + (working ? 'disabled' : '') + '>최종 승인 (' + rec.rev.toUpperCase() + ' 확정·기억서랍 보관)</button>' +
+        (j.status === 'report' ? '<button id="holdBtn">보류</button>' : j.status === 'hold' ? '<button id="unholdBtn">보류 해제</button>' : '') +
+        '<button id="dlBtn">' + (rec.approved ? '승인본 다운로드' : '다운로드 요청 (임시본)') + '</button></div>';
+      h += '<div class="actions"><textarea id="revNote" style="min-height:70px;flex:1;min-width:240px" placeholder="수정할 내용을 적어 주세요. 예: 3번 안건 담당자를 김과장으로 바꾸고 표 글자를 키워줘"></textarea>' +
+        '<button class="pri" id="revBtn" ' + (working ? 'disabled' : '') + '>수정 요청 → 다음 REV</button></div>';
+    }
+  }
+  if (j.id + h === lastDetail) return; // 바뀐 것이 없으면 다시 그리지 않음 (입력 중 커서·애니메이션 유지)
+  lastDetail = j.id + h;
+  const keep = { note: ($('revNote') || {}).value };
+  $('detail').innerHTML = h; tickTimes();
+  if ($('revNote') && keep.note) $('revNote').value = keep.note;
+  $('detail').querySelectorAll('.tab').forEach(t => t.onclick = () => { selRev = t.dataset.rev; showJob(); });
+  $('detail').querySelectorAll('.viewer img').forEach(i => i.onclick = () => { $('zoomImg').src = i.src; $('zoom').style.display = 'block'; });
+  if ($('contBtn')) $('contBtn').onclick = async () => {
+    const note = prompt('오늘 이어서 할 일을 적어 주세요.\n(원래 업무는 그대로 두고, 오늘 날짜의 새 업무를 만듭니다)', '이전 내용을 오늘 날짜 기준으로 갱신해 줘');
+    if (!note || !note.trim()) return;
+    try { const r = await post('/api/office/jobs/' + j.id + '/continue', {note}); sel = r.id; selRev = null; $('dayFilter').value = ''; await refresh(); startPoll(); } catch (e) { alert(e.message); }
+  };
+  if ($('delBtn')) $('delBtn').onclick = async () => {
+    if (!confirm('"' + j.title + '" 업무를 삭제할까요?\n\n목록에서 사라지고 사무실의 휴지통 폴더로 옮겨집니다.\n기억서랍에 보관한 확정본은 남습니다.')) return;
+    try {
+      await post('/api/office/jobs/' + j.id + '/delete');
+      sel = null; selRev = null; lastDetail = ''; $('detail').innerHTML = '<div class="small">업무를 삭제했습니다.</div>';
+      await refresh();
+    } catch (e) { alert(e.message); }
+  };
+  $('detail').querySelectorAll('[data-fmt]').forEach(b => b.onclick = async () => { try { await post('/api/office/jobs/' + j.id + '/format', {format: b.dataset.fmt}); startPoll(); refresh(); } catch (e) { alert(e.message); } });
+  if ($('retryBtn')) $('retryBtn').onclick = async () => { await post('/api/office/jobs/' + j.id + '/retry'); startPoll(); refresh(); };
+  if ($('revBtn')) $('revBtn').onclick = async () => {
+    try { await post('/api/office/jobs/' + j.id + '/revise', {note: $('revNote').value}); selRev = null; startPoll(); refresh(); } catch (e) { alert(e.message); }
+  };
+  if ($('apBtn')) $('apBtn').onclick = async () => {
+    if (!confirm(rec.rev.toUpperCase() + '을(를) 최종 승인하고 기억서랍에 확정본으로 보관할까요?')) return;
+    try { await post('/api/office/jobs/' + j.id + '/approve', {rev: Number(rec.n)}); refresh(); } catch (e) { alert(e.message); }
+  };
+  if ($('holdBtn')) $('holdBtn').onclick = async () => {
+    const note = prompt('보류 사유를 적어 주세요. (비워 두어도 됩니다)', '');
+    if (note === null) return;
+    try { await post('/api/office/jobs/' + j.id + '/hold', {note}); refresh(); } catch (e) { alert(e.message); }
+  };
+  if ($('unholdBtn')) $('unholdBtn').onclick = async () => {
+    try { await post('/api/office/jobs/' + j.id + '/hold', {off: true}); refresh(); } catch (e) { alert(e.message); }
+  };
+  if ($('dlBtn')) $('dlBtn').onclick = async () => {
+    try { const r = await post('/api/office/jobs/' + j.id + '/download', {rev: Number(rec.n)}); location.href = r.url; } catch (e) { alert(e.message); }
+  };
+}
+$('zoom').onclick = () => { $('zoom').style.display = 'none'; };
+$('rulesBtn').onclick = async () => { const r = await api('/api/office/rules'); $('rulesTxt').value = r.text; $('rulesDlg').showModal(); };
+$('rulesClose').onclick = () => $('rulesDlg').close();
+$('rulesSave').onclick = async () => { await post('/api/office/rules', {text: $('rulesTxt').value}); $('rulesDlg').close(); };
+
+if (/^#[\w-]+$/.test(location.hash)) sel = location.hash.slice(1);
+refresh().then(() => startPoll()).catch(e => { $('detail').innerHTML = '<div class="err">사무실에 연결하지 못했습니다: ' + esc(e.message) + '</div>'; });
+</script>
+<script>
+// 화면 장식: 시계 + 배경(원근 격자, 서로 이어지는 빛 입자). 업무 기능과는 분리되어 있음
+(() => {
+  const clock = document.getElementById('oClock');
+  const tick = () => { clock.textContent = new Date().toLocaleTimeString('ko-KR', {hour12: false}); };
+  tick(); setInterval(tick, 1000);
+
+  const cv = document.getElementById('obg'), cx = cv.getContext('2d');
+  const still = (() => { try { return JSON.parse(localStorage.getItem('jarvis.calm')) === true; } catch { return false; } })();   // 윈도우 '애니메이션 효과' 설정과 무관: 이든 설정의 '구슬 움직임 줄이기'만 따름
+  const dots = Array.from({length: 55}, () => ({x: Math.random(), y: Math.random(), vx: (Math.random() - .5) * .00003, vy: (Math.random() - .5) * .00003, r: .8 + Math.random() * 1.6}));
+  // 이든 메인 화면의 구슬을 배경에: 회전하며 일렁이는 입자 구, 마우스가 가까우면 퍼지고, 일할 때는 요동, 중심에는 번개
+  const OP = Array.from({length: 7000}, (_, k) => { const y = 1 - 2 * (k + .5) / 7000, r = Math.sqrt(1 - y * y), a = k * 2.399963, j = .8 + Math.random() * .3; return [Math.cos(a) * r, y, Math.sin(a) * r, j, .5 + Math.random() * .9]; });
+  const mouse = {x: -999, y: -999};
+  addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+  document.addEventListener('mouseleave', () => { mouse.x = mouse.y = -999; }); addEventListener('blur', () => { mouse.x = mouse.y = -999; });
+  let bolt = [], boltAt = 0, orbN = (navigator.hardwareConcurrency || 8) <= 4 ? 3200 : OP.length, slow = 0;
+  function makeBolt(R) { const pts = [[0, 0]]; let x = 0, y = 0, a = Math.random() * 6.28; for (let i = 0; i < 7; i++) { a += (Math.random() - .5) * 1.5; x += Math.cos(a) * R * .13; y += Math.sin(a) * R * .13; pts.push([x, y]); } return pts; }
+  function drawOrb(t, w, h, c, busy) {
+    if (still) t = 0;
+    const ox = w / 2, oy = h * .27, R = Math.min(w, h * 1.1) * .34, rot = t / (busy ? 900 : 2600), t0 = performance.now();
+    const cr = Math.cos(rot), sr = Math.sin(rot), tl = .35, ct = Math.cos(tl), st = Math.sin(tl);
+    cx.save(); cx.globalCompositeOperation = 'lighter';
+    let g = cx.createRadialGradient(ox, oy, R * .1, ox, oy, R * 1.7); g.addColorStop(0, 'rgba(' + c + ',' + (busy ? .3 : .2) + ')'); g.addColorStop(.5, 'rgba(' + c + ',.07)'); g.addColorStop(1, 'rgba(' + c + ',0)');
+    cx.fillStyle = g; cx.fillRect(ox - R * 1.8, oy - R * 1.8, R * 3.6, R * 3.6);
+    const shades = [0, 1, 2, 3, 4, 5].map(n => 'rgba(' + c + ',' + (.3 + n * .14).toFixed(2) + ')');
+    const jit = still ? 0 : busy ? 3.2 : .6, mr = 150;
+    for (let qi = 0; qi < orbN; qi++) {
+      const q = OP[qi];
+      const wob = 1 + .13 * Math.sin(q[0] * 3 + t / 1300) * Math.cos(q[1] * 2.6 - t / 1700) + (busy && !still ? .05 * Math.sin(t / 90 + q[2] * 9) : 0);
+      let x = q[0] * q[3] * wob, y = q[1] * q[3] * wob, z = q[2] * q[3] * wob;
+      const x1 = x * cr - z * sr, z1 = x * sr + z * cr, y1 = y * ct - z1 * st, z2 = y * st + z1 * ct, d = (z2 + 1.2) / 2.4;
+      let px = ox + x1 * R, py = oy + y1 * R;
+      const dx = px - mouse.x, dy = py - mouse.y, dd = Math.hypot(dx, dy);
+      if (dd < mr) { const f = (1 - dd / mr) ** 2 * 60; px += dx / (dd || 1) * f; py += dy / (dd || 1) * f; }
+      if (jit) { px += (Math.random() - .5) * jit; py += (Math.random() - .5) * jit; }
+      const s = (1.1 + d * 1.6) * q[4];
+      cx.fillStyle = shades[Math.max(0, Math.min(5, Math.round(d * 5)))]; cx.fillRect(px, py, s, s);
+    }
+    // 일렁이는 바깥 고리
+    cx.lineWidth = 1.5; cx.strokeStyle = 'rgba(' + c + ',.45)'; cx.beginPath();
+    for (let i = 0; i <= 90; i++) { const a = i / 90 * 6.2832, r = R * 1.22 * (1 + .035 * Math.sin(a * 5 + t / 700) + .02 * Math.sin(a * 3 - t / 500)); const X = ox + Math.cos(a) * r, Y = oy + Math.sin(a) * r; i ? cx.lineTo(X, Y) : cx.moveTo(X, Y); }
+    cx.stroke();
+    // 중심 번개
+    if (!still) {
+      if (t - boltAt > (busy ? 80 : 260)) { boltAt = t; bolt = [makeBolt(R), makeBolt(R)]; }
+      cx.lineWidth = 1.6; cx.strokeStyle = 'rgba(255,235,225,.8)'; cx.shadowColor = 'rgba(' + c + ',1)'; cx.shadowBlur = 12;
+      for (const b of bolt) { cx.beginPath(); b.forEach((p, i) => i ? cx.lineTo(ox + p[0], oy + p[1]) : cx.moveTo(ox + p[0], oy + p[1])); cx.stroke(); }
+      cx.shadowBlur = 0;
+    }
+    g = cx.createRadialGradient(ox, oy, 0, ox, oy, R * .3); g.addColorStop(0, 'rgba(255,240,230,.45)'); g.addColorStop(1, 'rgba(' + c + ',0)'); cx.fillStyle = g; cx.beginPath(); cx.arc(ox, oy, R * .3, 0, 7); cx.fill();
+    cx.restore();
+    // 프레임이 느리면(한 번 그리는 데 25ms 넘게 걸리면) 입자를 줄여 PC 가 버벅이지 않게 함
+    if (performance.now() - t0 > 25) { if (++slow > 8 && orbN > 1500) { orbN = Math.round(orbN * .7); slow = 0; } } else slow = Math.max(0, slow - 1);
+  }
+  let last = 0;
+  function draw(t) {
+    if (!still) requestAnimationFrame(draw);
+    if (document.hidden) return;
+    if (last && t - last < 32) return; // 초당 약 30장으로 제한
+    const dt = last ? Math.min(60, t - last) : 0; last = t;
+    const w = innerWidth, h = innerHeight, dpr = Math.min(2, devicePixelRatio || 1);
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, w, h);
+    const c = document.body.classList.contains('busy') ? '255,150,60' : '255,59,48';
+    const hz = h * .62; // 바닥 격자의 지평선
+    cx.lineWidth = 1; cx.strokeStyle = 'rgba(' + c + ',.13)'; cx.beginPath();
+    for (let i = -14; i <= 14; i++) { cx.moveTo(w / 2 + i * w * .035, hz); cx.lineTo(w / 2 + i * w * .16, h); }
+    for (let i = 0; i < 12; i++) { const p = (i + (t / 1800) % 1) / 12, y = hz + (h - hz) * p * p; cx.moveTo(0, y); cx.lineTo(w, y); }
+    cx.stroke();
+    drawOrb(t, w, h, c, document.body.classList.contains('busy'));
+    for (const d of dots) { d.x = (d.x + d.vx * dt + 1) % 1; d.y = (d.y + d.vy * dt + 1) % 1; }
+    for (let i = 0; i < dots.length; i++) {
+      const a = dots[i], ax = a.x * w, ay = a.y * h;
+      cx.fillStyle = 'rgba(' + c + ',.6)'; cx.beginPath(); cx.arc(ax, ay, a.r, 0, 7); cx.fill();
+      for (let k = i + 1; k < dots.length; k++) {
+        const bx = dots[k].x * w, by = dots[k].y * h, dist = Math.hypot(ax - bx, ay - by);
+        if (dist < 150) { cx.strokeStyle = 'rgba(' + c + ',' + (.22 * (1 - dist / 150)).toFixed(3) + ')'; cx.beginPath(); cx.moveTo(ax, ay); cx.lineTo(bx, by); cx.stroke(); }
+      }
+    }
+  }
+  requestAnimationFrame(draw);
+  if (still) addEventListener('resize', () => { last = 0; requestAnimationFrame(draw); });
+})();
+</script>
+<script>
+// ---------- 직원들이 움직이는 사무실 ----------
+// 실제 업무 단계(officeScene.update)에 맞춰 담당 직원이 자리에서 일하고, 끝나면 서류를 들고 다음 직원에게 걸어가 넘김.
+// 맡은 일이 없는 직원은 커피, 창밖 보기, 화분 물 주기, 잡담 등을 함 (장식일 뿐이며 Claude 사용량을 쓰지 않음)
+(() => {
+  const cv = document.getElementById('floor'), c = cv.getContext('2d'), boxEl = document.getElementById('floorBox'), btn = document.getElementById('floorBtn');
+  const W = 1400, H = 480, WALL = 165, SEAT = 300, BACK = 226, FRONT = 375;
+  const FONT = '"Malgun Gothic","Apple SD Gothic Neo",sans-serif';
+  const still = (() => { try { return JSON.parse(localStorage.getItem('jarvis.calm')) === true; } catch { return false; } })();   // 윈도우 '애니메이션 효과' 설정과 무관: 이든 설정의 '구슬 움직임 줄이기'만 따름
+  const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
+  const STARS = Array.from({length: 70}, () => ({x: Math.random(), y: Math.random(), z: .4 + Math.random() * 1.4, p: Math.random() * 6, s: Math.random() < .2 ? 2 : 1, c: pick(['255,255,255', '255,255,255', '190,220,255', '255,230,190'])}));
+
+  // 이름, 옷, 머리 모양, 업무 중 가끔 들르는 곳
+  const P = [
+    {key: 'intake',   name: '접수 담당', shirt: '#3fb6ff', hair: '#3a2a20', style: 'short', trip: 'printer'},
+    {key: 'analyst',  name: '분석 담당', shirt: '#9b8cff', hair: '#17181f', style: 'bob',   trip: 'board', glasses: true},
+    {key: 'writer',   name: '작성 담당', shirt: '#ff9f5a', hair: '#7a4524', style: 'bun',   trip: 'window2'},
+    {key: 'reviewer', name: '검수 담당', shirt: '#36d6a0', hair: '#8d939c', style: 'short', trip: 'board', glasses: true},
+    {key: 'clerk',    name: '서류 담당', shirt: '#ff7fa5', hair: '#2b1b16', style: 'pony',  trip: 'cabinet'},
+  ];
+  P.forEach((p, i) => Object.assign(p, {i, hx: 190 + i * 240, x: 190 + i * 240, y: SEAT, mode: 'idle', msg: '', queue: [], path: null, t: null, pose: 'type', sit: 'desk', back: false,
+    dir: 0, ph: 0, moving: false, carry: false, spot: null, say: '', sayT: 0, blink: rnd(1000, 4000)}));
+
+  // 들를 수 있는 곳 (한 곳에 한 명씩)
+  const SPOTS = {
+    coffee:  {at: [72, 212],   pose: 'coffee', say: ['커피 한 잔!', '향이 좋네요', '']},
+    window1: {at: [330, 206],  pose: 'look', back: true, say: ['날씨를 볼까', '']},
+    window2: {at: [590, 206],  pose: 'look', back: true, say: ['잠깐 눈 좀 쉬고', '']},
+    board:   {at: [850, 206],  pose: 'write', back: true, say: ['일정 확인!', '여기를 정리하면…']},
+    printer: {at: [1085, 208], pose: 'press', back: true, say: ['출력 중…', '']},
+    cabinet: {at: [1255, 208], pose: 'press', back: true, say: ['서류가 어디 있더라', '차곡차곡 정리']},
+    plant:   {at: [1300, 418], pose: 'water', dir: 1, say: ['물 마시자~', '잘 자라네']},
+    bench1:  {at: [215, 428],  pose: 'coffee', sit: 'bench', say: ['잠깐 휴식', '']},
+    bench2:  {at: [290, 428],  pose: 'rest', sit: 'bench', say: ['후, 좋다', '']},
+    table1:  {at: [1010, 418], pose: 'talk', dir: 1, say: ['이 안건은요…', '']},
+    table2:  {at: [1150, 418], pose: 'talk', dir: -1, say: ['좋은 생각이에요', '']},
+  };
+  const CHAT = [['점심 뭐 드셨어요?', '김치찌개요!'], ['자료 잘 봤어요', '고맙습니다!'], ['오늘도 힘내요', '네, 화이팅!'], ['양식 바뀌었던가요?', '그대로예요'], ['주말에 뭐 하세요?', '푹 쉬려고요']];
+
+  // ---------- 움직임 ----------
+  function route(p, to) {
+    if (Math.hypot(to[0] - p.x, to[1] - p.y) < 3) return [];
+    const by = BACK + p.i * 4, fy = FRONT + p.i * 3, fromBack = p.y < 340, toBack = to[1] < 340;
+    if (fromBack && toBack) return [[p.x, by], [to[0], by], to];
+    if (!fromBack && !toBack) return [[p.x, fy], [to[0], fy], to];
+    const near = fromBack ? to[0] : p.x, g = [310, 550, 790, 1030].reduce((a, b) => Math.abs(b - near) < Math.abs(a - near) ? b : a); // 책상 사이 통로
+    return fromBack ? [[p.x, by], [g, by], [g, fy], [to[0], fy], to] : [[p.x, fy], [g, fy], [g, by], [to[0], by], to];
+  }
+  const speak = (p, text, ms) => { if (text) { p.say = text; p.sayT = ms || 2600; } };
+  function interrupt(p) { p.queue = []; p.path = null; p.t = null; p.pose = null; p.sit = null; p.back = false; p.carry = false; p.spot = null; p.moving = false; }
+  const goHome = p => p.queue.push({go: [p.hx, SEAT]});
+  const work = (p, ms) => p.queue.push({act: 'type', ms, sit: 'desk'});
+  function visit(p, name, ms) {
+    const s = SPOTS[name]; p.spot = name;
+    p.queue.push({go: s.at}, {act: s.pose, ms, back: s.back, sit: s.sit, dir: s.dir, say: p.mode === 'run' ? '' : pick(s.say)}, {free: true});
+  }
+  const isFree = name => !P.some(q => q.spot === name);
+  function plan(p) {
+    p.spot = null;
+    if (p.mode === 'error') { goHome(p); p.queue.push({act: 'worry', ms: 3000, sit: 'desk'}); return; }
+    if (p.mode === 'run') {
+      goHome(p); work(p, rnd(9000, 17000));
+      if (isFree(p.trip)) { visit(p, p.trip, rnd(2500, 4500)); goHome(p); }
+      return;
+    }
+    const r = Math.random();
+    if (r < .4) { goHome(p); work(p, rnd(6000, 15000)); return; }
+    if (r < .55) {
+      const q = pick(P.filter(o => o !== p && o.mode === 'idle' && o.sit === 'desk' && o.t > 5000));
+      if (q) {
+        const t = pick(CHAT);
+        p.queue.push({go: [q.hx - 84, 286]}, {act: 'talk', ms: 2600, dir: 1, say: t[0]}, {run: () => { if (q.mode === 'idle' && q.sit === 'desk') speak(q, t[1]); }}, {act: 'talk', ms: 2400, dir: 1});
+        return;
+      }
+    }
+    visit(p, pick(Object.keys(SPOTS).filter(isFree)), rnd(4000, 9000));
+  }
+  function handoff(p, next) {
+    interrupt(p);
+    p.queue.push({carry: true});
+    if (next) p.queue.push({go: [next.hx - 84, 286]}, {act: 'give', ms: 1500, dir: 1, say: next.name + '님, 부탁해요!'}, {carry: false}, {run: () => speak(next, '네, 받았습니다!')});
+    else p.queue.push({go: [700, 408]}, {act: 'give', ms: 4200, say: '__EDEN_USER__님, 보고드립니다!'}, {carry: false});
+  }
+  function step(p, dt) {
+    if (p.sayT > 0) p.sayT -= dt;
+    p.blink -= dt; if (p.blink < -140) p.blink = rnd(1800, 5000);
+    if (still) return;
+    if (!p.queue.length) plan(p);
+    const a = p.queue[0]; if (!a) return;
+    if (a.go) {
+      if (!p.path) { p.path = route(p, a.go); if (p.path.length) { p.sit = null; p.pose = null; } }
+      let left = (p.carry ? 125 : 92) * dt / 1000;
+      while (p.path.length && left > 0) {
+        const [tx, ty] = p.path[0], dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy);
+        if (d <= left) { p.x = tx; p.y = ty; left -= d; p.path.shift(); continue; }
+        p.x += dx / d * left; p.y += dy / d * left; p.ph += left * .13; left = 0;
+        p.moving = true; p.back = dy < 0 && Math.abs(dy) > Math.abs(dx); p.dir = Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) : 0;
+      }
+      if (!p.path.length) { p.path = null; p.moving = false; p.back = false; p.dir = 0; p.queue.shift(); }
+    } else if (a.act) {
+      if (p.t === null) { p.t = a.ms; p.pose = a.act; p.back = !!a.back; p.sit = a.sit || null; p.dir = a.dir || 0; speak(p, a.say); }
+      p.t -= dt;
+      if (p.t <= 0) { p.t = null; p.back = false; p.dir = 0; p.queue.shift(); }
+    } else {
+      if ('carry' in a) p.carry = a.carry;
+      if (a.free) p.spot = null;
+      if (a.run) a.run();
+      p.queue.shift();
+    }
+  }
+
+  // ---------- 실제 업무와 연결 ----------
+  let seen = null;
+  window.officeScene = {update(job) {
+    const steps = (job && job.steps) || [];
+    const before = seen && job && seen.id === job.id ? seen.st : {}, now = {};
+    P.forEach((p, i) => {
+      const s = steps.find(x => x.key === p.key) || {state: 'wait', msg: ''};
+      now[p.key] = s.state; p.msg = s.msg || '';
+      const mode = s.state === 'error' ? 'error' : job && job.status === 'working' && s.state === 'run' ? 'run' : 'idle';
+      if (mode !== p.mode) { p.mode = mode; if (mode !== 'idle' && !still) interrupt(p); }
+      if (!still && before[p.key] && before[p.key] !== 'done' && s.state === 'done') handoff(p, P[i + 1]);
+    });
+    seen = job ? {id: job.id, st: now} : null;
+  }};
+
+  // ---------- 그리기 도구 ----------
+  function rr(x, y, w, h, r, fill, stroke) {
+    c.beginPath(); if (c.roundRect) c.roundRect(x, y, w, h, r); else c.rect(x, y, w, h);
+    if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.strokeStyle = stroke; c.stroke(); }
+  }
+  const dot = (x, y, r, fill) => { c.fillStyle = fill; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
+  const oval = (x, y, a, b, fill) => { c.fillStyle = fill; c.beginPath(); c.ellipse(x, y, a, b, 0, 0, 7); c.fill(); };
+  const line = (pts, w, color) => { c.lineWidth = w; c.strokeStyle = color; c.lineCap = c.lineJoin = 'round'; c.beginPath(); pts.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.stroke(); };
+  const text = (s, x, y, size, color, align, weight) => { c.font = (weight || 400) + ' ' + size + 'px ' + FONT; c.fillStyle = color; c.textAlign = align || 'center'; c.textBaseline = 'middle'; c.fillText(s, x, y); };
+  const num = id => parseInt(document.getElementById(id).textContent, 10) || 0;
+
+  // ---------- 방 ----------
+  function drawRoom(t) {
+    let g = c.createLinearGradient(0, 0, 0, WALL); g.addColorStop(0, '#35270e'); g.addColorStop(1, '#503c18');
+    c.fillStyle = g; c.fillRect(0, 0, W, WALL);
+    g = c.createLinearGradient(0, WALL, 0, H); g.addColorStop(0, '#4b3a1b'); g.addColorStop(1, '#2a200d');
+    c.fillStyle = g; c.fillRect(0, WALL, W, H - WALL);
+    c.lineWidth = 1; c.strokeStyle = 'rgba(240,200,135,.09)'; c.beginPath();
+    for (let i = -16; i <= 16; i++) { c.moveTo(700 + i * 62, WALL); c.lineTo(700 + i * 104, H); }
+    for (let i = 1; i < 8; i++) { const y = WALL + (H - WALL) * Math.pow(i / 8, 1.35); c.moveTo(0, y); c.lineTo(W, y); }
+    c.stroke();
+    c.fillStyle = '#e49125'; c.globalAlpha = .75; c.fillRect(0, WALL - 3, W, 3); c.globalAlpha = 1;
+    // 벽: 정거장 외벽 패널 (이음선·리벳)
+    c.lineWidth = 1; c.strokeStyle = 'rgba(240,200,135,.10)'; c.beginPath();
+    for (let x = 70; x < W; x += 70) { c.moveTo(x, 8); c.lineTo(x, WALL - 4); }
+    c.stroke();
+    c.fillStyle = 'rgba(245,217,170,.22)';
+    for (let x = 70; x < W; x += 70) for (const y of [14, WALL - 12]) { c.beginPath(); c.arc(x - 4, y, 1.6, 0, 7); c.arc(x + 4, y, 1.6, 0, 7); c.fill(); }
+    // 천장 조명 띠
+    for (let x = 40; x < W; x += 140) { const g = c.createLinearGradient(0, 0, 0, 16); g.addColorStop(0, 'rgba(245,213,170,.55)'); g.addColorStop(1, 'rgba(245,213,170,0)'); c.fillStyle = g; c.fillRect(x, 0, 80, 16); }
+    // 창문: 우주 전망창 (반짝이는 별, 지구, 성운, 지나가는 우주선)
+    const tt = still ? 0 : t;
+    const d = new Date(), hr = d.getHours();
+    for (const [wx, ww, kind] of [[230, 200, 'earth'], [490, 200, 'nebula']]) {
+      // 창밖 = 이든 메인 화면: 어두운 붉은 바탕, 붉은 먼지, 회전하는 입자 구슬, 중심 번개
+      const sg = c.createLinearGradient(0, 24, 0, 134); sg.addColorStop(0, '#0b0203'); sg.addColorStop(1, '#2a0808');
+      rr(wx, 24, ww, 110, 6, sg);
+      c.save(); c.beginPath(); c.rect(wx, 24, ww, 110); c.clip();
+      for (const st of STARS) {
+        const x = wx + ((st.x * ww + tt * 0.004 * st.z) % ww), y = 24 + st.y * 110, a = .3 + .5 * Math.abs(Math.sin(tt / 700 * st.z + st.p));
+        c.fillStyle = 'rgba(255,' + (70 + Math.round(st.z * 40)) + ',60,' + a.toFixed(2) + ')'; c.fillRect(x, y, st.s, st.s);
+      }
+      {
+        const busyW = P.some(p => p.mode === 'run'), wc = busyW ? '255,150,60' : '255,59,48', ox = wx + ww / 2 + (kind === 'earth' ? -8 : 8), oy = 80, R = 42;
+        const rot = tt / (busyW ? 520 : 2200) + (kind === 'earth' ? 0 : 2), cr = Math.cos(rot), sr = Math.sin(rot);
+        c.globalCompositeOperation = 'lighter';
+        let g = c.createRadialGradient(ox, oy, 4, ox, oy, R * 2.1); g.addColorStop(0, 'rgba(' + wc + ',.38)'); g.addColorStop(.5, 'rgba(' + wc + ',.1)'); g.addColorStop(1, 'rgba(' + wc + ',0)'); c.fillStyle = g; c.fillRect(wx, 24, ww, 110);
+        const sh = [0, 1, 2, 3, 4].map(n => 'rgba(' + wc + ',' + (.3 + n * .15).toFixed(2) + ')'), jit = still ? 0 : busyW ? 2.4 : .4;
+        for (const q of ORB_PTS) {
+          const x = q[0] * cr - q[2] * sr, z = q[0] * sr + q[2] * cr, d = (z + 1) / 2;
+          c.fillStyle = sh[Math.round(d * 4)]; const s = (.9 + d * 1.1) * q[3];
+          c.fillRect(ox + x * R + (Math.random() - .5) * jit, oy + q[1] * R + (Math.random() - .5) * jit, s, s);
+        }
+        if (!still) {
+          const sl = Math.floor(tt / (busyW ? 110 : 280)) * 7 + (kind === 'earth' ? 0 : 3); c.strokeStyle = 'rgba(255,235,225,.85)'; c.lineWidth = 1.2;
+          for (let b = 0; b < 2; b++) { let x = ox, y = oy, a = ((sl * 97 + b * 53) % 628) / 100; c.beginPath(); c.moveTo(x, y); for (let i = 0; i < 6; i++) { a += (((sl * 31 + b * 17 + i * 13) % 100) / 100 - .5) * 1.6; x += Math.cos(a) * 7; y += Math.sin(a) * 7; c.lineTo(x, y); } c.stroke(); }
+        }
+        g = c.createRadialGradient(ox, oy, 0, ox, oy, 12); g.addColorStop(0, 'rgba(255,240,230,.5)'); g.addColorStop(1, 'rgba(' + wc + ',0)'); c.fillStyle = g; c.beginPath(); c.arc(ox, oy, 12, 0, 7); c.fill();
+        c.globalCompositeOperation = 'source-over';
+      }
+      const gl = c.createLinearGradient(wx, 24, wx + ww, 134); gl.addColorStop(0, 'rgba(255,255,255,.10)'); gl.addColorStop(.35, 'rgba(255,255,255,0)'); c.fillStyle = gl; c.fillRect(wx, 24, ww, 110);
+      c.restore();
+      c.lineWidth = 6; rr(wx, 24, ww, 110, 8, null, '#8a6a2e'); c.lineWidth = 2; rr(wx - 3, 21, ww + 6, 116, 10, null, 'rgba(255,200,90,.45)');
+      line([[wx + ww / 2, 24], [wx + ww / 2, 134]], 4, '#8a6a2e');
+    }
+    // 업무 현황 칠판 (실제 건수)
+    c.lineWidth = 4; rr(750, 26, 200, 106, 6, '#eef7fb', '#5b8ba3');
+    text('업무 현황', 850, 44, 14, '#5a441d', 'center', 700);
+    [['작업 중', 'stWork', '#d98200'], ['보고 대기', 'stRep', '#9c6313'], ['승인됨', 'stOk', '#0a8f5d']].forEach(([n, id, col], i) => { text(n, 770, 68 + i * 22, 13, '#6a5b3f', 'left'); text(num(id) + '건', 930, 68 + i * 22, 15, col, 'right', 700); });
+    // 벽시계 (실제 시각)
+    const m = d.getMinutes(), hand = (a, l, w, col) => line([[1010, 62], [1010 + Math.sin(a * Math.PI * 2) * l, 62 - Math.cos(a * Math.PI * 2) * l]], w, col);
+    dot(1010, 62, 27, '#806434'); dot(1010, 62, 23, '#f8f2e8');
+    hand((hr % 12 + m / 60) / 12, 11, 3.5, '#3e321b'); hand(m / 60, 17, 2.5, '#3e321b'); hand(d.getSeconds() / 60, 18, 1, '#ff4d5e');
+    // 간판
+    c.save(); c.shadowColor = '#e49125'; c.shadowBlur = 14; text('ORBITAL OFFICE', 1255, 34, 17, '#f6dbb7', 'center', 700); c.restore();
+    // 커피대
+    rr(30, 120, 88, 72, 5, '#67532e'); rr(26, 114, 96, 10, 4, '#907646'); rr(44, 74, 36, 42, 5, '#382f1d'); dot(72, 84, 3, '#28ffaa'); rr(54, 98, 16, 14, 2, '#1c170d'); rr(92, 102, 12, 13, 3, '#fff');
+    if (!still) for (let k = 0; k < 3; k++) { const q = (t / 1700 + k / 3) % 1; dot(98 + Math.sin(q * 6 + k) * 3, 98 - q * 26, 3 + q * 2, 'rgba(255,255,255,' + (.3 * (1 - q)).toFixed(2) + ')'); }
+    // 프린터
+    rr(1048, 148, 76, 42, 4, '#67532e'); rr(1042, 110, 88, 42, 6, '#ded7ca'); rr(1054, 102, 64, 12, 3, '#b2a692'); dot(1118, 122, 3, '#28ffaa');
+    const out = P.some(p => p.spot === 'printer' && p.pose === 'press') ? (t / 900 % 1) * 20 : 5; rr(1062, 138, 48, out, 1, '#fff');
+    // 기억서랍 (보관함)
+    for (let k = 0; k < 3; k++) { rr(1190 + k * 46, 58, 43, 132, 3, '#856b3d'); for (let q = 0; q < 4; q++) { rr(1194 + k * 46, 63 + q * 31, 35, 27, 2, '#a78954'); rr(1205 + k * 46, 74 + q * 31, 13, 4, 2, '#faecd4'); } }
+  }
+  function plant(x, y, s, t) {
+    oval(x, y, 20 * s, 6 * s, 'rgba(0,0,0,.35)');
+    for (let k = 0; k < 7; k++) { const a = -1.35 + k * .45 + (still ? 0 : Math.sin(t / 1400 + k) * .04); line([[x, y - 22 * s], [x + Math.sin(a) * 18 * s, y - 46 * s], [x + Math.sin(a) * 32 * s, y - (44 + Math.cos(a) * 26) * s]], 6 * s, k % 2 ? '#2fae74' : '#48d08f'); }
+    rr(x - 14 * s, y - 26 * s, 28 * s, 26 * s, 5 * s, '#d9825b');
+  }
+  function desk(p, t) {
+    const x = p.hx, run = p.mode === 'run', bad = p.mode === 'error', at = p.sit === 'desk' && p.pose === 'type';
+    oval(x, 346, 78, 9, 'rgba(0,0,0,.35)');
+    rr(x - 66, 296, 132, 48, 5, '#614b25'); rr(x - 72, 278, 144, 22, 6, '#c99a6b'); rr(x - 72, 296, 144, 5, 2, '#9c7048');
+    c.fillStyle = p.shirt; c.fillRect(x - 66, 301, 132, 3);
+    dot(x - 50, 323, 5, bad ? '#ff5a6e' : run ? (Math.sin(t / 180) > 0 || still ? '#ffb84d' : '#7a5520') : '#28ffaa');
+    text(p.name, x + 6, 323, 14, '#fbf2e3', 'center', 600);
+    // 모니터 (뒷면)와 화면 불빛
+    if (at || run) { c.save(); c.globalAlpha = run ? .5 + Math.sin(t / 130) * .1 : .28; const g = c.createRadialGradient(x + 40, 258, 4, x + 40, 258, 52); g.addColorStop(0, run ? '#ffc766' : '#e49125'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(x - 14, 206, 108, 78); c.restore(); }
+    rr(x + 37, 272, 7, 12, 1, '#251e11'); rr(x + 29, 283, 23, 4, 2, '#251e11'); rr(x + 18, 240, 46, 34, 4, '#3c321f'); dot(x + 41, 257, 3, run ? '#ffb84d' : '#e49125');
+    for (let k = 0; k < (run ? 5 : 2); k++) rr(x - 62 + k % 2 * 2, 284 - k * 3, 28, 4, 1, k % 2 ? '#f0e9de' : '#fff');
+  }
+  function bossDesk(t) {
+    oval(700, 466, 118, 9, 'rgba(0,0,0,.35)');
+    rr(596, 428, 208, 38, 6, '#5c461e'); rr(588, 412, 224, 20, 7, '#7a4b2e'); c.fillStyle = '#e49125'; c.fillRect(596, 432, 208, 2);
+    text('__EDEN_USER__님 보고함', 700, 450, 14, '#f8e3c6', 'center', 700);
+    const n = Math.min(8, num('stRep')); rr(738, 417, 50, 7, 2, '#3a2c13');
+    for (let k = 0; k < n; k++) rr(742 + k % 2 * 2, 414 - k * 3, 40, 4, 1, k % 2 ? '#f0e9de' : '#fff');
+    if (n) { const b = still ? 0 : Math.abs(Math.sin(t / 420)) * 5; dot(763, 398 - n * 3 - b, 10, '#ff5a6e'); text(String(num('stRep')), 763, 399 - n * 3 - b, 12, '#fff', 'center', 700); }
+  }
+
+  // ---------- 사람 ----------
+  // 직원 = 구슬 입자 하나 + 아우라 (이든 메인 화면의 구슬과 같은 느낌)
+  const hexRgb = s => { s = s.replace('#', ''); return [parseInt(s.slice(0, 2), 16), parseInt(s.slice(2, 4), 16), parseInt(s.slice(4, 6), 16)]; };
+  const ORB_PTS = Array.from({length: 260}, (_, k) => { const y = 1 - 2 * (k + .5) / 260, r = Math.sqrt(1 - y * y), a = k * 2.399963, j = .82 + Math.random() * .3; return [Math.cos(a) * r * j, y * j, Math.sin(a) * r * j, .6 + Math.random() * .8]; });
+  function person(p, t) {
+    const atDesk = p.sit === 'desk', bench = p.sit === 'bench', dir = p.dir;
+    const run = p.mode === 'run', err = p.mode === 'error';
+    const base = p._rgb || (p._rgb = hexRgb(p.shirt)), col = err ? [255, 90, 110] : base, lite = col.map(v => Math.min(255, v + 70));
+    const bob = p.moving ? Math.abs(Math.cos(p.ph)) * 3 : still ? 0 : Math.sin(t / 700 + p.i) * 1.6;
+    const cx = p.x, cy = p.y + (atDesk ? -2 : 0) - 54 - bob + (bench ? 6 : 0);
+    if (!atDesk) oval(p.x, p.y, 18, 5, 'rgba(0,0,0,.35)');
+    c.save(); c.globalCompositeOperation = 'lighter';
+    // 아우라: 숨 쉬듯 커졌다 작아지고, 일할 때는 더 빠르고 크게
+    const pul = still ? 1 : 1 + Math.sin(t / (run ? 150 : 650) + p.i * 1.7) * (run ? .16 : .07), ar = (run ? 108 : 88) * pul;
+    let g = c.createRadialGradient(cx, cy, 4, cx, cy, ar); g.addColorStop(0, 'rgba(' + col + ',' + (run ? .5 : .38) + ')'); g.addColorStop(.45, 'rgba(' + col + ',.12)'); g.addColorStop(1, 'rgba(' + col + ',0)');
+    c.fillStyle = g; c.beginPath(); c.arc(cx, cy, ar, 0, 7); c.fill();
+    if (!atDesk) { g = c.createRadialGradient(p.x, p.y, 2, p.x, p.y, 34); g.addColorStop(0, 'rgba(' + col + ',.22)'); g.addColorStop(1, 'rgba(' + col + ',0)'); c.fillStyle = g; c.beginPath(); c.ellipse(p.x, p.y, 34, 9, 0, 0, 7); c.fill(); }
+    // 구슬: 회전하는 입자 구. 일할 때는 요동침
+    const rot = still ? p.i : t / (run ? 380 : 1600) + p.i * 1.3, cr = Math.cos(rot), sr = Math.sin(rot), R = 28 * (run && !still ? 1 + Math.sin(t / 90 + p.i) * .06 : 1), jit = still ? 0 : run ? 2.4 : .5, shade = [0, 1, 2, 3, 4, 5, 6, 7].map(n => 'rgba(' + lite + ',' + (.22 + n / 7 * .62).toFixed(2) + ')');
+    for (const q of ORB_PTS) {
+      const x = q[0] * cr - q[2] * sr, z = q[0] * sr + q[2] * cr, d = (z + 1) / 2, s = (.8 + d * 1.2) * q[3];
+      const px = cx + x * R + (Math.random() - .5) * jit, py = cy + q[1] * R + (Math.random() - .5) * jit;
+      c.fillStyle = shade[Math.min(7, Math.max(0, Math.round(d * 7)))]; c.fillRect(px - s / 2, py - s / 2, s, s);
+    }
+    g = c.createRadialGradient(cx, cy, 0, cx, cy, 15); g.addColorStop(0, 'rgba(255,250,240,.6)'); g.addColorStop(1, 'rgba(' + col + ',0)'); c.fillStyle = g; c.beginPath(); c.arc(cx, cy, 11, 0, 7); c.fill();
+    // 위로 피어오르는 빛 알갱이
+    if (!still) for (let k = 0; k < 8; k++) { const u = (t / 2200 + k / 8 + p.i * .17) % 1, ang = u * 6 + k * 2.1; c.fillStyle = 'rgba(' + lite + ',' + ((1 - u) * .7).toFixed(2) + ')'; c.beginPath(); c.arc(cx + Math.sin(ang) * (22 + u * 12), cy + 16 - u * 62, 1.5, 0, 7); c.fill(); }
+    c.restore();
+    if (p.carry) { c.save(); c.translate(cx + dir * 22, cy + 8); c.fillStyle = 'rgba(255,255,255,.9)'; c.fillRect(-8, -6, 16, 12); c.fillStyle = 'rgba(' + col + ',.7)'; c.fillRect(-5, -3, 10, 1.5); c.fillRect(-5, 1, 10, 1.5); c.restore(); }
+    if (!atDesk) text(p.name, p.x, p.y + 13, 11, 'rgba(251,242,227,.85)');
+  }
+  function bubble(p) {
+    let s = p.sayT > 0 ? p.say : p.mode === 'run' ? (p.msg || '작업 중') : p.mode === 'error' ? '문제가 생겼습니다' : '';
+    if (!s) return;
+    if (s.length > 34) s = s.slice(0, 33) + '…';
+    const half = Math.ceil(s.length / 2), rows = s.length > 18 ? [s.slice(0, half), s.slice(half)] : [s];
+    c.font = '600 13px ' + FONT;
+    const w = Math.max(...rows.map(r => c.measureText(r).width)) + 22, h = rows.length * 17 + 10;
+    const x = Math.max(6, Math.min(W - w - 6, p.x - w / 2)), y = Math.max(4, p.y - 94 - h);
+    rr(x, y, w, h, 9, p.mode === 'error' ? '#ffdfe3' : p.mode === 'run' && !(p.sayT > 0) ? '#ffe9c4' : '#fcf3e4');
+    c.beginPath(); c.moveTo(p.x - 6, y + h - 1); c.lineTo(p.x + 6, y + h - 1); c.lineTo(p.x, y + h + 8); c.fill();
+    rows.forEach((r, i) => text(r, x + w / 2, y + 14 + i * 17, 13, '#3e2f16', 'center', 600));
+  }
+
+  // ---------- 한 장면 ----------
+  let last = 0;
+  function frame(t) {
+    if (!still) requestAnimationFrame(frame);
+    const dt = last ? Math.min(60, t - last) : 16; last = t;
+    P.forEach(p => step(p, still ? 1000 : dt));
+    if (boxEl.classList.contains('off') || !cv.clientWidth) return;
+    const dpr = Math.min(2, devicePixelRatio || 1), w = Math.round(cv.clientWidth * dpr), h = Math.round(w * H / W);
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    c.setTransform(w / W, 0, 0, w / W, 0, 0);
+    drawRoom(t);
+    // 뒤에 있는 것부터 차례로 그림
+    const items = P.map(p => ({y: p.y, f: () => person(p, t)}));
+    P.forEach(p => items.push({y: 330, f: () => desk(p, t)}));
+    items.push({y: 440, f: () => bossDesk(t)},
+      {y: 424, f: () => { oval(252, 438, 88, 9, 'rgba(0,0,0,.35)'); rr(168, 406, 168, 22, 10, '#baa65b'); rr(172, 424, 160, 12, 4, '#8e7c3c'); }},
+      {y: 436, f: () => { oval(1080, 456, 50, 8, 'rgba(0,0,0,.35)'); rr(1075, 428, 10, 26, 2, '#806434'); oval(1080, 426, 46, 13, '#c99a6b'); rr(1064, 418, 20, 6, 1, '#fff'); rr(1094, 415, 8, 9, 2, '#ff9f5a'); }},
+      {y: 432, f: () => plant(1356, 436, 1.15, t)}, {y: 433, f: () => plant(60, 446, 1.1, t)}, {y: 180, f: () => plant(1372, 196, .8, t)}, {y: 180, f: () => plant(460, 192, .7, t)});
+    items.sort((a, b) => a.y - b.y).forEach(o => o.f());
+    P.forEach(bubble);
+  }
+  // 동작 줄이기 설정이면 걷지 않고 자리에 앉아 있으며 1초마다 상태만 갱신
+  if (still) { setInterval(() => frame(performance.now()), 1000); frame(0); } else requestAnimationFrame(frame);
+
+  // 직원을 누르면 지금 하는 일을 말해 줌
+  const hit = e => { const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width, y = (e.clientY - r.top) * W / r.width; return [...P].sort((a, b) => b.y - a.y).find(p => Math.abs(x - p.x) < 24 && y < p.y + 6 && y > p.y - 88); };
+  cv.onmousemove = e => { cv.style.cursor = hit(e) ? 'pointer' : 'default'; };
+  cv.onclick = e => { const p = hit(e); if (p) speak(p, p.mode === 'run' ? (p.msg || '작업 중입니다') : p.mode === 'error' ? '작업이 멈췄습니다' : pick(['네, __EDEN_USER__님!', '맡겨만 주세요!', '지금은 대기 중입니다']), 3000); };
+
+  // 3D 화면이 읽어 가는 정보 (직원 행동 엔진은 이 2D 장면 쪽에서 계속 돌아감)
+  window.officeCore = {P, counts: () => ({work: num('stWork'), rep: num('stRep'), ok: num('stOk')}),
+    poke: p => speak(p, p.mode === 'run' ? (p.msg || '작업 중입니다') : p.mode === 'error' ? '작업이 멈췄습니다' : pick(['네, __EDEN_USER__님!', '맡겨만 주세요!', '지금은 대기 중입니다']), 3000)};
+
+  // 숨기기 / 보이기 (이 기기에 기억)
+  const show = on => { boxEl.classList.toggle('off', !on); btn.textContent = on ? '직원 모습 숨기기' : '직원 모습 보이기'; try { localStorage.setItem('jarvis.officeFloor', on ? '1' : '0'); } catch {} };
+  let on = true; try { on = localStorage.getItem('jarvis.officeFloor') !== '0'; } catch {}
+  show(on); btn.onclick = () => show(boxEl.classList.contains('off'));
+  // 사무실 화면 모드: 업무 입력 칸은 숨기고 직원들이 일하는 모습을 크게 보여 줌 (이든에서 "사무실 화면 띄워줘")
+  const liveBtn = document.getElementById('liveBtn');
+  const setLive = v => { document.body.classList.toggle('live', v); liveBtn.textContent = v ? '업무 화면' : '사무실 화면'; if (v) show(true); };
+  liveBtn.onclick = () => { const v = !document.body.classList.contains('live'); setLive(v); history.replaceState(null, '', v ? '?view=live' + location.hash : location.pathname + location.hash); };
+  if (new URLSearchParams(location.search).get('view') === 'live') setLive(true);
+})();
+</script>
+<script>
+// ---------- 3D 사무실 (Three.js) ----------
+(() => {
+  const box = document.getElementById('floorBox'), host = document.getElementById('floor3d'), btn = document.getElementById('v3Btn');
+  let scene3d = null, loading = false;
+  const hasGL = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; } })();
+  async function on() {
+    if (scene3d || loading) return; loading = true;
+    try {
+      const m = await import('/office3d.js');
+      host.hidden = false; box.classList.add('is3d');
+      scene3d = m.start(host, window.officeCore);
+      const n = document.createElement('div'); n.id = 'f3note'; n.textContent = '끌어서 돌리기 · 휠로 확대 · 직원을 누르면 말을 합니다'; host.appendChild(n);
+      btn.textContent = '2D 보기'; try { localStorage.setItem('jarvis.office3d', '1'); } catch {}
+    } catch (e) { console.warn('3D 화면을 시작하지 못했습니다:', e); host.hidden = true; box.classList.remove('is3d'); btn.textContent = '3D 보기'; btn.disabled = true; btn.title = '이 기기에서는 3D를 쓸 수 없습니다'; }
+    loading = false;
+  }
+  function off() {
+    if (scene3d) { scene3d.stop(); scene3d = null; }
+    host.innerHTML = ''; host.hidden = true; box.classList.remove('is3d'); btn.textContent = '3D 보기'; try { localStorage.setItem('jarvis.office3d', '0'); } catch {}
+  }
+  btn.onclick = () => scene3d ? off() : on();
+  if (!hasGL) { btn.disabled = true; btn.title = '이 기기에서는 3D를 쓸 수 없습니다'; }
+  else { let pref = '1'; try { pref = localStorage.getItem('jarvis.office3d') || '1'; } catch {} if (pref !== '0') on(); }
+})();
+</script>
+</body>
+</html>
