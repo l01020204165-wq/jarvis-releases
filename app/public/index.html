@@ -2091,7 +2091,9 @@
   }
   // ---------- 비전 캡처: 사진 카드를 화면에 띄우고 끌어 옮김, 두 장이 겹치면 합쳐서 아이디어 ----------
   // ---------- 손동작 (MediaPipe, 이 PC에 내려받은 파일만 사용 · 영상은 밖으로 나가지 않음) ----------
-  let hLm = null, hLoading = null, hOn = false, hTimer = 0, hLastT = -1, hMiss = 0;
+  let hLm = null, hLoading = null, hOn = false, hTimer = 0, hLastT = -1, hMiss = 0, hDev = '', hFail = 0, hGen = 0;
+  // 아이폰·아이패드는 그래픽칩(GPU) 인식이 오류 없이 안 되는 경우가 있어 처음부터 일반 처리(CPU)를 씀
+  let hCpuOnly = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const hSlot = () => ({ pin: false, card: null, dx: 0, dy: 0, x: 0, y: 0, miss: 0, sel: null, hover: null, hoverN: 0, shut: 0, lock: false });
   const hCur = [], hSlots = [hSlot(), hSlot()];
   const HAND_PALM = [0, 1, 5, 9, 13, 17], HAND_BONES = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [0, 17, 18, 19, 20], [5, 9, 13, 17]];
@@ -2111,13 +2113,24 @@
       const mod = await import(base + 'vision_bundle_esm.js');
       const fsr = await mod.FilesetResolver.forVisionTasks(base.replace(/\/$/, ''));
       const mk = d => mod.HandLandmarker.createFromOptions(fsr, { baseOptions: { modelAssetPath: base + 'hand_landmarker.task', delegate: d }, runningMode: 'VIDEO', numHands: 2 });
-      try { hLm = await mk('GPU'); } catch { hLm = await mk('CPU'); }
+      let lm = null;
+      if (!hCpuOnly) try { lm = await mk('GPU'); hDev = 'GPU'; } catch {}
+      if (!lm){ lm = await mk('CPU'); hDev = 'CPU'; }
+      hLm = lm;
       return hLm;
     })().catch(e => { hLoading = null; throw e; });
     return hLoading;
   }
+  function handsBroken(e){   // 인식이 계속 오류를 내면: GPU 였으면 CPU 로 바꾸고, CPU 도 안 되면 이유를 보여 주고 끔
+    const gen = hGen, old = hLm, wasGpu = hDev === 'GPU', why = (e && e.message) || e;
+    hLm = null; hLoading = null; hFail = 0; try { old.close(); } catch {}
+    const give = err => { if (!hOn || gen !== hGen) return; handsStop(); addMsg('err', '이 기기에서는 손 인식을 실행하지 못했습니다: ' + ((err && err.message) || err)); };
+    if (!wasGpu) return give(why);
+    hCpuOnly = true; hCur.length = 0; hSlots.forEach(hRelease);
+    handsLoad().catch(give);
+  }
   function handsStop(){
-    hOn = false; clearInterval(hTimer); hTimer = 0; hCur.length = 0; hReady = null;
+    hOn = false; hGen++; hFail = 0; clearInterval(hTimer); hTimer = 0; hCur.length = 0; hReady = null;
     hSlots.forEach(hRelease);
     const b = $('visHand'); if (b) b.classList.remove('on');
   }
@@ -2126,7 +2139,7 @@
     const v = JVision.preview(); if (!v || !v.videoWidth || v.readyState < 2 || v.currentTime === hLastT) return;
     hLastT = v.currentTime;
     const seen = vcReadyObj(v); if (seen) hReady = { o: seen, t: JVision.lastDetectAt() };   // 손이 가려 인식이 한 번 놓쳐도 1초까지만 유지
-    let res; try { res = hLm.detectForVideo(v, performance.now()); } catch { return; }
+    let res; try { res = hLm.detectForVideo(v, performance.now()); hFail = 0; } catch (e){ if (++hFail >= 5) handsBroken(e); return; }
     const c = $('visMarks'), cw = c.clientWidth, ch = c.clientHeight, k = Math.max(cw / v.videoWidth, ch / v.videoHeight), ox = (cw - v.videoWidth * k) / 2, oy = (ch - v.videoHeight * k) / 2;
     const sc = p => [cw - (ox + p.x * v.videoWidth * k), oy + p.y * v.videoHeight * k];
     const hands = [];
