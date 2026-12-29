@@ -141,7 +141,7 @@
   }
 
   window.JVision = {
-    get on() { return S.running; }, get present() { return S.present; }, get motion() { return S.motion; }, get modelReady() { return !!S.model; },
+    get on() { return S.running; }, get opening() { return !!S.starting; }, get present() { return S.present; }, get motion() { return S.motion; }, get modelReady() { return !!S.model; },
     onEvent(ev, fn) { (S.on[ev] = S.on[ev] || []).push(fn); },
     start() {
       if (S.running) return Promise.resolve(true);
@@ -152,12 +152,13 @@
     async _open(gen) {
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('이 브라우저는 카메라를 지원하지 않습니다.');
       const stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }, audio: false });
-      const drop = () => stream.getTracks().forEach(t => t.stop());
+      const drop = () => { stream.getTracks().forEach(t => t.stop()); if (S.pendingStream === stream) S.pendingStream = null; };
       if (gen !== S.gen) { drop(); return false; }   // 켜지기 전에 끄기를 누른 경우
+      S.pendingStream = stream;                      // 화면 재생을 기다리는 동안에도 stop() 이 바로 끌 수 있게 기억
       const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.srcObject = stream;
       try { await v.play(); } catch (e) { drop(); throw e; }
       if (gen !== S.gen) { drop(); return false; }
-      S.stream = stream; S.video = v; S.cv = document.createElement('canvas'); S.cv.width = 160; S.cv.height = 120; S.cx = S.cv.getContext('2d', { willReadFrequently: true });
+      S.pendingStream = null; S.stream = stream; S.video = v; S.cv = document.createElement('canvas'); S.cv.width = 160; S.cv.height = 120; S.cx = S.cv.getContext('2d', { willReadFrequently: true });
       S.prev = null; S.running = true; S.present = false; S.lastMotionAt = 0; S.track = {};
       emit('state', { on: true });
       loop();
@@ -167,7 +168,8 @@
     stop() {
       S.gen++; S.starting = null; S.running = false; clearTimeout(S.timer);
       try { S.stream && S.stream.getTracks().forEach(t => t.stop()); } catch {}
-      S.stream = null; S.video = null; S.present = false; S.det = null;
+      try { S.pendingStream && S.pendingStream.getTracks().forEach(t => t.stop()); } catch {}
+      S.pendingStream = null; S.stream = null; S.video = null; S.present = false; S.det = null;
       emit('state', { on: false });
     },
     snapshot: grab, crop, preload: loadModel,

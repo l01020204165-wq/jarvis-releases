@@ -225,6 +225,22 @@
   </div></div>
 </div>
 <div id="zoom"><img id="zoomImg"></div>
+<style>
+#lockDlg::backdrop{background:#0d0204}
+#lockDlg input{width:100%;font-size:28px;letter-spacing:.5em;text-align:center;padding:10px 0 10px .5em;margin-top:14px;background:#190204;border:1px solid var(--cyan);border-radius:6px;color:var(--text)}
+#liveBar{position:fixed;z-index:50;left:50%;top:10px;transform:translateX(-50%);max-width:92vw;background:#1c0707;color:var(--text);border:1px solid var(--cyan);border-radius:8px;padding:8px 14px;font-size:13px}
+#liveBar[hidden]{display:none}
+</style>
+<div id="liveBar" role="status" hidden><span id="liveText"></span> <button id="liveBtn">지금 새로고침</button></div>
+<dialog id="lockDlg">
+  <form id="lockForm">
+    <h3 style="margin:0;color:var(--cyan)">본인 확인</h3>
+    <small>이든이 다시 시작되어 암호를 한 번 더 확인합니다. 4자리 암호를 입력해 주세요.</small>
+    <input id="lockPin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="4자리 암호">
+    <small id="lockErr" style="color:#ff8a8a;min-height:1.4em"></small>
+    <div class="actions"><button class="pri" type="submit">확인</button></div>
+  </form>
+</dialog>
 <dialog id="trashDlg"><h3>휴지통</h3><div class="small">삭제한 업무를 되살릴 수 있습니다.</div><div id="trashList"></div>
   <h3 style="margin-top:14px">자동 백업</h3><div class="small" id="bkInfo">확인 중…</div>
   <div class="actions"><button class="pri" id="bkNow">지금 백업</button><button id="trashClose">닫기</button></div></dialog>
@@ -236,7 +252,7 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const STATUS = {ask:'형식 확인', queued:'대기 중', working:'작업 중', report:'보고 대기', approved:'승인됨', hold:'보류', error:'오류'};
-let sel = null, selRev = null, uploaded = [], poll = null;
+let dayWant = '', sel = null, selRev = null, uploaded = [], poll = null, posting = 0;
 const dayKey = t => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 function dayLabel(k) {
   const y = new Date(); y.setDate(y.getDate() - 1);
@@ -244,7 +260,7 @@ function dayLabel(k) {
 }
 // 날짜별 업무 목록
 function drawJobs(list) {
-  const days = [...new Set(list.map(j => dayKey(j.created)))], box = $('dayFilter'), pick = box.value;
+  const days = [...new Set(list.map(j => dayKey(j.created)))], box = $('dayFilter'), pick = dayWant || box.value; dayWant = '';
   const opts = '<option value="">전체 날짜 (' + list.length + '건)</option>' + days.map(k => '<option value="' + k + '">' + dayLabel(k) + ' · ' + list.filter(j => dayKey(j.created) === k).length + '건</option>').join('');
   if (box.dataset.h !== opts) { box.dataset.h = opts; box.innerHTML = opts; box.value = days.includes(pick) ? pick : ''; }
   box.onchange = () => drawJobs(list);
@@ -255,14 +271,19 @@ function drawJobs(list) {
       '<span class="badge b-' + j.status + '">' + (STATUS[j.status] || j.status) + '</span></div><div class="m">' +
       esc(j.docType || '종류 미정') + ' · ' + (j.rev || '-') + ' · ' + new Date(j.created).toLocaleTimeString('ko-KR', {hour:'2-digit', minute:'2-digit'}) + '</div></div>';
   }).join('') || '<div class="small">아직 업무가 없습니다.</div>';
-  $('jobs').querySelectorAll('.job').forEach(d => d.onclick = () => { sel = d.dataset.id; selRev = null; refresh(); startPoll(); });
+  $('jobs').querySelectorAll('.job').forEach(d => d.onclick = () => { sel = d.dataset.id; selRev = null; refresh().catch(() => {}); startPoll(); });
 }
 
 async function api(path, opt) {
-  const r = await fetch(path, opt);
-  let j = {}; try { j = await r.json(); } catch {}
-  if (!r.ok) throw new Error(j.error || ('오류 ' + r.status));
-  return j;
+  const isPost = !!(opt && opt.method);
+  if (isPost) posting++;                                        // 올리고 답을 다 받을 때까지 자동 새로고침하지 않음
+  try {
+    const r = isPost ? await fetch(path, opt) : await fetchT(path, opt, 30000);
+    if (r.status === 423) showLock();
+    let j = {}; try { j = await r.json(); } catch {}
+    if (!r.ok) throw new Error(j.error || ('오류 ' + r.status));
+    return j;
+  } finally { if (isPost) posting--; }
 }
 const post = (p, b) => api(p, {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(b || {})});
 
@@ -289,15 +310,52 @@ document.addEventListener('dragleave', e => { if (hasFiles(e) && --dragN <= 0){ 
 document.addEventListener('drop', e => {
   if (!hasFiles(e)) return;
   e.preventDefault(); dragN = 0; $('dropOv').classList.remove('show');
+  // 수정 요청 칸이 보이는 업무 위에 놓으면 수정용 첨부로, 그 밖에는 새 업무 첨부로
+  if (e.dataTransfer.files.length && $('revNote') && $('detail').contains(document.elementFromPoint(e.clientX, e.clientY))) return addRevFiles(shownId, e.dataTransfer.files);
   if (e.dataTransfer.files.length) $('fFiles').onchange({target:{files:e.dataTransfer.files}});
 });
+
+// ---------- 수정 요청 첨부 (업무마다 따로 보관) ----------
+const revUp = {};   // 업무 id → {files:[{name, path}], bad:[올리지 못한 파일 이름], form: 양식 파일의 path, busy, err, note, sending, touched}
+let shownId = null; // 지금 화면에 그려진 업무 (고른 업무는 아직 불러오는 중일 수 있음)
+const revOf = id => revUp[id] || (revUp[id] = {files: [], bad: [], form: null, busy: 0, err: '', note: '', sending: false, touched: false});
+const FORM_FILE = /\.(xlsx|pptx|docx)$/i;
+async function addRevFiles(id, list) {
+  const u = revOf(id); u.err = '';
+  if (u.sending || document.querySelector('#revBtn[data-off]')) { u.err = '지금은 첨부할 수 없습니다. 작업이 끝난 뒤 다시 해 주세요.'; return drawRevFiles(id); }
+  for (const f of [...list]) {
+    if (u.files.length + u.busy >= 10) { u.bad.push(f.name + ' (한 번에 10개까지만 됩니다)'); continue; }
+    u.busy++; drawRevFiles(id);
+    try {
+      const r = await api('/api/upload?name=' + encodeURIComponent(f.name), {method:'POST', body: f});
+      u.files.push({name: f.name, path: r.path});
+      if (!u.form && !u.touched && FORM_FILE.test(f.name)) u.form = r.path;   // 처음 올린 문서 파일을 양식으로 (직접 고른 뒤에는 바꾸지 않음)
+    } catch (e) { u.bad.push(f.name + ' (' + e.message + ')'); }
+    u.busy--;
+  }
+  drawRevFiles(id);
+}
+function drawRevFiles(id) {
+  const box = $('revFiles'); if (!box || shownId !== id) return;
+  const u = revOf(id), del = a => u.sending ? '' : ' <a href="#" ' + a + ' style="color:var(--bad)">[빼기]</a>';
+  box.innerHTML = u.files.map((f, i) => '<div>📎 ' + esc(f.name) + ' ' + (FORM_FILE.test(f.name)
+      ? '<label style="display:inline-flex;gap:5px;align-items:center;margin:0 8px;color:var(--text)"><input type="checkbox" data-form="' + i + '"' + (u.form === f.path ? ' checked' : '') + (u.sending ? ' disabled' : '') + '> 이 양식에 맞추기</label>' : '<span class="small">참고 자료</span>') + del('data-del="' + i + '"') + '</div>').join('') +
+    u.bad.map((n, i) => '<div style="color:var(--bad)">⚠ 올리지 못함: ' + esc(n) + del('data-bad="' + i + '"') + '</div>').join('') +
+    (u.busy ? '<div>⏳ 파일을 올리는 중…</div>' : '') +
+    (u.form ? '<div class="small">체크한 파일을 틀로 삼아 내용을 옮겨 채웁니다. 결과도 그 파일과 같은 형식으로 나옵니다.</div>' : '') +
+    (u.err ? '<div class="err">' + esc(u.err) + '</div>' : '');
+  box.querySelectorAll('[data-form]').forEach(c => c.onchange = () => { u.touched = true; u.form = c.checked ? u.files[+c.dataset.form].path : null; drawRevFiles(id); });
+  box.querySelectorAll('[data-del]').forEach(a => a.onclick = e => { e.preventDefault(); const [f] = u.files.splice(+a.dataset.del, 1); if (f.path === u.form) { u.form = null; u.touched = false; } drawRevFiles(id); });
+  box.querySelectorAll('[data-bad]').forEach(a => a.onclick = e => { e.preventDefault(); u.bad.splice(+a.dataset.bad, 1); drawRevFiles(id); });
+  $('revNote').readOnly = u.sending; $('revAdd').disabled = $('revBtn').disabled = u.sending || $('revBtn').hasAttribute('data-off');
+}
 
 $('submitBtn').onclick = async () => {
   $('fErr').textContent = '';
   try {
     const r = await post('/api/office/jobs', {title: $('fTitle').value, docType: $('fType').value, request: $('fReq').value, files: uploaded.map(u => u.path), remember: $('fRemember').checked, template: $('fTpl').value});
-    $('fTitle').value = ''; $('fReq').value = ''; uploaded = []; $('fList').innerHTML = '';
-    sel = r.id; selRev = null; await refresh(); startPoll();
+    $('fTitle').value = ''; $('fReq').value = ''; uploaded = []; $('fList').innerHTML = ''; formPicked = !!$('fTpl').value || $('fRemember').checked;   // 고른 값은 그대로 남으므로 계속 지킴
+    sel = r.id; selRev = null; startPoll(); await refresh().catch(() => {});
   } catch (e) { $('fErr').textContent = e.message; }
 };
 
@@ -313,6 +371,7 @@ $('tplFile').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   const name = prompt('양식 이름을 보고서 종류로 적어 주세요.\n예: 비가동보고, 주간보고, 회의록\n(요청 글에 이 말이 있으면 이 양식을 자동으로 씁니다)', f.name.replace(/\.pptx$/i, ''));
   if (!name || !name.trim()) return;
+  posting++;
   try {
     const up = await api('/api/upload?name=' + encodeURIComponent(f.name), {method:'POST', body: f});
     const send = replace => fetch('/api/office/templates', {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({file: up.path, name, replace})});
@@ -323,7 +382,7 @@ $('tplFile').onchange = async e => {
     }
     if (!res.ok) throw new Error(out.error || '등록하지 못했습니다.');
     await loadTemplates(); alert('양식을 등록했습니다: ' + out.name);
-  } catch (err) { alert(err.message); }
+  } catch (err) { alert(err.message); } finally { posting--; }
 };
 // ---------- 휴지통 · 백업 ----------
 function showBackup(b) {
@@ -348,7 +407,14 @@ $('bkNow').onclick = async () => {
   $('bkNow').disabled = false;
 };
 
-async function refresh() {
+// 앞 조회가 끝나기 전에 또 부르면 겹치지 않고, 끝난 뒤 한 번만 더 조회
+let refreshing = null, refreshAgain = false;
+function refresh() {
+  if (refreshing) { refreshAgain = true; return refreshing; }
+  refreshing = (async () => { do { refreshAgain = false; try { await refreshNow(); } catch (e) { if (!refreshAgain) throw e; } } while (refreshAgain); })().finally(() => { refreshing = null; });
+  return refreshing;
+}
+async function refreshNow() {
   const s = await api('/api/office/state');
   $('typeList').innerHTML = s.types.map(t => '<option value="' + esc(t) + '">').join('');
   drawJobs(s.jobs);
@@ -364,10 +430,74 @@ async function refresh() {
   if (sel) await showJob();
   if (!busy && poll) { clearInterval(poll); poll = null; }
 }
-function startPoll() { if (!poll) poll = setInterval(() => refresh().catch(() => {}), 2500); }
+function startPoll() { if (!poll) poll = setInterval(() => { if (!refreshing && !locked) refresh().catch(() => {}); }, 2500); }
+// ---------- 화면을 항상 최신으로 (이든 메인 화면과 같은 방식) ----------
+let locked = false, offline = false, pendingFull = false, bootFailed = false, screenVer = null, newVer = null, missed = 0, beating = false, lastUse = Date.now(), lastDay = new Date().toDateString();
+function fetchT(url, opt, ms) {
+  const ac = new AbortController(); setTimeout(() => ac.abort(), ms || 12000);
+  return fetch(url, {cache: 'no-store', ...opt, signal: ac.signal});
+}
+// 쓰던 글·첨부·열린 창이 있거나 최근 3분 안에 만졌으면 새로고침하지 않음
+const lastAuto = () => { try { return Number(sessionStorage.getItem('autoReload')) || 0; } catch { return 0; } };   // 자동 새로고침은 10분에 한 번까지
+const markAuto = () => { try { sessionStorage.setItem('autoReload', Date.now()); return true; } catch { return false; } };   // 시각을 남길 수 없으면 자동으로 하지 않음
+let formPicked = false;   // 양식이나 보관 여부만 골라 둔 상태도 쓰던 내용으로 봄
+for (const id of ['fTpl', 'fRemember']) $(id).addEventListener('change', () => { formPicked = true; });
+const canReload = () => !document.querySelector('dialog[open]') && !uploaded.length && !Object.values(revUp).some(u => u.busy || u.sending || u.files.length || u.bad.length || (u.note || '').trim()) && !posting && !formPicked && ![...document.querySelectorAll('textarea,input[type=text]')].some(e => e.value.trim()) && (bootFailed || Date.now() - lastUse > 180000) && Date.now() - lastAuto() > 600000;
+function renderLive() {
+  $('liveText').textContent = offline ? '이든과 연결이 끊겼습니다. 다시 연결하는 중…' : '새 화면이 준비됐습니다. 쉬는 때 자동으로 바뀝니다.';
+  $('liveBtn').hidden = offline; $('liveBar').hidden = locked || !(offline || newVer);
+}
+// 새로고침해도 보던 업무와 날짜 선택이 이어지게 함
+function reloadKeep() { try { sessionStorage.setItem('officeView', JSON.stringify({sel, selRev, day: $('dayFilter').value})); } catch {} location.reload(); }
+$('liveBtn').onclick = reloadKeep;
+function showLock() {
+  if (locked) return; locked = true; $('lockErr').textContent = ''; $('lockPin').value = '';
+  if (!$('lockDlg').open) $('lockDlg').showModal();
+  renderLive(); setTimeout(() => $('lockPin').focus(), 50);
+}
+function hideLock() { if (!locked) return; locked = false; $('lockDlg').close(); $('lockPin').value = ''; beat(true); }
+$('lockDlg').addEventListener('cancel', e => e.preventDefault());
+$('lockDlg').addEventListener('close', () => { if (locked) $('lockDlg').showModal(); });
+$('lockPin').addEventListener('input', () => { const p = $('lockPin'); p.value = p.value.replace(/\D/g, ''); if (p.value.length === 4) sendPin(); });
+let pinBusy = false;
+$('lockForm').addEventListener('submit', e => { e.preventDefault(); sendPin(); });
+async function sendPin() {
+  if (pinBusy || $('lockPin').value.length !== 4) return; pinBusy = true;
+  try {
+    const r = await fetchT('/api/pin', {method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify({pin: $('lockPin').value})});
+    if (r.ok) hideLock();
+    else { const j = await r.json().catch(() => ({})); $('lockErr').textContent = j.error || '확인하지 못했습니다.'; $('lockPin').value = ''; $('lockPin').focus(); }
+  } catch { $('lockErr').textContent = '이든에 연결할 수 없습니다. 잠시 후 다시 입력해 주세요.'; $('lockPin').value = ''; }
+  finally { pinBusy = false; }
+}
+async function beat(full) {
+  if (beating) { if (full) pendingFull = true; return; }
+  beating = true;
+  try {
+    const r = await fetchT('/api/info');
+    if (r.status === 401) return;
+    if (!r.ok) throw new Error('info ' + r.status);
+    const i = await r.json(), back = offline;
+    missed = 0; offline = false;
+    if (i.locked) { showLock(); return; }
+    if (locked) hideLock();
+    if (screenVer === null) screenVer = i.version;
+    newVer = bootFailed || i.version !== screenVer ? i.version : null;
+    if (newVer && canReload() && markAuto()) { reloadKeep(); return; }
+    const day = new Date().toDateString();
+    if (full || back || day !== lastDay) { lastDay = day; refresh().catch(() => {}); }
+  } catch { if (screenVer === null) bootFailed = true; if (++missed >= 2) offline = true; }   // 처음부터 연결이 안 됐으면 저장된 옛 화면일 수 있음
+  finally { beating = false; renderLive(); if (pendingFull) { pendingFull = false; beat(true); } }
+}
+beat(); setInterval(() => { if (!document.hidden) beat(); }, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) beat(true); });
+addEventListener('pageshow', e => { if (e.persisted) beat(true); });
+addEventListener('online', () => beat(true));
+for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchmove']) addEventListener(ev, () => { lastUse = Date.now(); }, {passive: true, capture: true});
+
 // 쉬는 동안에도 가끔 확인해서, 이든 화면에서 맡긴 업무가 시작되면 바로 보여줌
 setInterval(async () => {
-  if (poll) return;
+  if (poll || refreshing || locked) return;
   try { const s = await api('/api/office/state'); if (s.jobs.some(j => j.status === 'working' || j.status === 'queued')) { startPoll(); refresh().catch(() => {}); } } catch {}
 }, 8000);
 
@@ -421,7 +551,8 @@ $('now').onclick = () => {
 };
 
 async function showJob() {
-  let j; try { j = await api('/api/office/jobs/' + sel); } catch { return; }
+  const want = sel; let j; try { j = await api('/api/office/jobs/' + want); } catch { return; }
+  if (want !== sel) return;
   const revs = j.revs || [];
   if (!selRev || !revs.find(r => r.rev === selRev)) { const last = revs[revs.length - 1]; selRev = last ? last.rev : null; }
   const rec = revs.find(r => r.rev === selRev);
@@ -442,8 +573,12 @@ async function showJob() {
   }
   if (rec) {
     if (rec.note) h += '<div class="small">수정 요청: ' + esc(rec.note) + '</div>';
+    if (rec.form) h += '<div class="small">📐 맞춘 양식: ' + esc(rec.form.replace(/^rev\d+_/, '')) + '</div>';
+    if (rec.files && rec.files.length) h += '<div class="small">📎 함께 첨부: ' + rec.files.map(esc).join(', ') + '</div>';
     if (rec.state === 'report' || rec.pages.length) {
       h += '<div class="report">' + esc(rec.report || '') + '</div>';
+      if (rec.formErr) h += '<div class="small" style="color:var(--bad)">⚠ 양식과 같은지 프로그램으로 비교하지 못했습니다. 그림으로 직접 확인해 주세요.</div>';
+      if (rec.formDiff) h += '<div class="report" style="border-color:var(--bad)">⚠ 양식과 달라진 점\n' + esc(rec.formDiff) + '</div>';
       h += '<div class="viewer">' + rec.pages.map(p => '<img loading="lazy" src="/api/office/jobs/' + j.id + '/img/' + rec.rev + '/' + p + '">').join('') + '</div>';
       h += '<div class="small" style="margin-top:6px">※ 보고는 이미지로만 보여드립니다. 파일은 아래에서 요청하거나 승인할 때만 받을 수 있습니다.</div>';
       if (j.status === 'hold') h += '<div class="small" style="color:#c9a3ff">⏸ 보류 중' + (j.hold && j.hold.note ? ' — ' + esc(j.hold.note) : '') + '</div>';
@@ -451,57 +586,74 @@ async function showJob() {
         '<button class="ok" id="apBtn" ' + (working ? 'disabled' : '') + '>최종 승인 (' + rec.rev.toUpperCase() + ' 확정·기억서랍 보관)</button>' +
         (j.status === 'report' ? '<button id="holdBtn">보류</button>' : j.status === 'hold' ? '<button id="unholdBtn">보류 해제</button>' : '') +
         '<button id="dlBtn">' + (rec.approved ? '승인본 다운로드' : '다운로드 요청 (임시본)') + '</button></div>';
-      h += '<div class="actions"><textarea id="revNote" style="min-height:70px;flex:1;min-width:240px" placeholder="수정할 내용을 적어 주세요. 예: 3번 안건 담당자를 김과장으로 바꾸고 표 글자를 키워줘"></textarea>' +
-        '<button class="pri" id="revBtn" ' + (working ? 'disabled' : '') + '>수정 요청 → 다음 REV</button></div>';
+      h += '<div id="revBox"><div class="actions"><textarea id="revNote" style="min-height:70px;flex:1;min-width:240px" placeholder="수정할 내용을 적어 주세요. 예: 3번 안건 담당자를 김과장으로 바꾸고 표 글자를 키워줘"></textarea>' +
+        '<button class="pri" id="revBtn" ' + (working ? 'disabled data-off' : '') + '>수정 요청 → 다음 REV</button></div>' +
+        '<div class="actions"><button type="button" id="revAdd" ' + (working ? 'disabled' : '') + '>📎 양식·자료 첨부</button><input type="file" id="revFile" multiple hidden></div><div class="files" id="revFiles"></div></div>';
     }
   }
   if (j.id + h === lastDetail) return; // 바뀐 것이 없으면 다시 그리지 않음 (입력 중 커서·애니메이션 유지)
   lastDetail = j.id + h;
-  const keep = { note: ($('revNote') || {}).value };
   $('detail').innerHTML = h; tickTimes();
-  if ($('revNote') && keep.note) $('revNote').value = keep.note;
+  shownId = j.id;
+  if ($('revNote')) {
+    const u = revOf(j.id);
+    $('revNote').value = u.note; $('revNote').oninput = e => { u.note = e.target.value; };
+    $('revAdd').onclick = () => $('revFile').click();
+    $('revFile').onchange = e => { const list = [...e.target.files]; e.target.value = ''; addRevFiles(j.id, list); };
+    drawRevFiles(j.id);
+  }
   $('detail').querySelectorAll('.tab').forEach(t => t.onclick = () => { selRev = t.dataset.rev; showJob(); });
   $('detail').querySelectorAll('.viewer img').forEach(i => i.onclick = () => { $('zoomImg').src = i.src; $('zoom').style.display = 'block'; });
   if ($('contBtn')) $('contBtn').onclick = async () => {
     const note = prompt('오늘 이어서 할 일을 적어 주세요.\n(원래 업무는 그대로 두고, 오늘 날짜의 새 업무를 만듭니다)', '이전 내용을 오늘 날짜 기준으로 갱신해 줘');
     if (!note || !note.trim()) return;
-    try { const r = await post('/api/office/jobs/' + j.id + '/continue', {note}); sel = r.id; selRev = null; $('dayFilter').value = ''; await refresh(); startPoll(); } catch (e) { alert(e.message); }
+    try { const r = await post('/api/office/jobs/' + j.id + '/continue', {note}); sel = r.id; selRev = null; $('dayFilter').value = ''; startPoll(); await refresh().catch(() => {}); } catch (e) { alert(e.message); }
   };
   if ($('delBtn')) $('delBtn').onclick = async () => {
     if (!confirm('"' + j.title + '" 업무를 삭제할까요?\n\n목록에서 사라지고 사무실의 휴지통 폴더로 옮겨집니다.\n기억서랍에 보관한 확정본은 남습니다.')) return;
     try {
-      await post('/api/office/jobs/' + j.id + '/delete');
+      await post('/api/office/jobs/' + j.id + '/delete'); delete revUp[j.id];
       sel = null; selRev = null; lastDetail = ''; $('detail').innerHTML = '<div class="small">업무를 삭제했습니다.</div>';
       await refresh();
     } catch (e) { alert(e.message); }
   };
-  $('detail').querySelectorAll('[data-fmt]').forEach(b => b.onclick = async () => { try { await post('/api/office/jobs/' + j.id + '/format', {format: b.dataset.fmt}); startPoll(); refresh(); } catch (e) { alert(e.message); } });
-  if ($('retryBtn')) $('retryBtn').onclick = async () => { await post('/api/office/jobs/' + j.id + '/retry'); startPoll(); refresh(); };
+  $('detail').querySelectorAll('[data-fmt]').forEach(b => b.onclick = async () => { try { await post('/api/office/jobs/' + j.id + '/format', {format: b.dataset.fmt}); startPoll(); refresh().catch(() => {}); } catch (e) { alert(e.message); } });
+  if ($('retryBtn')) $('retryBtn').onclick = async () => { try { await post('/api/office/jobs/' + j.id + '/retry'); startPoll(); refresh().catch(() => {}); } catch (e) { alert(e.message); } };
   if ($('revBtn')) $('revBtn').onclick = async () => {
-    try { await post('/api/office/jobs/' + j.id + '/revise', {note: $('revNote').value}); selRev = null; startPoll(); refresh(); } catch (e) { alert(e.message); }
+    const u = revOf(j.id);
+    if (u.busy) return alert('파일을 올리는 중입니다. 잠시 후 다시 눌러 주세요.');
+    if (u.sending) return;
+    if (u.bad.length) return alert('올리지 못한 파일이 있습니다. 다시 첨부하거나 [빼기]를 눌러 주세요.');
+    const note = u.note.trim() || (u.form ? '첨부한 양식에 맞춰 다시 작성해 줘' : '');
+    u.sending = true; u.err = ''; drawRevFiles(j.id);
+    try {
+      await post('/api/office/jobs/' + j.id + '/revise', {note, files: u.files.map(f => f.path), form: u.form});
+      delete revUp[j.id]; if (sel === j.id) selRev = null; startPoll(); refresh().catch(() => {});
+    } catch (e) { u.sending = false; u.err = e.message; drawRevFiles(j.id); alert(e.message); }
   };
   if ($('apBtn')) $('apBtn').onclick = async () => {
     if (!confirm(rec.rev.toUpperCase() + '을(를) 최종 승인하고 기억서랍에 확정본으로 보관할까요?')) return;
-    try { await post('/api/office/jobs/' + j.id + '/approve', {rev: Number(rec.n)}); refresh(); } catch (e) { alert(e.message); }
+    try { await post('/api/office/jobs/' + j.id + '/approve', {rev: Number(rec.n)}); refresh().catch(() => {}); } catch (e) { alert(e.message); }
   };
   if ($('holdBtn')) $('holdBtn').onclick = async () => {
     const note = prompt('보류 사유를 적어 주세요. (비워 두어도 됩니다)', '');
     if (note === null) return;
-    try { await post('/api/office/jobs/' + j.id + '/hold', {note}); refresh(); } catch (e) { alert(e.message); }
+    try { await post('/api/office/jobs/' + j.id + '/hold', {note}); refresh().catch(() => {}); } catch (e) { alert(e.message); }
   };
   if ($('unholdBtn')) $('unholdBtn').onclick = async () => {
-    try { await post('/api/office/jobs/' + j.id + '/hold', {off: true}); refresh(); } catch (e) { alert(e.message); }
+    try { await post('/api/office/jobs/' + j.id + '/hold', {off: true}); refresh().catch(() => {}); } catch (e) { alert(e.message); }
   };
   if ($('dlBtn')) $('dlBtn').onclick = async () => {
     try { const r = await post('/api/office/jobs/' + j.id + '/download', {rev: Number(rec.n)}); location.href = r.url; } catch (e) { alert(e.message); }
   };
 }
 $('zoom').onclick = () => { $('zoom').style.display = 'none'; };
-$('rulesBtn').onclick = async () => { const r = await api('/api/office/rules'); $('rulesTxt').value = r.text; $('rulesDlg').showModal(); };
+$('rulesBtn').onclick = async () => { const r = await api('/api/office/rules'); $('rulesTxt').value = r.text; if (!locked) $('rulesDlg').showModal(); };
 $('rulesClose').onclick = () => $('rulesDlg').close();
 $('rulesSave').onclick = async () => { await post('/api/office/rules', {text: $('rulesTxt').value}); $('rulesDlg').close(); };
 
 if (/^#[\w-]+$/.test(location.hash)) sel = location.hash.slice(1);
+try { const v = JSON.parse(sessionStorage.getItem('officeView')); sessionStorage.removeItem('officeView'); if (v) { if (v.sel) { sel = v.sel; selRev = v.selRev; } dayWant = v.day || ''; } } catch {}
 refresh().then(() => startPoll()).catch(e => { $('detail').innerHTML = '<div class="err">사무실에 연결하지 못했습니다: ' + esc(e.message) + '</div>'; });
 </script>
 <script>

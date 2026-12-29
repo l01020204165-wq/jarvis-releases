@@ -23,6 +23,7 @@ if ($ext -eq '.pdf') {
 elseif ($ext -in '.pptx', '.ppt') {
   $app = New-Object -ComObject PowerPoint.Application
   try {
+    $app.AutomationSecurity = 3                    # 매크로 차단. 차단하지 못하면 파일을 열지 않고 멈춤
     $p = $app.Presentations.Open($In, -1, 0, 0)   # ReadOnly, Untitled, WithWindow=false
     $p.SaveAs($pdf, 32)                            # ppSaveAsPDF
     $p.Close()
@@ -32,6 +33,7 @@ elseif ($ext -in '.xlsx', '.xlsm', '.xls') {
   $app = New-Object -ComObject Excel.Application
   $app.Visible = $false; $app.DisplayAlerts = $false
   try {
+    $app.AutomationSecurity = 3                    # 매크로 차단. 차단하지 못하면 파일을 열지 않고 멈춤
     $wb = $app.Workbooks.Open($In, 0, $true)       # ReadOnly
     foreach ($ws in $wb.Worksheets) {
       try {
@@ -49,6 +51,7 @@ elseif ($ext -in '.docx', '.doc') {
   $app = New-Object -ComObject Word.Application
   $app.Visible = $false; $app.DisplayAlerts = 0
   try {
+    $app.AutomationSecurity = 3                    # 매크로 차단. 차단하지 못하면 파일을 열지 않고 멈춤
     $d = $app.Documents.Open($In, $false, $true)   # ReadOnly
     $d.ExportAsFixedFormat($pdf, 17)               # wdExportFormatPDF
     $d.Close($false)
