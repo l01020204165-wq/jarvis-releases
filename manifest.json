@@ -1,11 +1,9 @@
 {
-  "version": "3.24.0",
-  "date": "2026-12-29",
+  "version": "3.26.0",
+  "date": "2027-01-02",
   "notes": [
-    "AI 사무실 수정 요청에 양식·자료 파일 첨부",
-    "첨부한 엑셀·PPT·워드 틀에 맞춰 이전 내용을 옮겨 채움",
-    "틀이 달라진 곳이 있으면 화면에 표시",
-    "작업 도중 이든이 다시 켜져도 직원이 겹쳐 일하지 않음"
+    "음성 대답을 첫 문장부터 바로 읽음",
+    "말 끝 대기 단축, PC 음성 인식 GPU 사용"
   ],
   "base": "app/",
   "files": {
@@ -29,7 +27,7 @@
     "backup.js": "879e26dc5e41a40ffc34ac30232b6a54e6331826a2e7621e52cf9209e0ecdbb7",
     "quick.js": "64554a96a4ba2c3ece71279051fd2b1cc6c3748401cced73a36029c23867ac17",
     "stt.js": "f72f6e69e95f7d40b066742a5fe08e0d9d28af7122995417ad9c1c3a4ada9fd3",
-    "stt_worker.py": "ac5f696e4880402ef629f2f9a45597aacb0695e0ad747ffc75ab30afbc3af220",
+    "stt_worker.py": "fed25a0739af4c3cc0f1e2ef7a715208625f16a52c4cc47c1d2b96d8986ab764",
     "tts.js": "f690bf5b6296033bb7a2d8e380266fa8eb1df3170c3003c8f8796c49d9e0f4db",
     "tts_worker.py": "f42a09ec082f9692b3b29a055db2bd6d3fd90555e448db00a5ce4c5fd7184fef",
     "office-render.ps1": "0f8b6645b1393383cfbf738cd134bb93838f6f7eaef4c361a7e1adc7fd84007c",
@@ -41,9 +39,9 @@
     "public/apple-touch-icon.png": "4fe4d6f4bc70ef05642bc607b0622df30e1d5084a943a73948f221a92aadf80f",
     "public/icon-192.png": "4db91bdf88da4624ac8dc9d6aeeeb4723b156e1b38d2b2bfe52056201adf468d",
     "public/icon-512.png": "e8de66017406682a75d7320809d47b40c07559154ce442a8cd22eb44a13fb318",
-    "public/index.html": "6c2f0a42f3b318ee38f7de891ed72c6e02949de8d58030f386da58a4445526e5",
+    "public/index.html": "3346f8b12bd10aef96a191163af37c40d0bf88080bf09972d3af3ab77df6ca4f",
     "public/jarvis.ico": "c4b69d30903532c812a672259de3ee3ece39e91d7b3bbddeb2b044203d7f1312",
-    "public/manifest.webmanifest": "a86d40b099245531e2fe3912b5495f1d070a51eacaf35c28ff8d0b3dae3e67ca",
+    "public/manifest.webmanifest": "1e4f38ab2d981fca0b01c11066b7f8a9624cb44a5c55118ab6a3269cff4a673b",
     "public/office.html": "50369cd9080d2c3b1207998c138f77cc246bbf8077a8751103050e6293738c14",
     "public/office3d.js": "f1c0f546f674be07e22776f04574e6b49f4732e550a720c1c10ccfe08882c697",
     "public/sw.js": "9c490825092da24f0d942e5683cca396be782c12a95009c8eaeee368279b502f",

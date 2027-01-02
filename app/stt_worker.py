@@ -14,7 +14,13 @@ def out(o):
 NAME = os.environ.get("JARVIS_STT_MODEL", "small")
 PROMPT = "이든, 일정, 메일, 사무실, 브리핑, 회의록, 엑셀, 파워포인트, 보고서."
 
+# Ollama 가 설치돼 있으면 그 안의 GPU 라이브러리를 빌려 씀 (없으면 지금처럼 CPU 로 인식)
+CUDA = os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "Ollama", "lib", "ollama", "cuda_v12")
+if os.path.isfile(os.path.join(CUDA, "cublas64_12.dll")):
+    os.environ["PATH"] = os.environ.get("PATH", "") + os.pathsep + CUDA
+
 try:
+    import numpy as np
     from faster_whisper import WhisperModel
 except Exception as e:  # 모듈이 없으면 조용히 '사용 불가'로 알림
     out({"fatal": "faster_whisper 없음: " + str(e)[:150]})
@@ -29,7 +35,10 @@ def load(devices):
     global model, dev, err
     for d, ct in devices:
         try:
-            model = WhisperModel(NAME, device=d, compute_type=ct, local_files_only=True)
+            m = WhisperModel(NAME, device=d, compute_type=ct, local_files_only=True)
+            # 모델은 열려도 GPU 라이브러리가 없으면 실제 인식에서 실패하므로, 빈 소리로 한 번 돌려 확인
+            list(m.transcribe(np.zeros(16000, dtype=np.float32), language="ko", beam_size=1)[0])
+            model = m
             dev = d
             return True
         except Exception as e:  # 다음 장치로

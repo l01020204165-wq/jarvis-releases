@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0d0204">
+<meta name="theme-color" content="#030609">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,18 +14,18 @@
 <title>EDEN</title>
 <style>
   :root{
-    --bg:#0d0204; --panel:rgba(60,10,10,.35); --line:rgba(255,70,60,.35);
-    --cyan:#ff3b30; --cyan2:#ff9a8f; --text:#ffe6e1; --dim:#a67c78; --warn:#ffb84d;
+    --bg:#030609; --panel:rgba(12,27,43,.35); --line:rgba(201,232,255,.35);
+    --cyan:#c7e8ff; --cyan2:#d8efff; --text:#e7f5ff; --dim:#dff2ff; --warn:#ffb84d;
   }
   *{box-sizing:border-box}
-  body{--accent:#ff3b30;--accent-rgb:255,59,48;transition:--accent .6s}
-  body[data-state=listening]{--accent:#ff5f4b;--accent-rgb:255,95,75}
-  body[data-state=thinking]{--accent:#ffb228;--accent-rgb:255,178,40}
-  body[data-state=search]{--accent:#ff5a28;--accent-rgb:255,90,40}
-  body[data-state=file]{--accent:#ffd25a;--accent-rgb:255,210,90}
-  body[data-state=speaking]{--accent:#ff463c;--accent-rgb:255,70,60}
-  body[data-state=error]{--accent:#be1edc;--accent-rgb:190,30,220}
-  body[data-state=offline]{--accent:#6e5a5a;--accent-rgb:110,90,90}
+  body{--accent:#cfeaff;--accent-rgb:207,234,255;transition:--accent .6s}
+  body[data-state=listening]{--accent:#78e2ff;--accent-rgb:120,226,255}
+  body[data-state=thinking]{--accent:#ffd682;--accent-rgb:255,214,130}
+  body[data-state=search]{--accent:#8fd0ff;--accent-rgb:143,208,255}
+  body[data-state=file]{--accent:#ffe0a0;--accent-rgb:255,224,160}
+  body[data-state=speaking]{--accent:#dff1ff;--accent-rgb:223,241,255}
+  body[data-state=error]{--accent:#ff7a7a;--accent-rgb:255,122,122}
+  body[data-state=offline]{--accent:#7f8d99;--accent-rgb:127,141,153}
   #bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
   .app{position:relative;z-index:1}
   @keyframes msgIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -35,9 +35,9 @@
   html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
     font-family:"Segoe UI","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;overflow:hidden}
   body{background:
-    radial-gradient(circle at 50% 40%,rgba(160,14,14,.18),transparent 60%),
-    repeating-linear-gradient(0deg,rgba(255,59,48,.03) 0 1px,transparent 1px 40px),
-    repeating-linear-gradient(90deg,rgba(255,59,48,.03) 0 1px,transparent 1px 40px),var(--bg)}
+    radial-gradient(circle at 50% 40%,rgba(194,230,255,.18),transparent 60%),
+    repeating-linear-gradient(0deg,rgba(199,232,255,.03) 0 1px,transparent 1px 40px),
+    repeating-linear-gradient(90deg,rgba(199,232,255,.03) 0 1px,transparent 1px 40px),var(--bg)}
   .app{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;height:100%;height:100dvh;max-width:1200px;margin:0 auto;
     padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
   header{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;letter-spacing:.2em;color:var(--dim)}
@@ -73,7 +73,7 @@
   .tele.tl::before{left:-6px;top:-6px;border-left-width:1px;border-top-width:1px}.tele.tr::before{right:-6px;top:-6px;border-right-width:1px;border-top-width:1px}
   .tele.bl::before{left:-6px;bottom:-6px;border-left-width:1px;border-bottom-width:1px}.tele.br::before{right:-6px;bottom:-6px;border-right-width:1px;border-bottom-width:1px}
   @media (max-width:760px){.tele{display:none}}
-  .log{background:linear-gradient(180deg,rgba(48,4,4,.45),rgba(26,2,2,.55));border:1px solid rgba(var(--accent-rgb),.35);border-radius:6px;overflow-y:auto;padding:14px;min-height:0;
+  .log{background:linear-gradient(180deg,rgba(10,22,35,.45),rgba(5,12,19,.55));border:1px solid rgba(var(--accent-rgb),.35);border-radius:6px;overflow-y:auto;padding:14px;min-height:0;
     box-shadow:inset 0 0 30px rgba(var(--accent-rgb),.07),0 0 18px rgba(var(--accent-rgb),.08);backdrop-filter:blur(3px);transition:border-color .6s,box-shadow .6s;
     scrollbar-width:thin;scrollbar-color:rgba(var(--accent-rgb),.4) transparent}
   .msg{animation:msgIn .35s ease-out}
@@ -89,53 +89,53 @@
   .tools div::before{content:"▸ ";color:var(--cyan)}
   footer{display:flex;gap:8px}
   .update-bar{position:fixed;z-index:20;left:50%;transform:translateX(-50%);top:max(10px,env(safe-area-inset-top));display:none;align-items:center;gap:10px;
-    background:#2a0a0a;border:1px solid var(--cyan);border-radius:8px;padding:8px 10px 8px 14px;box-shadow:0 0 24px rgba(255,59,48,.35);font-size:13px;max-width:calc(100vw - 24px)}
+    background:#08131e;border:1px solid var(--cyan);border-radius:8px;padding:8px 10px 8px 14px;box-shadow:0 0 24px rgba(199,232,255,.35);font-size:13px;max-width:calc(100vw - 24px)}
   .update-bar.show{display:flex}
   .update-bar b{color:var(--cyan)}
-  .update-bar button{background:var(--cyan);color:#180202;border:none;border-radius:5px;padding:6px 12px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .update-bar button{background:var(--cyan);color:#050b11;border:none;border-radius:5px;padding:6px 12px;font-weight:700;cursor:pointer;white-space:nowrap}
   .update-bar button.later{background:none;color:var(--dim);font-weight:400;padding:6px 4px}
   .attach-bar{display:none;gap:8px;flex-wrap:wrap;padding:0 0 8px}
   .attach-bar.show{display:flex}
-  .chip{display:flex;align-items:center;gap:6px;background:rgba(255,59,48,.08);border:1px solid var(--line);border-radius:6px;padding:4px 6px 4px 4px;font-size:12px;max-width:220px}
+  .chip{display:flex;align-items:center;gap:6px;background:rgba(199,232,255,.08);border:1px solid var(--line);border-radius:6px;padding:4px 6px 4px 4px;font-size:12px;max-width:220px}
   .chip img,.chip .ic{width:36px;height:36px;object-fit:cover;border-radius:4px;flex:none;display:flex;align-items:center;justify-content:center;background:#02202e;font-size:18px}
   .chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .chip button{background:none;border:none;color:var(--dim);font-size:16px;cursor:pointer;padding:0 2px}
   .thumbs{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
   .thumbs img{max-width:140px;max-height:140px;border-radius:6px;border:1px solid var(--line)}
   .thumbs .f{font-size:12px;color:var(--cyan2);border:1px solid var(--line);border-radius:6px;padding:4px 8px}
-  .app.drag .log{border-color:var(--cyan);box-shadow:0 0 24px rgba(255,59,48,.35)}
-  footer textarea{flex:1;resize:none;font-family:inherit;line-height:1.4;max-height:160px;overflow-y:auto;width:0;background:rgba(45,8,8,.6);border:1px solid var(--line);color:var(--text);padding:12px 14px;border-radius:6px;font-size:16px;outline:none;min-width:0}
+  .app.drag .log{border-color:var(--cyan);box-shadow:0 0 24px rgba(199,232,255,.35)}
+  footer textarea{flex:1;resize:none;font-family:inherit;line-height:1.4;max-height:160px;overflow-y:auto;width:0;background:rgba(9,20,32,.6);border:1px solid var(--line);color:var(--text);padding:12px 14px;border-radius:6px;font-size:16px;outline:none;min-width:0}
   footer textarea:focus{border-color:var(--accent);box-shadow:0 0 14px rgba(var(--accent-rgb),.35)}
-  footer input{flex:1;width:0;background:rgba(45,8,8,.6);border:1px solid var(--line);color:var(--text);padding:12px 14px;border-radius:6px;font-size:16px;outline:none;min-width:0}
+  footer input{flex:1;width:0;background:rgba(9,20,32,.6);border:1px solid var(--line);color:var(--text);padding:12px 14px;border-radius:6px;font-size:16px;outline:none;min-width:0}
   footer input:focus{border-color:var(--accent);box-shadow:0 0 14px rgba(var(--accent-rgb),.35)}
-  .btn{background:rgba(255,59,48,.1);border:1px solid var(--cyan);color:var(--cyan);border-radius:6px;padding:0 16px;min-width:52px;min-height:48px;cursor:pointer;font-size:20px;touch-action:manipulation}
+  .btn{background:rgba(199,232,255,.1);border:1px solid var(--cyan);color:var(--cyan);border-radius:6px;padding:0 16px;min-width:52px;min-height:48px;cursor:pointer;font-size:20px;touch-action:manipulation}
   .btn{transition:.2s}
-  .btn.on{background:var(--accent);border-color:var(--accent);color:#180202;box-shadow:0 0 18px var(--accent)}
-  dialog{background:#1c0707;color:var(--text);border:1px solid var(--cyan);border-radius:8px;width:min(440px,92vw)}
+  .btn.on{background:var(--accent);border-color:var(--accent);color:#050b11;box-shadow:0 0 18px var(--accent)}
+  dialog{background:#060d14;color:var(--text);border:1px solid var(--cyan);border-radius:8px;width:min(440px,92vw)}
   dialog::backdrop{background:rgba(0,0,0,.6)}
   dialog label{display:block;font-size:12px;color:var(--dim);margin:12px 0 4px;letter-spacing:.1em}
   dialog .row{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px}
   dialog small{color:var(--dim);display:block;margin-top:6px;line-height:1.5;word-break:break-all}
   dialog menu{display:flex;justify-content:flex-end;gap:8px;padding:0;margin:16px 0 0}
-  dialog input[type=text]{width:100%;background:#190204;border:1px solid var(--line);color:var(--text);padding:10px;border-radius:4px;font-size:16px}
+  dialog input[type=text]{width:100%;background:#050b12;border:1px solid var(--line);color:var(--text);padding:10px;border-radius:4px;font-size:16px}
   dialog{max-height:88vh;overflow-y:auto}
-  #lockDlg::backdrop{background:#0d0204}
-  #lockDlg input{width:100%;font-size:28px;letter-spacing:.5em;text-align:center;padding:10px 0 10px .5em;margin-top:14px;background:#190204;border:1px solid var(--cyan);border-radius:6px;color:var(--text)}
+  #lockDlg::backdrop{background:#030609}
+  #lockDlg input{width:100%;font-size:28px;letter-spacing:.5em;text-align:center;padding:10px 0 10px .5em;margin-top:14px;background:#050b12;border:1px solid var(--cyan);border-radius:6px;color:var(--text)}
   .pill{display:inline-block;background:rgba(var(--accent-rgb),.12);border:1px solid rgba(var(--accent-rgb),.6);color:var(--accent);border-radius:5px;padding:4px 10px;font-size:13px;cursor:pointer;text-decoration:none;margin:4px 0}
   .guide .steps{padding-left:20px;margin:10px 0;font-size:14px;line-height:1.6}
   .guide .steps > li{margin:0 0 10px}
   .guide .steps ul{padding-left:16px;margin:4px 0;font-size:13px}
   .guide .tips{list-style:"› ";font-size:13px}
-  .guide code{background:#190204;border:1px solid var(--line);border-radius:4px;padding:2px 6px;color:var(--cyan2);word-break:break-all;font-size:12px}
+  .guide code{background:#050b12;border:1px solid var(--line);border-radius:4px;padding:2px 6px;color:var(--cyan2);word-break:break-all;font-size:12px}
   .guide .copyrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:6px 0}
   .guide .dim{color:var(--dim);font-size:12px}
   .warnbox{background:rgba(255,184,77,.1);border:1px solid rgba(255,184,77,.5);color:var(--warn);border-radius:6px;padding:8px 10px;font-size:13px;margin:10px 0;line-height:1.5}
   dialog menu button{background:none;border:1px solid var(--cyan);color:var(--cyan);padding:6px 14px;border-radius:4px;cursor:pointer}
 
-  #boot{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#080102;cursor:pointer;transition:opacity .45s}
+  #boot{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#020406;cursor:pointer;transition:opacity .45s}
   #boot.out{opacity:0;pointer-events:none}
   #boot .ring{width:130px;height:130px;border-radius:50%;border:3px solid transparent;border-top-color:var(--cyan);border-bottom-color:var(--cyan);
-    box-shadow:0 0 30px rgba(255,59,48,.5),inset 0 0 30px rgba(255,59,48,.35);animation:bootSpin 1.2s linear infinite}
+    box-shadow:0 0 30px rgba(199,232,255,.5),inset 0 0 30px rgba(199,232,255,.35);animation:bootSpin 1.2s linear infinite}
   @keyframes bootSpin{to{transform:rotate(360deg)}}
   @media (prefers-reduced-motion: reduce){#boot .ring{animation:none}}
   #boot b{color:var(--cyan);font-size:22px;letter-spacing:.55em;text-shadow:0 0 18px var(--cyan)}
@@ -145,7 +145,7 @@
 
   /* ===== IRON MAN HUD 개편 ===== */
   body::after{content:"";position:fixed;inset:0;z-index:30;pointer-events:none;opacity:.55;
-    background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 58%,rgba(10,1,1,.75) 100%)}
+    background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 58%,rgba(2,4,7,.75) 100%)}
   .app{max-width:none;padding-left:max(18px,env(safe-area-inset-left));padding-right:max(18px,env(safe-area-inset-right))}
   header b{font-size:18px;text-shadow:0 0 18px rgba(var(--accent-rgb),.9),0 0 40px rgba(var(--accent-rgb),.45)}
   header button.ping{border-color:var(--warn);color:var(--warn);animation:flash 1.1s infinite}
@@ -157,20 +157,14 @@
   .status{bottom:2px;font-size:13px}
   .caption{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);width:min(780px,96%);height:96px;cursor:pointer;
     padding:10px 18px 8px;overflow:hidden;
-    background:linear-gradient(180deg,rgba(60,5,5,.42),rgba(24,2,2,.5));border:1px solid rgba(var(--accent-rgb),.4);
+    background:linear-gradient(180deg,rgba(12,27,43,.42),rgba(5,11,17,.5));border:1px solid rgba(var(--accent-rgb),.4);
     clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px));backdrop-filter:blur(4px);
     box-shadow:0 0 24px rgba(var(--accent-rgb),.14);transition:border-color .6s}
   .caption:hover{border-color:var(--accent)}
   .caption .cw{font-size:10px;letter-spacing:.35em;color:var(--accent);display:flex;justify-content:space-between;margin-bottom:4px;transition:color .6s}
   .caption .cw em{font-style:normal;color:var(--dim);letter-spacing:.15em}
   .caption .ct{font-size:14px;line-height:1.5;color:var(--text);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap;word-break:break-word}
-  .side{position:absolute;top:46%;transform:translateY(-50%);width:222px;padding:12px 14px;font-size:11px;letter-spacing:.12em;color:var(--dim);
-    background:linear-gradient(180deg,rgba(54,5,5,.42),rgba(24,2,2,.38));border:1px solid rgba(var(--accent-rgb),.3);backdrop-filter:blur(3px);
-    clip-path:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px));transition:border-color .6s}
-  .side.l{left:0}.side.r{right:0}
-  @media (max-width:1180px){.side{display:none}}
-  .side h4{margin:0 0 10px;font-size:11px;letter-spacing:.32em;color:var(--accent);font-weight:600;display:flex;justify-content:space-between;transition:color .6s}
-  .side h4 span{color:var(--dim);letter-spacing:.1em;font-weight:400}
+  @media (max-width:1px){.side{display:none}}
   .jb{display:block;padding:7px 0;border-top:1px dashed rgba(var(--accent-rgb),.22);cursor:pointer;color:var(--text);letter-spacing:.02em;font-size:12px;text-decoration:none}
   .jb:hover{color:var(--accent)}
   .jb .jt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -184,9 +178,9 @@
   #vizCard.on{display:block}
   #vizCard .vh{display:flex;justify-content:space-between;align-items:center;font-size:11px;letter-spacing:.25em;color:var(--accent);padding:0 2px 6px}
   #vizCard .vh button{background:none;border:1px solid rgba(var(--accent-rgb),.5);color:var(--accent);cursor:pointer;padding:2px 9px;letter-spacing:.1em}
-  #vizCard img{display:block;width:100%;cursor:zoom-in;background:#260b0b}
+  #vizCard img{display:block;width:100%;cursor:zoom-in;background:#08111b}
   .vizchip{display:inline-block;margin:4px 0;cursor:pointer}
-  .vizchip+img.viz{display:none;width:100%;margin-top:4px;background:#260b0b;cursor:zoom-in}
+  .vizchip+img.viz{display:none;width:100%;margin-top:4px;background:#08111b;cursor:zoom-in}
   .vizchip.open+img.viz{display:block}
   #todayBox{margin-top:12px;border-top:1px solid rgba(var(--accent-rgb),.3);padding-top:10px}
   #todayBox h4{margin-bottom:8px;cursor:pointer}
@@ -229,17 +223,7 @@
   .sysp .sh b{color:var(--text)}
   #cpuGraph{width:100%;height:38px;display:block;margin:3px 0 6px;border-bottom:1px solid rgba(var(--accent-rgb),.25)}
   /* ===== 입체 패널 (울트론 화면 참고): 원근 기울임 + 빛 번짐 + 마우스를 따라 살짝 움직임 ===== */
-  main.stage{perspective:none}
-  .side{--px:0;--py:0;z-index:6;pointer-events:auto;transform-origin:center;
-    background:linear-gradient(180deg,rgba(72,6,6,.5),rgba(24,2,2,.42)),radial-gradient(120% 80% at 50% 0%,rgba(var(--accent-rgb),.16),transparent 70%);
-    box-shadow:inset 0 1px 0 rgba(var(--accent-rgb),.55),inset 0 0 32px rgba(var(--accent-rgb),.12),0 0 38px rgba(var(--accent-rgb),.12)}
-  .side.l{transform:translateY(-50%)}
-  .side.r{transform:translateY(-50%)}
-  .side::before{content:"";pointer-events:none;position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:.8;animation:sheen 4.8s linear infinite}
-  .side::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(var(--accent-rgb),.05) 0 1px,transparent 1px 4px)}
-  @keyframes sheen{0%{transform:translateY(0);opacity:0}10%{opacity:.8}90%{opacity:.5}100%{transform:translateY(var(--sideh,300px));opacity:0}}
   .tele{text-shadow:0 0 8px rgba(var(--accent-rgb),.5)}
-  @media (prefers-reduced-motion: reduce){.side::before{animation:none}}
   .kv{display:flex;justify-content:space-between;padding:4px 0;border-top:1px dashed rgba(var(--accent-rgb),.2)}
   .kv b{color:var(--text);font-weight:500;letter-spacing:.06em}
   /* 대화 기록 서랍 */
@@ -251,7 +235,7 @@
   .drawer.open{transform:none}
   .drawer .dh{display:flex;align-items:center;justify-content:space-between;font-size:12px;letter-spacing:.3em;color:var(--accent)}
   .drawer .dh button{background:none;border:1px solid var(--line);color:var(--cyan);border-radius:4px;padding:4px 9px;cursor:pointer;margin-left:6px;font-size:12px}
-  .drawer .log{flex:1;border-radius:0;background:rgba(26,2,2,.4)}
+  .drawer .log{flex:1;border-radius:0;background:rgba(5,12,19,.4)}
   .msg{cursor:pointer}
   .msg.fold .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .msg.fold .schedbox,.msg.fold .thumbs,.msg.fold .tools,.msg.fold .officecard .oimg{display:none}
@@ -263,11 +247,11 @@
   @media (max-width:760px){.core{inset:0 0 104px 0}.caption{height:92px}}
 
   .dropov{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;pointer-events:none;
-    background:radial-gradient(circle at center,rgba(255,59,48,.18),rgba(18,2,2,.82));backdrop-filter:blur(3px)}
+    background:radial-gradient(circle at center,rgba(199,232,255,.18),rgba(4,8,13,.82));backdrop-filter:blur(3px)}
   .dropov.show{display:flex}
-  .dropov div{border:2px dashed #ff3b30;padding:44px 70px;font-size:22px;letter-spacing:.2em;color:#ff9a8f;text-align:center;line-height:1.8;
-    box-shadow:0 0 40px rgba(255,59,48,.45),inset 0 0 40px rgba(255,59,48,.15);background:rgba(45,8,8,.6)}
-  .dropov small{display:block;font-size:13px;letter-spacing:.1em;color:#ffe6e1}
+  .dropov div{border:2px dashed #c7e8ff;padding:44px 70px;font-size:22px;letter-spacing:.2em;color:#d8efff;text-align:center;line-height:1.8;
+    box-shadow:0 0 40px rgba(199,232,255,.45),inset 0 0 40px rgba(199,232,255,.15);background:rgba(9,20,32,.6)}
+  .dropov small{display:block;font-size:13px;letter-spacing:.1em;color:#e7f5ff}
   /* 비전 모드: 카메라 화면을 배경에 */
   #visVid,#visShade,#visMarks{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:none}
   #visVid{object-fit:cover;transform:scaleX(-1)}
@@ -275,23 +259,23 @@
   /* 비전 모드: 구슬·배경 입자·줄무늬를 끄고 카메라 화면을 그대로 선명하게 */
   body.vision::after{display:none}
   body.vision #bg,body.vision #hud,body.vision #orbgl{visibility:hidden}
-  body.vision .caption,body.vision .side{backdrop-filter:none;background:rgba(20,2,2,.74)}
+  body.vision .caption,body.vision .side{backdrop-filter:none;background:rgba(4,9,14,.74)}
   body.vision header,body.vision main{text-shadow:0 1px 3px #000,0 0 6px #000}
-  body.vision header button{background-color:rgba(20,2,2,.7)}
+  body.vision header button{background-color:rgba(4,9,14,.7)}
   body.vision #visVid,body.vision #visShade,body.vision #visMarks{display:block}
   #visBadge{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:61;display:none;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;
-    background:rgba(20,0,0,.65);border:1px solid rgba(var(--accent-rgb),.5);color:#ffe6e1;font-size:11px;letter-spacing:.14em}
-  #visBadge span{width:8px;height:8px;border-radius:50%;background:#ff3b30;box-shadow:0 0 10px #ff3b30;animation:camblink 1.4s infinite}
+    background:rgba(4,9,14,.65);border:1px solid rgba(var(--accent-rgb),.5);color:#e7f5ff;font-size:11px;letter-spacing:.14em}
+  #visBadge span{width:8px;height:8px;border-radius:50%;background:#c7e8ff;box-shadow:0 0 10px #c7e8ff;animation:camblink 1.4s infinite}
   #visBadge button{font-size:11px;padding:2px 9px;border-radius:99px}
   body.vision #visBadge{display:flex}
-  #visBtn.on{color:#ff9a8f;border-color:#ff9a8f}
+  #visBtn.on{color:#d8efff;border-color:#d8efff}
   /* 비전: 캡처 버튼 · 캡처 카드 · 보관함 */
   #visCap,#visGal{position:fixed;bottom:132px;z-index:62;display:none;align-items:center;justify-content:center;border-radius:50%;cursor:pointer;color:#fff;
-    background:rgba(40,4,4,.72);border:2px solid rgba(255,120,100,.85);box-shadow:0 0 18px rgba(255,59,48,.5);touch-action:manipulation}
+    background:rgba(8,18,29,.72);border:2px solid rgba(208,235,255,.85);box-shadow:0 0 18px rgba(199,232,255,.5);touch-action:manipulation}
   #visCap{left:50%;margin-left:-32px;width:64px;height:64px;font-size:28px}
   #visHand{position:fixed;bottom:141px;left:50%;margin-left:-98px;z-index:62;display:none;align-items:center;justify-content:center;border-radius:50%;cursor:pointer;color:#fff;width:46px;height:46px;font-size:20px;
-    background:rgba(40,4,4,.72);border:2px solid rgba(255,120,100,.85);box-shadow:0 0 18px rgba(255,59,48,.5);touch-action:manipulation}
-  #visHand.on{background:rgba(255,106,61,.85);color:#220400;box-shadow:0 0 22px rgba(255,150,60,.9)}
+    background:rgba(8,18,29,.72);border:2px solid rgba(208,235,255,.85);box-shadow:0 0 18px rgba(199,232,255,.5);touch-action:manipulation}
+  #visHand.on{background:rgba(201,233,255,.85);color:#070f18;box-shadow:0 0 22px rgba(255,150,60,.9)}
   body.vision #visHand{display:flex}
   #visGal{left:50%;margin-left:52px;width:46px;height:46px;font-size:20px;bottom:141px}
   #visCap:active{transform:scale(.92)}
@@ -299,22 +283,87 @@
   #visCards{position:fixed;inset:0;z-index:45;pointer-events:none;display:none}
   body.vision #visCards{display:block}
   .vcard{position:absolute;width:150px;padding:6px 6px 4px;border-radius:12px;pointer-events:auto;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;
-    background:rgba(24,2,2,.82);border:1px solid rgba(255,130,110,.7);box-shadow:0 6px 22px rgba(0,0,0,.5),0 0 16px rgba(255,59,48,.35)}
+    background:rgba(5,11,17,.82);border:1px solid rgba(210,236,255,.7);box-shadow:0 6px 22px rgba(0,0,0,.5),0 0 16px rgba(199,232,255,.35)}
   .vcard img{width:100%;height:auto;border-radius:8px;display:block;pointer-events:none;-webkit-user-drag:none}
-  .vcard b{display:block;font-size:12px;color:#ffe6e1;padding:4px 2px 0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .vcard i{position:absolute;right:-8px;top:-8px;width:24px;height:24px;border-radius:50%;background:#2a0505;border:1px solid #ff8a7a;color:#fff;font-style:normal;font-size:13px;line-height:22px;text-align:center;cursor:pointer}
+  .vcard b{display:block;font-size:12px;color:#e7f5ff;padding:4px 2px 0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .vcard i{position:absolute;right:-8px;top:-8px;width:24px;height:24px;border-radius:50%;background:#08131e;border:1px solid #d4edff;color:#fff;font-style:normal;font-size:13px;line-height:22px;text-align:center;cursor:pointer}
   .vcard.sel{border:2px solid #ffd36a;box-shadow:0 0 34px rgba(255,200,80,.95)}
   body.vision #visMarks{z-index:60}
-  .vcard.drag{cursor:grabbing;box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 24px rgba(255,120,90,.6)}
-  #visMix{position:fixed;z-index:63;display:none;padding:9px 16px;border-radius:999px;font-size:14px;font-weight:700;color:#220400;cursor:pointer;
+  .vcard.drag{cursor:grabbing;box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 24px rgba(206,235,255,.6)}
+  #visMix{position:fixed;z-index:63;display:none;padding:9px 16px;border-radius:999px;font-size:14px;font-weight:700;color:#070f18;cursor:pointer;
     background:linear-gradient(90deg,#ffb347,#ff6a3d);border:0;box-shadow:0 0 24px rgba(255,150,60,.8);transform:translate(-50%,-50%)}
   #visGalP{position:fixed;inset:70px 14px 200px;z-index:64;display:none;overflow:auto;padding:12px;border-radius:14px;
-    background:rgba(18,2,2,.92);border:1px solid rgba(255,120,100,.6);color:#ffe6e1}
+    background:rgba(4,8,13,.92);border:1px solid rgba(208,235,255,.6);color:#e7f5ff}
   #visGalP.show{display:block}
   #visGalP h4{margin:0 0 8px;font-size:13px;letter-spacing:.12em;font-weight:600;display:flex;justify-content:space-between;align-items:center}
   #visGalP .g{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
   #visGalP .g div{cursor:pointer;font-size:11px;text-align:center}
-  #visGalP .g img{width:100%;height:76px;object-fit:cover;border-radius:6px;display:block;border:1px solid rgba(255,130,110,.4)}
+  #visGalP .g img{width:100%;height:76px;object-fit:cover;border-radius:6px;display:block;border:1px solid rgba(210,236,255,.4)}
+
+  /* ===== 3.25.0 새 화면: 가운데 격자 구체 + 꺾쇠 패널 ===== */
+  /* 숫자·영문 제목 글꼴: Orbitron (SIL Open Font License 1.1), 쓰는 글자만 넣음 */
+  @font-face{font-family:Orbitron;font-weight:500 700;src:url(data:font/woff2;base64,d09GMgABAAAAAAkoABAAAAAAFOwAAAjMAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGkYbgmAcKAZgP1NUQVQqAGARCAqaLJJ4C1YAATYCJAOBKAQgBYRKByAMBxvKDxEFfUimkbJw/n7+I07tSfZvM8myXYZ4xJABJt0xljwG9BGhIKh36q99ugKgm45OYWNIYaeAJDspAKkAgF8PCPx/a63u4NFfFyudWrg/czp3jg9msqg2sojt4Z6gk/DmS+xqQQ/guGqHF7OCAbCQy1lCM3ckHT5mhOUZyKHTCRSjAXinLr0Gwb5v3GMPwIYZqPFsyXXvpEceQEjR0QRHCEa0jtDDJLJ0ZuNf/IwP8Tqu4Qz2YQOWYQ5K8QhKMB4jMSREiXKe7USIQzyqQMKCAzcQQBJSkYZ0ZNgQkKH/iwKT9G+iefSn4GD6dbiHfhsGmP4Ojv4dSfpvGLD150jTH3UKcqTqT5CmP0lFYYDQB0AoVX+ANP0B0vUHG6iOfCbQoYiOXyCkvxIWSIFEPJJhg8PDZehfYULoBkgERzIEwvpNcCj9NRz9DUwo/TNS9Xtp4jfI1J/VnXgNGfptZfSO6jvfOnjwzBMhlvgXrzxwn58CFeEz+DAAPWdjs9FowEaiLysFq5ir7rCzQ5++fTpjHfIxwvhFqyDG+AW/nN9w3okHIc33BTlXDEieZM0GfzJW8hgPEUxiJj+FTQYYQipDOMBEr/A8NkLgiEM+wqiD5miBEcQBbGqjHmqvCNmUTX+jv9XnrjKNiAKrIkwiUms4QGtM0KD4doBZlKoWC6lCJCivn1CvcEAY9RupZEfFRxpj8UkBIkqQya6barmWqGGZqU6cJZJd241Ldsl2W1RJC9kJQqbEx4fqtLDMGnnKLkhIKLSJiOJTElISFBtPaiQjy5RUdvGuVDNvn4cpmAURUaxsibBmLAIkOTNvnwdKlyVv35+XPndL2EPVzKWM2V/p4sjmaeSMOxeYUXbxrnRgz9gGXro9EqMouLxifGxucDyzJAc21A0kXfE4BqbVG4IJ4/qYYAprX0mSK0OawrC4JGkqBTMJkRCSZiogIxITJ0GMEAVUtZacFJOmoIlRU4J8ctGfuMestkoNxk2Cw+2OhQOm12FDIWFjTLkzQg6GrakiW8hB2K7MMYRDglNEMbKYA8sacEJ5dxS0FLtHTr5Xlsz0wyND4yVixDDJWCzK5OChjsowZJBiRvSIbiJPv/2ozRw85EDOuPO6YdyrzBrKMtuxLFZSMhokItKUImVN4gvimIa4xForNrWRTK3MZZnXUoxZLCY5TEogyiRD0dvGFVmhj/jW2W4ALuRZ17soD1aMmgO3C8FPKVubtWLNych5/XwGSmvtVquX3SwNsaQTuc5ZxeUAK8KUKNijiIxNhnFDrRVk6pNN8VhEUSOJR4shTCZKId30hwVeyYe4ibu3CnZj1rRZaNHZG/2Zd9z7bbTX2f/56s+VFY9fvU5P0B6K0nW0DKp5n432ZqumPeLaZ6z0Rv/mdZpbuYeeoLnpGedS1Ky5gIZQOQ2hBRSlcoriooTihNY9O/pV3YKEUrfQreqjRdCpDsUJHexQ5V5l6ydoL/S+hhbBUj9x3Y4pO9Yl+mv8cA8TDG7mN6iWjDI+QeUb/WoKrxCaB5XhN8OVnYyoEVQEmCsZPKCyF5+hrW/qo6J54Ie3/1Y8z1Pt7fbe/N+Kt4fR/KXKXr18NAvmm02MJgsC33U7JXR0trY7rmw/mH/CdnC+IZoTC3rIGbw9hBia3TXysAvemF+9s/hdPruHHqdjR//9MZqExx6YX6SG+CuRlumJN/nuk++F72hUnIPEppX1KerPbabTJDrkfTa66iLtbZr6RywPG0EL9PT8wA/3NK6fzpVtnfVcT+AS1j18vC7XHXSv3fKYGOTjBQffHXw37eC7A+8Wysf55/47+x+J6KWCpYL64teRl5Eleulg6Vy15NX/r/6nFaWaXt3ws+cHz+Zm10riZ0mpc6VnPpk8DtfVGz1XP270eKVOqlc9jOO6nvtGnQzMZYIMSfPafWbVX9yKLyifWv/gG+fSJ6RRwej+Qh2RIblahuT+NNBrJ28XPqk+bW5s01t8dgRNETJtrhgvu6s4W/EZHy2XyNHykr1NhuTsy/eJpNsOGN1fGGuMF82NZSVSzXJR1dap7i/VSe5z8uaEB5snrLZmWCcnpPLXE66rl92V246tFK74C5jb79qmDMkZMiSPqE9bqI2KmE9xgVLOh/YdGZI2y3STXpsujZbnO71ZhnhNEALv2A/pKxtKFtpY7sTUqSfKL7KraJ2Ndo/del6OoTtEm07l4lkxLYr9Mqwt2llnkRbmSp1l8/qlx2hmhiPGyx5qvZlZTqoX3Y0LOqK3c3pjzi0tSDK2bZN0bUqnx/6YnwG39ryzWbQtq83CLZnacHWsmmqmqh1R7dWWgtu2iyigW9EPxVoX+1C0W7EHaeKDCu/1rYzorXoH1dlcdXDk07XYg2Jtij0olmrowxfQXk6CvomxxXuWzvitiBBf7ou4J0p6o30/1m67PFI/UkhWEW9wUOhLECuQb8s5Zc9I/f/+lFX+LEj/tLGOX6kg6mGKHNJFMqkiiOn8v+Cen1JkkSraksYrYkUJNFGTNFE8cNxCqsg5bwbJojKpYiTJIo1UYZLk/IMKh+K+oa62Hs4t4kkUCk0k4RdB0hyzcYgs0sTYOwqtMgZIc65AsM4tMkjiE5L5jmSnJN3hA3ELD+mFxdIWSR6aDeQLMbAYk78gi2lFgd95tXJ1UIZb8PejugSuAg+LXDWqMRJJ8y6okHmOSykClFA6/t8IUA1PqCMWBYTJZ+Qo/UiGYuJO1xtBX4ZTwFBGRvLEjhecZiCJDGE4Ydy0pAHNaJndpw8FjGQ4QxhMAkGGMJB+dMBiuAIc+mkXPhLx4MHbtnSVYf/VdFrQkhbUJx1fMquQKc9L2VDGUSd2Qd2A+VupuGhHPhYuCrTVIrE/Fn3FWS6jfAL2po7ARbR/VCMyGlaNz2cUfdqZ+zKEQbh3zmMxEIvehBmFxRBCuDHK1ZY9hnhcjFHP7KINFiN8Fj8ai34hbSACNPK3oDeDsDCh/ijaLIrEPyhRMVhkAz76Gc84IjOPaAsBAA==) format("woff2")}
+  body{background:radial-gradient(circle at 50% 44%,#0a1826 0,#050b13 44%,#02050a 80%)}
+  body::after{display:none}
+  .app{max-width:none;gap:0 16px;grid-template:"name menu clock" auto "main main main" minmax(0,1fr) "uns uns uns" auto "att att att" auto "foot foot foot" auto / auto minmax(0,1fr) auto;
+    padding:max(16px,env(safe-area-inset-top)) max(28px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(28px,env(safe-area-inset-left))}
+  header{display:contents} header::after{display:none}
+  .nm{grid-area:name;align-self:center}
+  header .nm b{display:flex;align-items:center;gap:10px;font:700 18px Orbitron,sans-serif;letter-spacing:.3em}
+  header .nm b::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 12px var(--accent)}
+  .menu{grid-area:menu;align-self:center;display:flex;flex-wrap:wrap;gap:8px;padding-left:12px}
+  header .menu button{min-height:38px;padding:0 13px;font:inherit;font-size:14px;letter-spacing:0;color:#cfe3f0;border:1px solid rgba(var(--accent-rgb),.32);border-radius:0;background:rgba(5,12,20,.6);white-space:nowrap}
+  header .menu button.on{color:#ff8b96;border-color:#ff8b96} header .menu button.ping{color:var(--warn);border-color:var(--warn)}
+  .ck{grid-area:clock;text-align:right;line-height:1.2}
+  header .ck b{display:block;font:700 36px/1.15 Orbitron,sans-serif;letter-spacing:0;color:#eef8ff;text-shadow:0 0 18px rgba(var(--accent-rgb),.75);font-variant-numeric:tabular-nums}
+  .ck span{font-size:14px;letter-spacing:0;color:#a5bccb}
+  #unsentBar{grid-area:uns} #attachBar{grid-area:att} footer{grid-area:foot;width:100%;max-width:900px;margin:0 auto}
+  main.stage{grid-area:main;display:grid;gap:0 20px;padding:12px 0;grid-template:"l core r" minmax(0,1fr) "l cap r" auto / clamp(230px,22vw,316px) minmax(0,1fr) clamp(230px,22vw,316px)}
+  .core{grid-area:core;position:relative;inset:auto;display:block;min-width:0}
+  #hud{position:absolute;inset:0;width:100%;height:100%;max-height:none;filter:none}
+  .side{display:flex;flex-direction:column;gap:18px;min-height:0;min-width:0;overflow-y:auto;scrollbar-width:none;z-index:2} .side::-webkit-scrollbar{display:none}
+  .side.l{grid-area:l} .side.r{grid-area:r}
+  .pn{position:relative;flex:none;min-width:0;padding:13px 16px;font-size:14px;line-height:1.55;color:var(--text);background:linear-gradient(160deg,rgba(150,195,225,.12),rgba(90,130,160,.045));margin:0}
+  .pn::before{content:"";position:absolute;inset:0;pointer-events:none;--c:rgba(var(--accent-rgb),.95);--l:16px;background:linear-gradient(var(--c),var(--c)) 0 0/var(--l) 2px,linear-gradient(var(--c),var(--c)) 0 0/2px var(--l),linear-gradient(var(--c),var(--c)) 100% 0/var(--l) 2px,linear-gradient(var(--c),var(--c)) 100% 0/2px var(--l),linear-gradient(var(--c),var(--c)) 0 100%/var(--l) 2px,linear-gradient(var(--c),var(--c)) 0 100%/2px var(--l),linear-gradient(var(--c),var(--c)) 100% 100%/var(--l) 2px,linear-gradient(var(--c),var(--c)) 100% 100%/2px var(--l);background-repeat:no-repeat}
+  .pn h4,#nowBox h4,#todayBox h4{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 7px;font:500 13px Orbitron,sans-serif;letter-spacing:.12em;color:var(--accent);white-space:nowrap}
+  .pn h4 span{font:400 12px "Segoe UI","Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:0;color:#8fa9bb}
+  #nowBox,#todayBox{margin:0;border:0;padding:13px 16px} #nowSt b{font-weight:400}
+  .pn .r{display:flex;justify-content:space-between;gap:10px;white-space:nowrap} .pn .r span{color:#a5bccb} .pn .r b{font-weight:500;overflow:hidden;text-overflow:ellipsis}
+  .pw{display:flex;align-items:center;gap:18px} .pw>div{flex:1;min-width:0} .pw svg{width:96px;flex:none;color:var(--accent)} #pwN{fill:#fff;font:700 24px Orbitron,sans-serif}
+  #pwMore{margin-top:4px;font-size:12px;color:#8fa9bb} #pwMore summary{cursor:pointer;padding:4px 0} #pwMore .diag{margin-top:6px}
+  .nw{display:flex;gap:12px;border:0;margin:0;padding:1px 0;font-size:14px} .nw b{flex:none;font-weight:500;color:var(--accent);font-variant-numeric:tabular-nums} .nw span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .jb{padding:5px 0;font-size:14px;letter-spacing:0} .jb:first-child{border-top:0;padding-top:0} .jb .js{font-size:12px;letter-spacing:0;color:#8fa9bb}
+  .pn .go{display:block;margin-top:8px;padding:8px;text-align:center;font-size:13px;color:var(--accent);text-decoration:none;border:1px solid rgba(var(--accent-rgb),.4)}
+  .mt{font-size:14px;letter-spacing:0;padding:3px 0;border-top:0;gap:12px} .mt .tm{flex:0 0 46px} #todayBox .mt.none{padding:0}
+  #mtList{max-height:30vh} #rmList{margin-top:0}
+  #voice{display:block;width:100%;height:84px} #vcBox{background:none}
+  .caption{grid-area:cap;position:relative;left:auto;bottom:auto;transform:none;width:100%;height:auto;min-height:84px;padding:6px 12px 0;text-align:center;background:none;border:0;clip-path:none;box-shadow:none;backdrop-filter:none}
+  .caption .cw{display:none;justify-content:center;letter-spacing:.1em;font-size:12px;margin:0} .caption[data-k=u] .cw,.caption[data-k=err] .cw{display:flex}
+  .caption .ct{font-size:clamp(19px,1.75vw,25px);font-weight:500;line-height:1.4;text-shadow:0 0 16px rgba(var(--accent-rgb),.6);-webkit-line-clamp:2} .caption.long .ct{font-size:16px;font-weight:400;line-height:1.5;-webkit-line-clamp:4;text-shadow:none}
+  .status{position:static;margin-top:4px;font-size:13px;letter-spacing:0;text-shadow:none}
+  .btn{display:grid;place-items:center;border-radius:0;border-color:rgba(var(--accent-rgb),.34);color:#cfe3f0;background:rgba(5,12,20,.6);min-width:48px;padding:0 12px} .btn svg{width:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  #micBtn{background:var(--accent);color:#04101a} footer textarea{border-radius:0;border-color:rgba(var(--accent-rgb),.34);background:rgba(5,12,20,.6)}
+  dialog,.update-bar{border-radius:4px}
+  body.vision .caption,body.vision .pn{background:rgba(2,8,14,.74)}
+  @media (max-width:999px){
+    .app{gap:0 8px;grid-template:"name clock" auto "main main" minmax(0,1fr) "menu menu" auto "uns uns" auto "att att" auto "foot foot" auto / minmax(0,1fr) auto;
+      padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+    header .nm b{font-size:16px} header .ck b{font-size:24px} .ck span{font-size:13px}
+    .menu{padding:0 0 10px;justify-content:space-between;gap:4px;flex-wrap:nowrap} header .menu button{padding:0 3px;font-size:13px;min-height:40px;flex:1 1 auto} #logBtn span{display:none}
+    main.stage{gap:10px;padding:6px 0 10px;grid-template:"core core" minmax(0,1fr) "cap cap" auto "wx of" auto "td td" auto / minmax(0,1fr) minmax(0,1fr)}
+    .side{display:contents} #pwBox,#nowBox,#vcBox,#goOffice{display:none}
+    #wxPn{grid-area:wx} #officePanel{grid-area:of} #todayBox{grid-area:td}
+    .pn,#todayBox{padding:10px 14px} .pn h4,#todayBox h4{margin-bottom:4px} #ofList{max-height:66px;overflow:auto} #mtList{max-height:76px} #rmList{max-height:48px;overflow:auto}
+    .caption{min-height:62px;padding:0 4px} .caption .ct{font-size:20px} .caption.long .ct{font-size:15px;-webkit-line-clamp:3}
+    footer{gap:6px} footer textarea{padding:12px 9px} footer textarea::placeholder{white-space:nowrap} .btn{padding:0 10px;min-width:46px}
+    body.vision .pn{display:none} body.vision #visCap{bottom:208px} body.vision #visHand,body.vision #visGal{bottom:217px} #visGalP{bottom:280px}
+  }
+  @media (min-width:700px) and (max-width:999px){
+    main.stage{grid-template:"core core core" minmax(0,1fr) "cap cap cap" auto "wx of td" auto / minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)} .menu{justify-content:center} header .menu button{flex:0 1 auto;padding:0 16px;font-size:14px} #ofList,#mtList{max-height:110px} .caption .ct{font-size:24px}
+  }
+  @media (max-width:999px) and (max-height:600px){.side .pn{display:none}.caption{min-height:0}.caption .ct,.caption.long .ct{font-size:16px;-webkit-line-clamp:2}}
+  @media (max-width:360px){header .menu button{padding:0 4px;font-size:12px}}
+  @media (min-width:1000px) and (max-height:700px){#vcBox{display:none}}
 </style>
 </head>
 <body>
@@ -330,7 +379,7 @@
 <button type="button" id="visMix">💡 합쳐서 아이디어</button>
 <div id="visGalP"><h4><span>캡처 보관함 (오늘)</span><button type="button" id="visGalX" class="btn">닫기</button></h4><div class="g" id="visGalG"></div></div>
 <div id="visBadge"><span></span> VISION · 카메라 켜짐 <button type="button" id="visX">종료</button></div>
-<div id="boot" aria-hidden="true"><div class="ring"></div><b>E D E N</b><ul><li>ARC REACTOR · ONLINE</li><li>VOICE INTERFACE · READY</li><li>AI OFFICE · LINKED</li><li>WELCOME BACK, __EDEN_USER__</li></ul></div>
+<div id="boot" aria-hidden="true"><div class="ring"></div><b>E D E N</b><ul><li>CORE · ONLINE</li><li>VOICE INTERFACE · READY</li><li>AI OFFICE · LINKED</li><li>WELCOME BACK, __EDEN_USER__</li></ul></div>
 <script>
   // 시동 화면: 창을 새로 열 때 한 번만. 누르면 바로 건너뜀
   (() => { const b = document.getElementById('boot'), end = () => b.remove();
@@ -342,75 +391,83 @@
 <div class="update-bar" id="liveBar" role="status"><span id="liveText"></span><button id="liveBtn">지금 새로고침</button></div>
 <div class="app">
   <header>
-    <div><b>EDEN</b><span class="sub">&nbsp; EVER-READY DIGITAL ENTERPRISE NAVIGATOR</span></div>
-    <div><span id="clock"></span> &nbsp;<button id="logBtn">대화 기록</button> <button id="newBtn">새 대화</button> <button id="camBtn" title="카메라 켜기/끄기 (모션 감지·물건 인식, 영상은 저장하지 않음)">카메라</button> <button id="visBtn" title="비전 모드: 카메라 화면을 배경에 깔고, 질문할 때 지금 보이는 장면을 함께 보냅니다 (영상은 저장하지 않음)">비전</button> <button id="briefBtn" title="오늘 브리핑 (일정·날씨·메일·회의 녹음)">브리핑</button> <button id="officeBtn" onclick="location.href='/office'">사무실</button> <button id="settingsBtn">설정</button></div>
+    <div class="nm"><b>EDEN</b></div>
+    <nav class="menu"><button id="logBtn"><span>대화 </span>기록</button> <button id="newBtn">새 대화</button> <button id="camBtn" title="카메라 켜기/끄기 (모션 감지·물건 인식, 영상은 저장하지 않음)">카메라</button> <button id="visBtn" title="비전 모드: 카메라 화면을 배경에 깔고, 질문할 때 지금 보이는 장면을 함께 보냅니다 (영상은 저장하지 않음)">비전</button> <button id="briefBtn" title="오늘 브리핑 (일정·날씨·메일·회의 녹음)">브리핑</button> <button id="officeBtn" onclick="location.href='/office'">사무실</button> <button id="settingsBtn">설정</button></nav>
+    <div class="ck"><b id="tTime">--:--:--</b><span id="hdDate"></span><span id="clock" hidden></span></div>
   </header>
   <main class="stage">
-    <div class="core">
-      <canvas id="orbgl" aria-hidden="true"></canvas>
-      <canvas id="hud"></canvas>
-      <div class="tele tl">SYSTEM<b id="tState">ONLINE</b></div>
-      <div class="tele tr">LOCAL TIME<b id="tTime">--:--:--</b></div>
-      <div class="tele bl">UPTIME<b id="tUp">00:00:00</b></div>
-      <div class="tele br">BUILD<b id="tVer">-</b></div>
-      <div class="status" id="status">STANDBY</div>
-    </div>
-    <aside class="side l" id="officePanel">
-      <h4>OFFICE <span id="ofCount">-</span></h4>
-      <div id="ofList"></div>
-      <a class="go" id="goOffice" href="/office" onclick="location.href='/office';return false">AI 사무실 열기</a>
+    <div class="core"><canvas id="hud"></canvas></div>
+    <aside class="side l">
+      <section class="pn" id="pwBox">
+        <h4>POWER <span>PC 상태</span></h4>
+        <div class="pw">
+          <svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke-width="7" transform="rotate(135 50 50)"><circle cx="50" cy="50" r="40" pathLength="100" stroke="rgba(150,195,225,.2)" stroke-dasharray="75 100"/><circle id="pwArc" cx="50" cy="50" r="40" pathLength="100" stroke="currentColor" stroke-dasharray="0 100"/></g><text id="pwN" x="50" y="58" text-anchor="middle">-</text></svg>
+          <div><div class="r"><span>CPU</span><b id="pwCpu">-</b></div><div class="r"><span>메모리</span><b id="pwMem">-</b></div><div class="r"><span>그래픽</span><b id="pwGpu">-</b></div></div>
+        </div>
+        <details id="pwMore"><summary>자세히</summary>
+          <div class="diag">
+            <span>POWER</span><div class="b"><i id="dgP"></i></div>
+            <span>CORE</span><div class="b"><i id="dgC"></i></div>
+            <span>LINK</span><div class="b"><i id="dgL"></i></div>
+            <span>VOICE</span><div class="b"><i id="dgV"></i></div>
+          </div>
+          <div class="sysp">
+            <div class="sh"><span>CPU</span><b id="dgCpuN">-</b></div>
+            <canvas id="cpuGraph" width="240" height="38"></canvas>
+            <div class="diag sys">
+              <span>RAM</span><div class="b"><i id="dgMem"></i></div>
+              <span>GPU</span><div class="b"><i id="dgGpu"></i></div>
+              <span>VRAM</span><div class="b"><i id="dgVram"></i></div>
+            </div>
+          </div>
+          <div class="kv"><span>STATE</span><b id="dgState">ONLINE</b><b id="tState" hidden>ONLINE</b></div>
+          <div class="kv"><span>RAM</span><b id="dgSys">-</b></div>
+          <div class="kv" id="rowGpu" hidden><span>GRAPHIC</span><b id="dgGpuName">-</b></div>
+          <div class="kv" id="rowVram" hidden><span>VRAM</span><b id="dgVramN">-</b></div>
+          <div class="kv"><span>REPLY</span><b id="dgReply">-</b></div>
+          <div class="kv"><span>DATE</span><b id="dgDate">-</b></div>
+          <div class="kv"><span>MODEL</span><b id="dgModel">-</b></div>
+          <div class="kv"><span>MODE</span><b id="dgMode">-</b></div>
+          <div class="kv"><span>PRESENCE</span><b id="dgPres">CAM OFF</b></div>
+          <div class="kv"><span>UPTIME</span><b id="tUp">00:00:00</b></div>
+          <div class="kv"><span>BUILD</span><b id="tVer">-</b></div>
+        </details>
+      </section>
+      <section class="pn" id="wxPn"><h4>WEATHER</h4><div id="wxBox"><div class="mt none">날씨 불러오는 중</div></div></section>
+      <section class="pn" id="nowBox">
+        <h4>SYSTEM LOG <span id="nowSt"><i class="dot"></i><b id="nowTxt">대기 중</b></span></h4>
+        <div id="nowList"><div class="nw none">아직 활동이 없습니다</div></div>
+      </section>
     </aside>
     <aside class="side r">
-      <h4>DIAGNOSTICS <span id="dgState">ONLINE</span></h4>
-      <div class="diag">
-        <span>POWER</span><div class="b"><i id="dgP"></i></div>
-        <span>CORE</span><div class="b"><i id="dgC"></i></div>
-        <span>LINK</span><div class="b"><i id="dgL"></i></div>
-        <span>VOICE</span><div class="b"><i id="dgV"></i></div>
-      </div>
-      <div class="sysp">
-        <div class="sh"><span>CPU</span><b id="dgCpuN">-</b></div>
-        <canvas id="cpuGraph" width="240" height="38"></canvas>
-        <div class="diag sys">
-          <span>RAM</span><div class="b"><i id="dgMem"></i></div>
-          <span>GPU</span><div class="b"><i id="dgGpu"></i></div>
-          <span>VRAM</span><div class="b"><i id="dgVram"></i></div>
-        </div>
-      </div>
-      <div class="kv"><span>RAM</span><b id="dgSys">-</b></div>
-      <div class="kv" id="rowGpu" hidden><span>GRAPHIC</span><b id="dgGpuName">-</b></div>
-      <div class="kv" id="rowVram" hidden><span>VRAM</span><b id="dgVramN">-</b></div>
-      <div class="kv"><span>REPLY</span><b id="dgReply">-</b></div>
-      <div class="kv"><span>DATE</span><b id="dgDate">-</b></div>
-      <div class="kv"><span>MODEL</span><b id="dgModel">-</b></div>
-      <div class="kv"><span>MODE</span><b id="dgMode">-</b></div>
-      <div class="kv"><span>PRESENCE</span><b id="dgPres">CAM OFF</b></div>
-      <div id="nowBox">
-        <h4>지금 <span id="nowSt"><i class="dot"></i><b id="nowTxt">대기 중</b></span></h4>
-        <div id="nowList"><div class="nw none">아직 활동이 없습니다</div></div>
-      </div>
-      <div id="todayBox">
+      <section class="pn" id="officePanel">
+        <h4>AI OFFICE <span id="ofCount">-</span></h4>
+        <div id="ofList"></div>
+        <a class="go" id="goOffice" href="/office" onclick="location.href='/office';return false">AI 사무실 열기</a>
+      </section>
+      <section class="pn" id="todayBox">
         <h4 id="todayHd" title="눌러서 새로고침">TODAY <span id="todayAt">-</span></h4>
-        <div class="wx" id="wxBox"><span class="ic">…</span><div class="ds">날씨 불러오는 중</div></div>
         <div id="mtList"><div class="mt none">일정 불러오는 중…</div></div>
         <div id="rmList"></div>
-      </div>
+      </section>
+      <section class="pn" id="vcBox"><h4>VOICE</h4><canvas id="voice" aria-hidden="true"></canvas></section>
     </aside>
     <div class="caption" id="caption" title="눌러서 대화 기록 보기">
-      <div class="cw"><span id="capWho">EDEN</span><em>▸ 클릭하면 대화 내용이 열립니다</em></div>
+      <div class="cw"><span id="capWho">EDEN</span></div>
       <div class="ct" id="capText">시스템 부팅 중…</div>
+      <div class="status" id="status">대기</div>
     </div>
   </main>
   <div class="attach-bar" id="unsentBar"></div>
   <div class="attach-bar" id="attachBar"></div>
   <footer>
-    <button class="btn" id="micBtn" title="음성 입력">🎙</button>
-    <button class="btn" id="talkBtn" title="대화 모드 (계속 이어서 말하기)">💬</button>
+    <button class="btn" id="micBtn" title="음성 입력" aria-label="음성 입력"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <button class="btn" id="talkBtn" title="대화 모드 (계속 이어서 말하기)" aria-label="대화 모드"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg></button>
     <button class="btn" id="talkTtsBtn" title="대화 모드 음성 대답 켜기/끄기" style="display:none">🔊</button>
-    <button class="btn" id="attachBtn" title="사진·파일 보내기">📎</button>
+    <button class="btn" id="attachBtn" title="사진·파일 보내기" aria-label="사진·파일 보내기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.500l-8 8a5 5 0 0 1-7-7l8.500-8.500a3.300 3.300 0 0 1 4.700 4.700l-8.500 8.500a1.700 1.700 0 0 1-2.400-2.400l7.700-7.700"/></svg></button>
     <input type="file" id="fileInput" multiple hidden accept="image/*,.pdf,.txt,.csv,.md,.json,.log,.xlsx,.xls,.xlsm,.pptx,.ppt,.docx,.doc,.hwp,.hwpx">
-    <textarea id="input" rows="1" placeholder="이든에게 말하세요… (줄바꿈: Shift+Enter)" autocomplete="off"></textarea>
-    <button class="btn" id="sendBtn" title="전송">➤</button>
+    <textarea id="input" rows="1" placeholder="이든에게 말하세요" title="줄바꿈: Shift+Enter" autocomplete="off"></textarea>
+    <button class="btn" id="sendBtn" title="전송" aria-label="전송"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z"/></svg></button>
   </footer>
 </div>
 
@@ -440,7 +497,7 @@
     <div class="row">목소리 톤 <input type="range" id="pitch" min="0.1" max="1.2" step="0.05" style="flex:1"> <button type="button" id="pitchTest" class="pill">들어보기</button></div>
     <small>목소리 톤은 이든 전용 목소리를 끄거나 쓸 수 없을 때의 기기 음성에만 적용됩니다.</small>
     <div class="row"><input type="checkbox" id="wake"> "이든" 호출어 상시 대기</div>
-    <div class="row"><input type="checkbox" id="calmChk"> 구슬 움직임 줄이기 (번개·요동 끔, 다시 열면 적용)</div>
+    <div class="row"><input type="checkbox" id="calmChk"> 구슬 움직임 줄이기 (다시 열면 적용)</div>
     <div class="row"><input type="checkbox" id="sttChk"> PC 음성 인식 사용 (말을 PC로 보내 인식 · 폰에서 더 잘 알아들음, 소리는 저장 안 함)</div>
     <menu><button type="button" id="quitBtn" style="margin-right:auto;display:none">이든 끄기</button><button value="cancel">닫기</button><button id="saveBtn" value="ok">저장</button></menu>
   </form>
@@ -555,7 +612,9 @@
   const log = $('log');
   function setCaption(kind, text){
     $('capWho').textContent = kind === 'u' ? 'YOU' : kind === 'j' ? 'EDEN' : 'SYSTEM';
-    $('capText').textContent = (text || '').trim() || '…';
+    const c = (text || '').trim() || '…';
+    $('capText').textContent = c;
+    $('caption').dataset.k = kind; $('caption').classList.toggle('long', c.length > 46 || c.includes('\n'));
   }
   const drawer = $('drawer');
   function openLog(){ drawer.classList.add('open'); $('logBtn').classList.remove('ping'); log.scrollTop = log.scrollHeight; }
@@ -574,7 +633,7 @@
     if (kind !== 'u' && !drawer.classList.contains('open')) $('logBtn').classList.add('ping');
     return d;
   }
-  const STATE_LABEL = { idle:'STANDBY', listening:'LISTENING…', thinking:'PROCESSING…', speaking:'SPEAKING', error:'SYSTEM ERROR', offline:'OFFLINE' };
+  const STATE_LABEL = { idle:'대기', listening:'듣는 중', thinking:'생각 중', speaking:'말하는 중', error:'오류', offline:'연결 안 됨' };
   let toolKind = null, statusFlashT = 0;
   function setState(s, label){
     state = s;
@@ -592,6 +651,7 @@
   setInterval(() => {
     const d = new Date();
     $('clock').textContent = d.toLocaleTimeString('ko-KR');
+    $('hdDate').textContent = d.getFullYear() + '. ' + (d.getMonth() + 1) + '. ' + d.getDate() + '. ' + '일월화수목금토'[d.getDay()] + '요일';
     $('tTime').textContent = [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2,'0')).join(':');
     const up = Math.floor((Date.now() - BOOT) / 1000);
     $('tUp').textContent = String(Math.floor(up/3600)).padStart(2,'0') + ':' + String(Math.floor(up/60)%60).padStart(2,'0') + ':' + String(up%60).padStart(2,'0');
@@ -605,12 +665,13 @@
     box.textContent = '';
     if (!acts.length){ const n = document.createElement('div'); n.className = 'nw none'; n.textContent = '아직 활동이 없습니다'; box.appendChild(n); return; }
     for (const a of acts){
-      const d = document.createElement('div'); d.className = 'nw';
-      const k = document.createElement('div'); k.className = 'k'; const ks = document.createElement('span'); ks.textContent = a.kind; const em = document.createElement('em'); em.textContent = agoTxt(Date.now() - a.t); k.append(ks, em);
-      const t = document.createElement('div'); t.className = 'd'; t.textContent = a.detail || ''; d.append(k, t); box.appendChild(d);
+      const d = document.createElement('div'); d.className = 'nw'; d.title = a.kind + ' · ' + agoTxt(Date.now() - a.t);
+      const b = document.createElement('b'), t = document.createElement('span'), w = new Date(a.t);
+      b.textContent = String(w.getHours()).padStart(2, '0') + ':' + String(w.getMinutes()).padStart(2, '0'); t.textContent = a.detail || a.kind;
+      d.append(b, t); box.appendChild(d);
     }
   }
-  function act(kind, detail){ acts.unshift({ t: Date.now(), kind, detail: String(detail || '').replace(/\s+/g, ' ').replace(/\d{6,}/g, '…').replace(/[A-Za-z0-9_\-]{24,}/g, '…').slice(0, 40) }); if (acts.length > 4) acts.length = 4; renderActs(); }
+  function act(kind, detail){ acts.unshift({ t: Date.now(), kind, detail: String(detail || '').replace(/\s+/g, ' ').replace(/\d{6,}/g, '…').replace(/[A-Za-z0-9_\-]{24,}/g, '…').slice(0, 40) }); if (acts.length > 5) acts.length = 5; renderActs(); }
   setInterval(renderActs, 10000);
   // 호출어: '이든'(또는 예전 이름 자비스). '무엇이든' 같은 말에 반응하지 않도록 앞뒤가 말의 경계일 때만
   const WAKE_RE = /(?:^|[\s,.!?])(?:이든|eden|자비스|jarvis)(?:아|야)?(?=$|[\s,.!?])/i;
@@ -620,7 +681,7 @@
   function drawCpuGraph(){
     const c = $('cpuGraph'); if (!c) return; const x = c.getContext('2d'), W = c.width, H = c.height;
     x.clearRect(0, 0, W, H); if (cpuHist.length < 2) return;
-    const col = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#ff3b30';
+    const col = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#c7e8ff';
     const step = W / 39, y = v => H - 2 - (H - 6) * Math.min(100, Math.max(0, v)) / 100;
     x.beginPath(); const off = 40 - cpuHist.length;
     cpuHist.forEach((v, i) => { const px = (i + off) * step; i ? x.lineTo(px, y(v)) : x.moveTo(px, y(v)); });
@@ -634,10 +695,13 @@
       const j = await (await poll('/api/sys', 6000)).json();
       if (typeof j.cpu !== 'number') return;
       $('dgMem').style.width = j.mem + '%';
-      $('dgCpuN').textContent = j.cpu + '%';
+      $('dgCpuN').textContent = $('pwCpu').textContent = j.cpu + '%';
+      $('pwN').textContent = Math.round(j.cpu); $('pwArc').setAttribute('stroke-dasharray', Math.max(0, Math.min(100, j.cpu)) * .75 + ' 100');
+      $('pwMem').textContent = Math.round(j.mem) + '%';
       $('dgSys').textContent = j.memGB + ' / ' + j.totalGB + ' GB';
       cpuHist.push(j.cpu); if (cpuHist.length > 40) cpuHist.shift(); drawCpuGraph();
       const g = j.gpu, has = !!(g && typeof g.gpu === 'number');
+      $('pwGpu').textContent = has ? g.gpu + '%' : '-';
       $('rowGpu').hidden = !has; $('rowVram').hidden = !has;
       $('dgGpu').style.width = (has ? g.gpu : 0) + '%';
       $('dgVram').style.width = (has ? Math.min(100, Math.round(100 * g.vramGB / g.vramTotalGB)) : 0) + '%';
@@ -666,24 +730,20 @@
   }
   const MODES = {
     //          색상(RGB)        회전   에너지  입자속도 파동
-    idle:      { c:[255,40,30],   spin:1,   energy:.12, orbit:1,   wave:0 },
-    listening: { c:[255,95,75],  spin:.6,  energy:.45, orbit:.6,  wave:1 },
-    thinking:  { c:[255,178,40],  spin:4.5, energy:.55, orbit:3.5, wave:0 },
-    search:    { c:[255,90,40], spin:2.5, energy:.6,  orbit:2,   wave:0 },
-    file:      { c:[255,210,90],  spin:2,   energy:.5,  orbit:2.5, wave:0 },
-    speaking:  { c:[255,70,60], spin:1.4, energy:.8,  orbit:1.5, wave:2 },
-    error:     { c:[190,30,220],   spin:.3,  energy:.7,  orbit:.3,  wave:0 },
-    offline:   { c:[80,100,110],  spin:.1,  energy:0,   orbit:.1,  wave:0 },
+    idle:      { c:[207,234,255],   spin:1,   energy:.12, orbit:1,   wave:0 },
+    listening: { c:[120,226,255],  spin:.6,  energy:.45, orbit:.6,  wave:1 },
+    thinking:  { c:[255,214,130],  spin:4.5, energy:.55, orbit:3.5, wave:0 },
+    search:    { c:[143,208,255], spin:2.5, energy:.6,  orbit:2,   wave:0 },
+    file:      { c:[255,224,160],  spin:2,   energy:.5,  orbit:2.5, wave:0 },
+    speaking:  { c:[223,241,255], spin:1.4, energy:.8,  orbit:1.5, wave:2 },
+    error:     { c:[255,122,122],   spin:.3,  energy:.7,  orbit:.3,  wave:0 },
+    offline:   { c:[127,141,153],  spin:.1,  energy:0,   orbit:.1,  wave:0 },
   };
   const reduceMotion = store.get('calm', false) === true;   // 설정의 '구슬 움직임 줄이기' (윈도우 애니메이션 설정과 무관)
   const cv = $('hud'), cx = cv.getContext('2d');
   const bg = $('bg'), bx = bg.getContext('2d');
-  const H = { c:[255,59,48], spin:1, energy:.1, orbit:1, wave:0, level:0, rot:0, rot2:0, rot3:0, sweep:0, boot:0 };
-  const parts = Array.from({ length: 46 }, (_, i) => ({ r: 120 + Math.random()*110, a: Math.random()*Math.PI*2, s: (.15 + Math.random()*.5) * (i%2 ? 1 : -1), z: .5 + Math.random()*1.5 }));
-  const ripples = [];
-  const blips = [];
-  const bars = new Float32Array(96);
-  let lastT = 0, rippleT = 0, glitch = 0, hexT = 0, hexStr = '';
+  const H = { c:[207,234,255], spin:1, energy:.1, orbit:1, wave:0, level:0, rot:0, rot2:0, rot3:0, sweep:0, boot:0 };
+  let lastT = 0, glitch = 0;
   const lerp = (a, b, k) => a + (b - a) * k;
   const rgba = (c, a) => `rgba(${c[0]|0},${c[1]|0},${c[2]|0},${Math.max(0, Math.min(1, a)).toFixed(3)})`;
 
@@ -699,323 +759,110 @@
     bx.setTransform(dpr,0,0,dpr,0,0);
     bx.clearRect(0,0,w,h);
     const c = H.c;
-    const g = bx.createRadialGradient(w*.3, h*.45, 0, w*.3, h*.45, Math.max(w,h)*.7);
-    g.addColorStop(0, rgba(c, .10 + H.level*.08)); g.addColorStop(1, 'rgba(0,0,0,0)');
-    bx.fillStyle = g; bx.fillRect(0,0,w,h);
-    // 육각 격자
-    bx.strokeStyle = rgba(c, .035); bx.lineWidth = 1;
-    const R = 34, hh = R*Math.sqrt(3);
-    bx.beginPath();
-    for (let y = -hh, row = 0; y < h + hh; y += hh/2, row++){
-      for (let x = (row%2 ? R*1.5 : 0) - R*3; x < w + R*3; x += R*3){
-        for (let k = 0; k < 6; k++){
-          const a1 = Math.PI/3*k, a2 = Math.PI/3*(k+1);
-          bx.moveTo(x + R*Math.cos(a1), y + R*Math.sin(a1)); bx.lineTo(x + R*Math.cos(a2), y + R*Math.sin(a2));
-        }
-      }
+    // 구체 뒤의 빛 번짐 (구슬 캔버스보다 넓게 퍼지므로 배경에 그림)
+    if (orbGeo.R){
+      const x = orbGeo.l + orbGeo.w / 2, y = orbGeo.t + orbGeo.h / 2, r = orbGeo.R * 1.9, g = bx.createRadialGradient(x, y, 0, x, y, r);
+      g.addColorStop(0, rgba(c, .32 + H.level*.1)); g.addColorStop(.45, rgba(c, .18 + H.level*.06)); g.addColorStop(1, rgba(c, 0));
+      bx.fillStyle = g; bx.fillRect(x - r, y - r, r*2, r*2);
     }
-    bx.stroke();
     // 입자
     for (const d of dust){
       d.y -= d.v * dt * (1 + H.orbit*.6); if (d.y < -0.02){ d.y = 1.02; d.x = Math.random(); }
       bx.fillStyle = rgba(c, .25 + .25*Math.sin(t/900 + d.x*20));
       bx.beginPath(); bx.arc(d.x*w, d.y*h, d.s, 0, 7); bx.fill();
     }
-    // 스캔 라인
-    const sy = ((t/ (state === 'thinking' ? 1400 : 5200)) % 1) * h;
-    const sg = bx.createLinearGradient(0, sy-60, 0, sy);
-    sg.addColorStop(0, 'rgba(0,0,0,0)'); sg.addColorStop(1, rgba(c, .07));
-    bx.fillStyle = sg; bx.fillRect(0, sy-60, w, 60);
   }
 
-  function arcText(text, r, start, size, color){
-    cx.save(); cx.font = `600 ${size}px "Segoe UI", sans-serif`; cx.fillStyle = color; cx.textAlign = 'center'; cx.textBaseline = 'middle';
-    const step = (size*0.95) / r;
-    let a = start - step*(text.length-1)/2;
-    for (const ch of text){
-      cx.save(); cx.rotate(a); cx.translate(0, -r); cx.fillText(ch, 0, 0); cx.restore(); a += step;
+  // ---------- 가운데 구체: 입자를 선으로 이은 입체 격자 + 회전 고리 + 궤도 (3.25.0) ----------
+  const orbGeo = { l: 0, t: 0, w: 1, h: 1, R: 0 };                           // 구슬 캔버스의 화면 위치와 반지름 (draw 가 매 프레임 갱신)
+  const mouse = { x: 0, y: 0, sx: 0, sy: 0 };
+  addEventListener('pointermove', e => { mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = e.clientY / innerHeight * 2 - 1; }, { passive: true });
+  // 이십면체를 n 등분해 공 모양 격자를 만듦: v 꼭짓점, e 이은 선
+  function geoGrid(n){
+    const f = (1 + Math.sqrt(5)) / 2, V = [[-1,f,0],[1,f,0],[-1,-f,0],[1,-f,0],[0,-1,f],[0,1,f],[0,-1,-f],[0,1,-f],[f,0,-1],[f,0,1],[-f,0,-1],[-f,0,1]];
+    const F = [[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]];
+    const v = [], id = new Map(), E = new Map();
+    const add = p => { const l = Math.hypot(p[0], p[1], p[2]), q = p.map(x => x / l), k = q.map(x => Math.round(x * 1e4)).join(); if (!id.has(k)){ id.set(k, v.length); v.push(q); } return id.get(k); };
+    const link = (a, b) => E.set(Math.min(a, b) + '_' + Math.max(a, b), [a, b]);
+    for (const [a, b, c] of F){
+      const at = (i, j) => add([0, 1, 2].map(k => (V[a][k] * (n - i - j) + V[b][k] * i + V[c][k] * j) / n));
+      for (let i = 0; i < n; i++) for (let j = 0; j < n - i; j++){ const p = at(i, j), q = at(i + 1, j), w = at(i, j + 1); link(p, q); link(q, w); link(w, p); }
     }
-    cx.restore();
+    return { v, e: [...E.values()] };
   }
-
-  // ---------- 입체 입자 구슬 (울트론 화면 참고) ----------
-  // 점 수천 개가 공 모양으로 모여 일렁입니다.
-  //  · 마우스가 가까이 오면 점들이 밀려나며 퍼지고, 마우스가 떠나면 스프링처럼 다시 모입니다.
-  //  · 대기 중엔 차분히 모여 있고, 생각·검색·자료 확인 중엔 점들이 요동치며 일하는 중임을 보여줍니다.
-  const ORB_N = (navigator.hardwareConcurrency || 4) <= 4 ? 3600 : 7000;   // 사양이 낮으면 점을 줄임
-  const ORB_ALPHA = Math.pow(2300 / ORB_N, .35);                            // 점이 많을수록 한 점은 흐리게
-  const orbPts = (() => {
-    const a = new Float32Array(ORB_N * 4), ga = Math.PI * (3 - Math.sqrt(5));
-    for (let i = 0; i < ORB_N; i++){
-      const y = 1 - (i + .5) / ORB_N * 2, r = Math.sqrt(1 - y*y), th = ga * i;
-      a[i*4] = Math.cos(th) * r; a[i*4+1] = y; a[i*4+2] = Math.sin(th) * r;
-      a[i*4+3] = Math.random();               // 점마다 다른 값(밝기·흔들림 차이)
-    }
-    return a;
-  })();
-  const orbLinks = (() => { // 가까운 점끼리 선으로 이음 (신경망)
-    const L = [];
-    for (let n = 0; n < 200; n++){
-      const i = (Math.random() * ORB_N) | 0; let best = -1, bd = 9;
-      for (let k = 0; k < 40; k++){
-        const j = (Math.random() * ORB_N) | 0; if (j === i) continue;
-        const dx = orbPts[i*4]-orbPts[j*4], dy = orbPts[i*4+1]-orbPts[j*4+1], dz = orbPts[i*4+2]-orbPts[j*4+2], d = dx*dx+dy*dy+dz*dz;
-        if (d < bd && d > .02){ bd = d; best = j; }
-      }
-      if (best >= 0) L.push([i, best, Math.random() * 6.28]);
-    }
-    return L;
-  })();
-  const orbProj = new Float32Array(ORB_N * 3);
-  const orbDX = new Float32Array(ORB_N), orbDY = new Float32Array(ORB_N), orbVX = new Float32Array(ORB_N), orbVY = new Float32Array(ORB_N);
-  const orbGeo = { l: 0, t: 0, w: 1, h: 1, S: 1 };                           // 구슬 캔버스의 화면 위치 (draw 가 매 프레임 갱신)
-  const mouse = { x: 0, y: 0, sx: 0, sy: 0, cx: 0, cy: 0, seen: false };
-  addEventListener('pointermove', e => { mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = e.clientY / innerHeight * 2 - 1; mouse.cx = e.clientX; mouse.cy = e.clientY; mouse.seen = true; }, { passive: true });
-  document.documentElement.addEventListener('pointerleave', () => { mouse.seen = false; });
-  addEventListener('blur', () => { mouse.seen = false; });
-  addEventListener('pointerup', e => { if (e.pointerType === 'touch') mouse.seen = false; }, { passive: true });
-  let orbYaw = 0, orbMorph = 0, orbAct = 0, orbStride = 1, orbAvg = 16;
-  function drawOrb(t, dt, c, L, b3, mode){
-    if (b3 <= 0.01) return;
-    orbAvg = orbAvg * .95 + dt * .05;                       // 화면이 버벅이면(평균 30ms 초과) 점을 절반만 그림
-    if (orbAvg > 30 && orbStride === 1) orbStride = 2;
-    const sp = reduceMotion ? .3 : 1;
-    const working = mode === 'thinking' || mode === 'search' || mode === 'file';
-    orbMorph = lerp(orbMorph, working ? 1 : (mode === 'speaking' ? .35 : 0), .04);
-    orbAct = lerp(orbAct, reduceMotion ? 0 : (working ? 1 : (mode === 'speaking' ? .3 : 0)), .06);   // 요동 세기
-    orbYaw += dt * (.00028 + .0009 * orbMorph + .0004 * L) * sp;
-    mouse.sx = lerp(mouse.sx, mouse.x, .05); mouse.sy = lerp(mouse.sy, mouse.y, .05);
-    const yaw = orbYaw + (reduceMotion ? 0 : mouse.sx * .5), pitch = .25 + (reduceMotion ? 0 : mouse.sy * .35 + Math.sin(t / 2600) * .08);
-    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp2 = Math.sin(pitch);
-    const tt = t / (reduceMotion ? 6000 : 1000);
-    const base = 94 * (1 + L * .16 + (mode === 'listening' ? -.08 : 0) + Math.sin(tt * 1.3) * .015 + orbAct * .04 * Math.sin(tt * 7));
-    // 마우스 위치를 구슬 좌표로 (캔버스 가운데가 0,0)
-    const mOn = mouse.seen && !reduceMotion;
-    const mx = (mouse.cx - orbGeo.l - orbGeo.w / 2) / orbGeo.S, my = (mouse.cy - orbGeo.t - orbGeo.h / 2) / orbGeo.S;
-    const R = 120, R2 = R * R, PUSH = 30;
-    const f60 = Math.min(3, dt / 16.67 || 1), damp = Math.pow(.86, f60);
-    cx.save();
-    // 안쪽 빛 번짐
-    const g = cx.createRadialGradient(0, 0, 0, 0, 0, base * 1.5);
-    g.addColorStop(0, rgba(c, .30 * b3)); g.addColorStop(.55, rgba(c, .10 * b3)); g.addColorStop(1, rgba(c, 0));
-    cx.fillStyle = g; cx.beginPath(); cx.arc(0, 0, base * 1.5, 0, 7); cx.fill();
+  const gShell = geoGrid(4), gMid = geoGrid(2), gCore = geoGrid(1);
+  const gLat = [];                                                            // 가운데 층: 위도선을 따라 고르게 놓인 입자
+  for (let i = 1; i < 12; i++){ const h = i / 12 * Math.PI, q = Math.sin(h), n = Math.round(30 * q); for (let j = 0; j < n; j++){ const a = j / n * 6.2832; gLat.push([q * Math.cos(a), Math.cos(h), q * Math.sin(a)]); } }
+  const gFree = Array.from({ length: 170 }, () => { const u = Math.random() * 2 - 1, a = Math.random() * 6.283, r = Math.cbrt(Math.random()) * .97, q = Math.sqrt(1 - u * u); return [r * q * Math.cos(a), r * u, r * q * Math.sin(a), .5 + Math.random() * 1.5]; });
+  const ORB_SPEED = { idle: 1, listening: .9, thinking: 2.6, search: 2.2, file: 2, speaking: 1.2, error: .4, offline: .15 };
+  const ORB_SIG = { idle: 12, listening: 20, thinking: 34, search: 30, file: 26, speaking: 20, error: 4, offline: 0 };
+  let orbPh = 0, orbSp = 1;
+  function drawOrb(t, dt, c, L, b, mode, R0){
+    if (b <= .01) return;
+    const R = R0 * (.82 + .18 * b), u = R / 196, col = a => rgba(c, a * b), lv = Math.min(1, L * .8);
+    orbSp = lerp(orbSp, (ORB_SPEED[mode] ?? 1) * (reduceMotion ? .2 : 1), .06); orbPh += dt / 1000 * orbSp;
+    mouse.sx = lerp(mouse.sx, reduceMotion ? 0 : mouse.x, .05); mouse.sy = lerp(mouse.sy, reduceMotion ? 0 : mouse.y, .05);
+    const p = orbPh, yaw = mouse.sx * .35, tilt = .38 + mouse.sy * .25;
+    cx.save(); cx.lineCap = 'butt'; cx.globalCompositeOperation = 'lighter';
+    const glow = (r, a, m) => { const g = cx.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, col(a)); g.addColorStop(.45, col(m)); g.addColorStop(1, col(0)); cx.fillStyle = g; cx.fillRect(-r, -r, r * 2, r * 2); };
+    const ring = (r, w, a, n, fill, rot) => { cx.save(); cx.rotate(rot || 0); if (n){ const l = 6.2832 * r / n; cx.setLineDash([l * fill, l * (1 - fill)]); } cx.lineWidth = w; cx.strokeStyle = col(a); cx.beginPath(); cx.arc(0, 0, r, 0, 6.2832); cx.stroke(); cx.restore(); };
+    // 궤도 세 개와 그 위를 도는 점
+    [[1.52, .5, .12, .3], [1.46, .36, -.2, -.42], [1.36, .62, .42, .22]].forEach(([a, h, rot, v], i) => {
+      cx.save(); cx.rotate(rot + Math.sin(p * .12 + i) * .05);
+      for (const [w, o] of [[5, .1], [1.5, .75]]){ cx.lineWidth = w; cx.strokeStyle = col(o); cx.beginPath(); cx.ellipse(0, 0, R * a, R * h, 0, 0, 6.2832); cx.stroke(); }
+      const k = p * v + i * 2, x = Math.cos(k) * R * a, y = Math.sin(k) * R * h;
+      cx.fillStyle = col(.3); cx.beginPath(); cx.arc(x, y, 7, 0, 7); cx.fill(); cx.fillStyle = `rgba(255,255,255,${b})`; cx.beginPath(); cx.arc(x, y, 2.6, 0, 7); cx.fill(); cx.restore();
+    });
+    // 구체 안쪽 바탕
+    cx.globalCompositeOperation = 'source-over';
+    const d = cx.createRadialGradient(0, 0, 0, 0, 0, R * .86); d.addColorStop(0, 'rgb(20,48,67)'); d.addColorStop(.8, 'rgb(7,18,30)'); d.addColorStop(1, 'rgb(17,36,52)');
+    cx.globalAlpha = b; cx.fillStyle = d; cx.beginPath(); cx.arc(0, 0, R * .86, 0, 7); cx.fill(); cx.globalAlpha = 1;
     cx.globalCompositeOperation = 'lighter';
-    cx.fillStyle = rgba(c, 1);
-    for (let i = 0; i < ORB_N; i += orbStride){
-      const bx0 = orbPts[i*4], by0 = orbPts[i*4+1], bz0 = orbPts[i*4+2], rnd = orbPts[i*4+3];
-      // 일렁임: 여러 방향의 파도를 겹쳐 반죽하듯 움직임. 일할 땐 파도가 더 크고 빠르게
-      const n = .16 * Math.sin(2.1*bx0 + 1.3*by0 + tt*1.1) * Math.cos(1.7*bz0 - tt*.9)
-              + .09 * Math.sin(3.3*by0 - 2.2*bz0 + tt*1.6)
-              + .05 * Math.sin(5.0*bx0 + 4.0*bz0 - tt*2.2 + rnd)
-              + L * .07 * Math.sin(7*by0 + tt*9 + bx0 * 3)
-              + orbAct * .06 * Math.sin(6*bx0 + 5*by0 - 4*bz0 + tt*8 + rnd * 6);
-      const r = base * (1 + n * (1 + .6 * orbMorph));
-      let x = bx0 * r, y = by0 * r, z = bz0 * r;
-      if (orbMorph > .01){ // 접힘: 한 방향으로 납작해지며 비틀림
-        const k = orbMorph;
-        x += k * 18 * Math.sin(y * .05 + tt); z *= 1 - .45 * k;
-      }
-      const x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
-      const y2 = y * cp - z1 * sp2, z2 = y * sp2 + z1 * cp;
-      const persp = 300 / (300 - z2);
-      const px0 = x1 * persp, py0 = y2 * persp;
-      // 점마다 스프링: 마우스가 가까우면 밀려나고(퍼짐), 멀어지면 제자리로 돌아옴(모임). 일하는 중엔 사방으로 떨림(요동)
-      let dX = orbDX[i], dY = orbDY[i], vX = orbVX[i], vY = orbVY[i];
-      if (mOn){
-        const ex = px0 + dX - mx, ey = py0 + dY - my, d2 = ex*ex + ey*ey;
-        if (d2 < R2 && d2 > .01){ const d = Math.sqrt(d2), f = 1 - d / R; const k = f * f * PUSH * f60 / d; vX += ex * k; vY += ey * k; }
-      }
-      if (orbAct > .01){
-        vX += Math.sin(tt * 13 + rnd * 61 + i) * orbAct * 1.3 * f60;
-        vY += Math.cos(tt * 11 + rnd * 47 - i) * orbAct * 1.3 * f60;
-      }
-      vX -= dX * .05 * f60; vY -= dY * .05 * f60;
-      vX *= damp; vY *= damp;
-      dX += vX * f60; dY += vY * f60;
-      if (dX > 160) dX = 160; else if (dX < -160) dX = -160;
-      if (dY > 160) dY = 160; else if (dY < -160) dY = -160;
-      orbDX[i] = dX; orbDY[i] = dY; orbVX[i] = vX; orbVY[i] = vY;
-      const px = px0 + dX, py = py0 + dY;
-      orbProj[i*3] = px; orbProj[i*3+1] = py; orbProj[i*3+2] = z2;
-      const depth = (z2 / base + 1) / 2;                // 0 뒤 … 1 앞
-      const light = Math.max(0, -.5 * (x1 / r) - .45 * (y2 / r) + .7 * (z2 / r)); // 왼쪽 위에서 오는 빛
-      const moved = Math.min(.9, (dX < 0 ? -dX : dX) / 70 + (dY < 0 ? -dY : dY) / 70);                // 밀려난 점은 살짝 밝게
-      const a = (.10 + .55 * depth * depth + .45 * light * light) * (.55 + .45 * rnd) * b3 * ORB_ALPHA * (orbStride > 1 ? 1.5 : 1) * (1 + moved);
-      cx.globalAlpha = a > 1 ? 1 : a;
-      const s = (.55 + 1.05 * depth) * (rnd > .97 ? 1.7 : 1);
-      cx.fillRect(px - s / 2, py - s / 2, s, s);
+    // 떠다니는 입자
+    const ca = Math.cos(p * .16 + yaw), sa = Math.sin(p * .16 + yaw);
+    for (const q of gFree){ const X = q[0] * ca - q[2] * sa, z = (q[0] * sa + q[2] * ca + 1.4) / 2.4; cx.fillStyle = col(.25 + .7 * z); cx.beginPath(); cx.arc(X * R * .8, q[1] * R * .8, Math.max(.4, q[3] * z * R / 130), 0, 7); cx.fill(); }
+    // 격자 세 겹
+    const turn = (v, r, ya, pi) => { const c1 = Math.cos(ya), s1 = Math.sin(ya), c2 = Math.cos(pi), s2 = Math.sin(pi); return v.map(q => { const X = q[0] * c1 - q[2] * s1, Z = q[0] * s1 + q[2] * c1, Y = q[1] * c2 - Z * s2, D = q[1] * s2 + Z * c2, k = r * R * (1 + D * .1); return [X * k, Y * k, (D + 1) / 2]; }); };
+    const net = (P, e, w, o) => { for (let n = 0; n < 4; n++){ cx.lineWidth = w; cx.strokeStyle = col(o * (.16 + n * .28)); cx.beginPath(); for (const [i, j] of e){ if (Math.min(3, (P[i][2] + P[j][2]) * 2 | 0) === n){ cx.moveTo(P[i][0], P[i][1]); cx.lineTo(P[j][0], P[j][1]); } } cx.stroke(); } };
+    const dots = (P, m) => { for (const q of P){ const s = m * (.45 + q[2] * .75); cx.fillStyle = col(.18 + .8 * q[2] * q[2]); cx.fillRect(q[0] - s / 2, q[1] - s / 2, s, s); } };
+    const S1 = turn(gShell.v, .76 + (mode === 'speaking' ? lv * .035 : 0), p * .14 + yaw, tilt), S2 = turn(gLat, .52, -p * .22 + yaw, tilt), S3 = turn(gMid.v, .33 + lv * .02, p * .3 + yaw, -.5), S4 = turn(gCore.v, .17 + lv * .03, -p * .6, .6);
+    net(S1, gShell.e, Math.max(.6, .8 * u), .42); dots(S1, Math.max(2, 4 * u));
+    dots(S2, Math.max(1.2, 2.4 * u));
+    net(S3, gMid.e, Math.max(.6, .9 * u), .6); dots(S3, Math.max(1.8, 3.6 * u));
+    // 격자선을 따라 흐르는 신호 (일할 때 더 많고 빠름)
+    cx.lineWidth = Math.max(1.2, 2.2 * u);
+    for (let i = 0, n = ORB_SIG[mode] ?? 12; i < n; i++){
+      const k = p * .5 + i * .37, f = k % 1, f0 = Math.max(0, f - .35), [a, e] = gShell.e[(i * 97 + Math.floor(k) * 53) % gShell.e.length], A = S1[a], B = S1[e];
+      cx.strokeStyle = `rgba(255,255,255,${(.25 + .375 * (A[2] + B[2])) * b})`; cx.beginPath(); cx.moveTo(A[0] + (B[0] - A[0]) * f0, A[1] + (B[1] - A[1]) * f0); cx.lineTo(A[0] + (B[0] - A[0]) * f, A[1] + (B[1] - A[1]) * f); cx.stroke();
     }
-    cx.globalAlpha = 1;
-    // 신경망 선: 가까운 점끼리, 천천히 깜빡이며 신호가 지나감 (일할 땐 더 빠르게)
-    cx.lineWidth = .7;
-    for (const [i, j, ph] of orbLinks){
-      const f = .5 + .5 * Math.sin(tt * (working ? 5 : 1.4) + ph);
-      const z = (orbProj[i*3+2] + orbProj[j*3+2]) / 2, d = (z / base + 1) / 2;
-      cx.strokeStyle = rgba(c, (.05 + .5 * f * f) * (.3 + .7 * d) * b3);
-      cx.beginPath(); cx.moveTo(orbProj[i*3], orbProj[i*3+1]); cx.lineTo(orbProj[j*3], orbProj[j*3+1]); cx.stroke();
-    }
-    // 중심의 밝은 핵 (맥동)
-    const pulse = 1 + Math.sin(t / (mode === 'idle' ? 900 : 260)) * .08 + L * .2;
-    const g2 = cx.createRadialGradient(0, 0, 0, 0, 0, 30 * pulse);
-    g2.addColorStop(0, `rgba(255,255,255,${(.55 + L * .3) * b3})`); g2.addColorStop(.4, rgba(c, .35 * b3)); g2.addColorStop(1, rgba(c, 0));
-    cx.fillStyle = g2; cx.beginPath(); cx.arc(0, 0, 30 * pulse, 0, 7); cx.fill();
-    cx.restore();
-    drawCoreStorm(t, dt, c, L, b3, mode);
-  }
-
-  // ---------- WebGL 입자 구슬: 점 수만 개를 그래픽카드로 그림 (울트론 느낌) ----------
-  // 점이 아주 작고 많아서 알갱이가 아니라 '빛나는 덩어리 표면'처럼 보입니다. 안 되는 PC 는 위의 2D 구슬을 대신 씁니다.
-  const RING_DIM = .55;
-  const SHOW_OUTER = false;   // 바깥 눈금·호·점선·글자 링·코일·궤도 점 (끔: 구슬과 물결 링만 남김)
-  const orbGL = (() => {
-    try {
-      const cvs = document.getElementById('orbgl'); if (!cvs) return null;
-      const gl = cvs.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'high-performance' });
-      if (!gl) return null;
-      const VS = 'attribute vec4 a;uniform float u_t,u_base,u_morph,u_act,u_level,u_yaw,u_pitch,u_push,u_scale,u_dpr,u_size,u_alpha;uniform vec2 u_res,u_mouse;varying float v_a;' +
-        'void main(){vec3 p=a.xyz;float rnd=a.w;float tt=u_t;' +
-        'float n=.20*sin(1.9*p.x+1.3*p.y+tt*.7)*cos(1.6*p.z-tt*.6)+.14*sin(2.7*p.y-2.1*p.z+tt*1.1+1.7)+.08*sin(4.1*p.x+3.3*p.z-tt*1.5+rnd*.8)+.03*sin(9.*p.y+7.*p.x+tt*2.+rnd*6.);' +
-        'n+=u_level*.07*sin(7.*p.y+tt*9.+p.x*3.)+u_act*.07*sin(6.*p.x+5.*p.y-4.*p.z+tt*8.+rnd*6.);' +
-        'float shell=.78+.22*fract(rnd*13.7);' +
-        'float r=u_base*(1.+n*(1.+.6*u_morph))*shell;vec3 q=p*r;' +
-        'q.x+=u_morph*18.*sin(q.y*.05+tt);q.z*=1.-.45*u_morph;' +
-        'float cy=cos(u_yaw),sy=sin(u_yaw),cp=cos(u_pitch),sp=sin(u_pitch);' +
-        'float x1=q.x*cy+q.z*sy,z1=-q.x*sy+q.z*cy;float y2=q.y*cp-z1*sp,z2=q.y*sp+z1*cp;' +
-        'float persp=300./(300.-z2);vec2 pos=vec2(x1,y2)*persp;' +
-        'float depth=(z2/u_base+1.)/2.;' +
-        'float light=max(0.,-.5*(x1/r)-.45*(y2/r)+.7*(z2/r));' +
-        'vec2 d=pos-u_mouse;float dist=length(d);float f=1.-smoothstep(0.,125.,dist);f*=f;' +
-        'vec2 disp=d/max(dist,.001)*f*u_push*(35.+70.*fract(rnd*5.3))+vec2(sin(rnd*80.),cos(rnd*60.))*f*u_push*28.;' +
-        'disp+=vec2(sin(tt*13.+rnd*61.),cos(tt*11.+rnd*47.))*u_act*(2.5+5.*fract(rnd*3.7));' +
-        'pos+=disp;' +
-        'gl_Position=vec4(pos.x*u_scale*2./u_res.x,-pos.y*u_scale*2./u_res.y,0.,1.);' +
-        'gl_PointSize=u_size*u_dpr*(.75+.85*depth)*(1.+step(.985,fract(rnd*91.7)));' +
-        'v_a=(.07+.5*depth*depth+.42*light*light)*(.78+.22*rnd)*(1.+min(.9,length(disp)/55.))*u_alpha;}';
-      const FS = 'precision mediump float;uniform vec3 u_col;varying float v_a;void main(){vec2 c=gl_PointCoord-.5;float s=1.-smoothstep(0.,.25,dot(c,c));float a=v_a*s;gl_FragColor=vec4(u_col*a,a);}';
-      const mk = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
-      const pg = gl.createProgram(); gl.attachShader(pg, mk(gl.VERTEX_SHADER, VS)); gl.attachShader(pg, mk(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pg);
-      if (!gl.getProgramParameter(pg, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pg));
-      gl.useProgram(pg);
-      const N = (navigator.hardwareConcurrency || 4) <= 4 ? 30000 : 70000, ga = Math.PI * (3 - Math.sqrt(5)), arr = new Float32Array(N * 4);
-      for (let i = 0; i < N; i++){
-        const y = 1 - (i + .5) / N * 2, rr = Math.sqrt(1 - y * y), th = ga * i;
-        arr[i*4] = Math.cos(th) * rr; arr[i*4+1] = y; arr[i*4+2] = Math.sin(th) * rr; arr[i*4+3] = Math.random();
-      }
-      const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW);
-      const loc = gl.getAttribLocation(pg, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 4, gl.FLOAT, false, 0, 0);
-      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.disable(gl.DEPTH_TEST);
-      const U = {}; for (const k of ['u_t','u_base','u_morph','u_act','u_level','u_yaw','u_pitch','u_push','u_scale','u_dpr','u_size','u_alpha','u_res','u_mouse','u_col']) U[k] = gl.getUniformLocation(pg, k);
-      const rng = gl.getParameter(gl.ALIASED_POINT_SIZE_RANGE), api = { cvs, gl, U, N, dead: false, maxPt: Math.max(2, Math.min(64, (rng && rng[1]) || 8)) };
-      cvs.addEventListener('webglcontextlost', e => { e.preventDefault(); api.dead = true; });
-      return api;
-    } catch (e) { console.warn('WebGL 구슬을 쓸 수 없어 2D 구슬로 대신합니다:', e && e.message); return null; }
-  })();
-  // ---------- 중심부: 번개가 치듯 입자가 부딪힘 ----------
-  // 가운데에서 갈라진 번개 줄기가 깜빡이고, 가끔 두 입자가 부딪혀 섬광과 불꽃이 사방으로 튑니다. 일하는 중엔 더 잦고 길어집니다.
-  const stormBolts = [], stormSparks = [], stormFlash = [];
-  let stormNext = 0, stormHit = 0;
-  function boltPath(len, ang, jag){
-    const pts = [[0, 0]], seg = 7;
-    for (let i = 1; i <= seg; i++){
-      const f = i / seg, off = (Math.random() - .5) * jag * (1 - f * .3);
-      pts.push([Math.cos(ang) * len * f - Math.sin(ang) * off, Math.sin(ang) * len * f + Math.cos(ang) * off]);
-    }
-    return pts;
-  }
-  function drawCoreStorm(t, dt, c, L, b3, mode){
-    if (reduceMotion || b3 <= 0.01){ stormBolts.length = stormSparks.length = stormFlash.length = 0; return; }
-    const working = mode === 'thinking' || mode === 'search' || mode === 'file';
-    const act = working ? 1 : (mode === 'speaking' ? .5 : 0);
-    // 번개 줄기: 일정 간격으로 새로 만들어 깜빡임 (대기 중엔 느긋하게, 일할 땐 빠르게)
-    if (t > stormNext){
-      stormNext = t + (working ? 55 + Math.random() * 60 : 140 + Math.random() * 200);
-      stormBolts.length = 0;
-      const n = 2 + ((Math.random() * (2 + act * 3)) | 0);
-      for (let i = 0; i < n; i++){
-        const ang = Math.random() * 6.283, len = 26 + Math.random() * (34 + act * 30);
-        const b = { life: 1, pts: boltPath(len, ang, 14 + act * 8), br: null };
-        if (Math.random() < .55){ const k = 2 + ((Math.random() * 3) | 0), p = b.pts[k]; b.br = [p].concat(boltPath(len * .5, ang + (Math.random() - .5) * 1.6, 10).slice(1).map(q => [q[0] + p[0], q[1] + p[1]])); }
-        stormBolts.push(b);
-      }
-    }
-    // 충돌: 가끔 가운데 근처에서 두 입자가 부딪혀 섬광 + 불꽃
-    stormHit -= dt;
-    if (stormHit <= 0){
-      stormHit = (working ? 120 : 380) + Math.random() * 300;
-      const a = Math.random() * 6.283, r = Math.random() * 22, fx = Math.cos(a) * r, fy = Math.sin(a) * r;
-      stormFlash.push({ x: fx, y: fy, life: 1 });
-      const m = 7 + ((Math.random() * 6) | 0);
-      for (let i = 0; i < m; i++){ const aa = Math.random() * 6.283, sp = .05 + Math.random() * .16; stormSparks.push({ x: fx, y: fy, vx: Math.cos(aa) * sp, vy: Math.sin(aa) * sp, life: 1 }); }
-      if (stormSparks.length > 160) stormSparks.splice(0, stormSparks.length - 160);
-    }
-    cx.save(); cx.globalCompositeOperation = 'lighter'; cx.lineCap = 'round'; cx.lineJoin = 'round';
-    const flick = .55 + .45 * Math.random();
-    for (const b of stormBolts){
-      for (const pts of (b.br ? [b.pts, b.br] : [b.pts])){
-        cx.beginPath(); pts.forEach((p, i) => i ? cx.lineTo(p[0], p[1]) : cx.moveTo(p[0], p[1]));
-        cx.strokeStyle = rgba(c, .30 * flick * b3); cx.lineWidth = 5; cx.stroke();           // 바깥 빛
-        cx.strokeStyle = `rgba(255,${200 + ((Math.random() * 40) | 0)},${190 + ((Math.random() * 50) | 0)},${.85 * flick * b3})`; cx.lineWidth = 1.3; cx.stroke(); // 밝은 심지
-      }
-    }
-    for (let i = stormFlash.length - 1; i >= 0; i--){
-      const f = stormFlash[i]; f.life -= dt / 170; if (f.life <= 0){ stormFlash.splice(i, 1); continue; }
-      const rr = 8 + (1 - f.life) * 22, g = cx.createRadialGradient(f.x, f.y, 0, f.x, f.y, rr);
-      g.addColorStop(0, `rgba(255,245,235,${.9 * f.life * b3})`); g.addColorStop(.35, rgba(c, .5 * f.life * b3)); g.addColorStop(1, rgba(c, 0));
-      cx.fillStyle = g; cx.beginPath(); cx.arc(f.x, f.y, rr, 0, 7); cx.fill();
-    }
-    for (let i = stormSparks.length - 1; i >= 0; i--){
-      const s = stormSparks[i]; s.life -= dt / 520; if (s.life <= 0){ stormSparks.splice(i, 1); continue; }
-      s.x += s.vx * dt; s.y += s.vy * dt; const dm = Math.pow(.985, dt / 16.7); s.vx *= dm; s.vy *= dm;
-      cx.fillStyle = `rgba(255,${150 + ((s.life * 90) | 0)},${110 + ((s.life * 80) | 0)},${s.life * .95 * b3})`;
-      cx.fillRect(s.x - 1, s.y - 1, 2, 2);
-    }
+    glow(R * (.4 + lv * .28), .95, .2);
+    net(S4, gCore.e, Math.max(.8, 1.3 * u), 1);
+    // 조준 눈금과 바깥 고리
+    cx.strokeStyle = col(.6); cx.lineWidth = 1; cx.beginPath();
+    for (const [a, e] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) for (let i = 0; i < 4; i++){ const q = R * (.79 - i * .022), h = R * (i ? .012 : .03); cx.moveTo(a * q - e * h, e * q - a * h); cx.lineTo(a * q + e * h, e * q + a * h); }
+    cx.stroke();
+    ring(R * .87, 1.5, .9); ring(R * .92, R * .055, .6, 120, .28, -p * .05);
+    ring(R * 1.06, R * .12, .13); ring(R * 1.06, R * .045, 1, 44, .68, p * .09); ring(R * 1.13, 1, .55); ring(R * 1.17, R * .02, .6, 180, .25, -p * .03);
     cx.restore();
   }
-
-  let orbPush = 0, orbMx = 0, orbMy = 0;
-  function drawOrbGL(t, dt, c, L, b3, mode, box, dpr, S){
-    const o = orbGL, gl = o.gl, cvs = o.cvs;
-    // 캔버스를 #hud 와 같은 자리·크기로 맞춤
-    const w = Math.round(box.width * dpr), hh = Math.round(box.height * dpr);
-    if (cvs.width !== w || cvs.height !== hh){ cvs.width = w; cvs.height = hh; }
-    cvs.style.left = cv.offsetLeft + 'px'; cvs.style.top = cv.offsetTop + 'px'; cvs.style.width = cv.offsetWidth + 'px'; cvs.style.height = cv.offsetHeight + 'px';
-    gl.viewport(0, 0, w, hh); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
-    if (b3 <= 0.01) return;
-    const sp = reduceMotion ? .3 : 1;
-    const working = mode === 'thinking' || mode === 'search' || mode === 'file';
-    orbMorph = lerp(orbMorph, working ? 1 : (mode === 'speaking' ? .35 : 0), .04);
-    orbAct = lerp(orbAct, reduceMotion ? 0 : (working ? 1 : (mode === 'speaking' ? .3 : 0)), .06);
-    orbYaw += dt * (.00028 + .0009 * orbMorph + .0004 * L) * sp;
-    mouse.sx = lerp(mouse.sx, mouse.x, .05); mouse.sy = lerp(mouse.sy, mouse.y, .05);
-    const yaw = orbYaw + (reduceMotion ? 0 : mouse.sx * .5), pitch = .25 + (reduceMotion ? 0 : mouse.sy * .35 + Math.sin(t / 2600) * .08);
-    const tt = t / (reduceMotion ? 6000 : 1000);
-    const base = 98 * (1 + L * .16 + (mode === 'listening' ? -.08 : 0) + Math.sin(tt * 1.3) * .015 + orbAct * .04 * Math.sin(tt * 7));
-    // 마우스: 가까이 오면 점이 밀려나며 퍼지고(빠르게), 떠나면 천천히 다시 모임
-    const mOn = mouse.seen && !reduceMotion;
-    const mx = (mouse.cx - orbGeo.l - orbGeo.w / 2) / orbGeo.S, my = (mouse.cy - orbGeo.t - orbGeo.h / 2) / orbGeo.S;
-    orbMx = lerp(orbMx, mx, .3); orbMy = lerp(orbMy, my, .3);
-    orbPush = lerp(orbPush, mOn ? 1 : 0, mOn ? .25 : .045);
-    gl.uniform1f(o.U.u_t, tt); gl.uniform1f(o.U.u_base, base); gl.uniform1f(o.U.u_morph, orbMorph); gl.uniform1f(o.U.u_act, orbAct); gl.uniform1f(o.U.u_level, L);
-    gl.uniform1f(o.U.u_yaw, yaw); gl.uniform1f(o.U.u_pitch, pitch); gl.uniform1f(o.U.u_push, orbPush);
-    gl.uniform1f(o.U.u_scale, dpr * S); gl.uniform1f(o.U.u_dpr, dpr); gl.uniform1f(o.U.u_size, Math.min(1.9 * Math.max(.4, S) * Math.sqrt(70000 / o.N), o.maxPt * .9 / (dpr * 3.3)));   // 점 크기를 구슬 크기에 비례시켜, 큰 PC 화면에서도 폰처럼 촘촘하게
-    gl.uniform1f(o.U.u_alpha, b3 * (o.N > 40000 ? .52 : .72));
-    gl.uniform2f(o.U.u_res, w, hh); gl.uniform2f(o.U.u_mouse, orbMx, orbMy);
-    gl.uniform3f(o.U.u_col, Math.min(1, c[0] / 255 * 1.1 + .04), Math.min(1, c[1] / 255 * 1.0 + .01), Math.min(1, c[2] / 255 * 1.0 + .01));
-    gl.drawArrays(gl.POINTS, 0, o.N);
-    // 중심 빛 번짐과 핵은 HUD 캔버스에 (구슬 위에 겹쳐 그림)
-    cx.save();
-    const g = cx.createRadialGradient(0, 0, 0, 0, 0, base * 1.4);
-    g.addColorStop(0, rgba(c, .16 * b3)); g.addColorStop(.6, rgba(c, .05 * b3)); g.addColorStop(1, rgba(c, 0));
-    cx.fillStyle = g; cx.beginPath(); cx.arc(0, 0, base * 1.4, 0, 7); cx.fill();
-    const pulse = 1 + Math.sin(t / (mode === 'idle' ? 900 : 260)) * .08 + L * .2;
-    const g2 = cx.createRadialGradient(0, 0, 0, 0, 0, 26 * pulse);
-    g2.addColorStop(0, `rgba(255,255,255,${(.40 + L * .3) * b3})`); g2.addColorStop(.45, rgba(c, .25 * b3)); g2.addColorStop(1, rgba(c, 0));
-    cx.fillStyle = g2; cx.beginPath(); cx.arc(0, 0, 26 * pulse, 0, 7); cx.fill();
-    cx.restore();
-    drawCoreStorm(t, dt, c, L, b3, mode);
+  // VOICE 패널: 대기 중엔 맥박, 듣고 말할 땐 소리 모양
+  const vcv = $('voice'), vx = vcv.getContext('2d');
+  function drawVoice(t, c, L, mode){
+    const w = vcv.clientWidth, h = vcv.clientHeight; if (!w) return;
+    const dpr = fitCanvas(vcv, w, h), s = t / (reduceMotion ? 5000 : 1000), on = mode === 'speaking' || mode === 'listening';
+    vx.setTransform(dpr, 0, 0, dpr, 0, 0); vx.clearRect(0, 0, w, h); vx.lineJoin = 'round'; vx.beginPath();
+    for (let i = 0; i <= 140; i++){
+      const u = i / 140; let v;
+      if (on) v = Math.sin(u * 58 + s * 11) * Math.sin(u * 23 - s * 6) * Math.sin(u * Math.PI) * h * .46 * Math.min(1, .35 + L);
+      else if (mode === 'offline' || mode === 'error') v = 0;
+      else { const q = ((u * 2.2 - s * .22 * orbSp) % 1 + 1) % 1; v = q > .44 && q < .56 ? Math.sin((q - .44) / .12 * 6.2832) * h * .36 : Math.sin(u * 40 + s) * 1.2; }
+      i ? vx.lineTo(u * w, h / 2 - v) : vx.moveTo(0, h / 2 - v);
+    }
+    vx.lineWidth = 5; vx.strokeStyle = rgba(c, .14); vx.stroke(); vx.lineWidth = 1.7; vx.strokeStyle = rgba(c, .95); vx.stroke();
   }
 
   function draw(t){
+    if (lastT && t - lastT < 24){ requestAnimationFrame(draw); return; }   // 초당 30번 정도만 그림 (폰 배터리·발열)
     const dt = Math.min(50, t - (lastT || t)); lastT = t;
     const mode = hudMode(), M = MODES[mode] || MODES.idle;
     const k = 1 - Math.pow(.9, dt/16);
@@ -1036,15 +883,14 @@
       if (document.body.dataset.state !== mode) setState(state, $('status').textContent);
       requestAnimationFrame(draw); return;
     }
-    if (!reduceMotion) drawBg(t, dt);
+    drawBg(t, reduceMotion ? 0 : dt);
 
     const box = cv.getBoundingClientRect();
-    const size = Math.max(10, Math.min(box.width, box.height));
     const dpr = fitCanvas(cv, box.width, box.height);
-    const S = size / 600;
-    orbGeo.l = box.left; orbGeo.t = box.top; orbGeo.w = box.width; orbGeo.h = box.height; orbGeo.S = S;
+    const R = Math.min(box.width / 3.14, box.height / 2.46);
+    orbGeo.l = box.left; orbGeo.t = box.top; orbGeo.w = box.width; orbGeo.h = box.height; orbGeo.R = R;
     cx.setTransform(1,0,0,1,0,0); cx.clearRect(0,0,cv.width,cv.height);
-    cx.setTransform(dpr*S, 0, 0, dpr*S, dpr*box.width/2, dpr*box.height/2);
+    cx.setTransform(dpr, 0, 0, dpr, dpr*box.width/2, dpr*box.height/2);
     if (document.body.dataset.state !== mode) setState(state, $('status').textContent);
     if (mode === 'error'){ glitch = Math.random() < .15 ? (Math.random()-.5)*14 : glitch*.7; cx.translate(glitch, 0); }
 
@@ -1052,159 +898,8 @@
     const ease = x => 1 - Math.pow(1 - Math.max(0, Math.min(1, x)), 3);
     cx.lineCap = 'round';
 
-    // 0) 바닥 글로우
-    const g0 = cx.createRadialGradient(0,0,0,0,0,210);
-    g0.addColorStop(0, rgba(c, .16 + L*.12)); g0.addColorStop(.6, rgba(c, .04)); g0.addColorStop(1, 'rgba(0,0,0,0)');
-    cx.fillStyle = g0; cx.beginPath(); cx.arc(0,0,210,0,7); cx.fill();
-    cx.globalAlpha = RING_DIM;   // 바깥 고리들은 은은하게 (구슬이 주인공)
-
-    const b2 = ease(B*1.6 - .2);
-    if (SHOW_OUTER){
-    // 1) 바깥 눈금 / 말할 때는 이퀄라이저
-    const b1 = ease(B*1.4 - .1);
-    cx.save(); cx.rotate(H.rot*.5);
-    for (let i = 0; i < bars.length; i++){
-      let v;
-      if (mode === 'speaking') v = Math.abs(Math.sin(i*.55 + t/90)) * (.35 + L) + Math.random()*.25*L;
-      else if (mode === 'listening') v = .25 + .6*Math.max(0, Math.sin(i/bars.length*Math.PI*6 - t/140)) * L + Math.random()*.15*L;
-      else v = .12 + .06*Math.sin(i*.9 + t/600) + (i % 8 === 0 ? .25 : 0);
-      bars[i] = lerp(bars[i], v, k);
-      const a = i/bars.length*Math.PI*2, r0 = 262, len = 6 + bars[i]*34;
-      cx.strokeStyle = rgba(c, (.35 + bars[i]*.6) * b1); cx.lineWidth = i % 8 === 0 ? 3 : 2;
-      cx.beginPath(); cx.moveTo(Math.cos(a)*r0, Math.sin(a)*r0); cx.lineTo(Math.cos(a)*(r0+len*b1), Math.sin(a)*(r0+len*b1)); cx.stroke();
-    }
-    cx.restore();
-
-    // 2) 큰 호 3개 (생각 중엔 빠르게 회전)
-    cx.save(); cx.rotate(H.rot2);
-    cx.shadowColor = rgba(c, .9); cx.shadowBlur = 6;
-    for (let i = 0; i < 3; i++){
-      const st = i*Math.PI*2/3, len = (Math.PI*2/3)*.62*b2;
-      cx.strokeStyle = rgba(c, .7*b2); cx.lineWidth = 3.5;
-      cx.beginPath(); cx.arc(0,0,238,st,st+len); cx.stroke();
-      cx.strokeStyle = rgba(c, .35*b2); cx.lineWidth = 2;
-      cx.beginPath(); cx.arc(0,0,250,st+len+.06,st+len+.32); cx.stroke();
-    }
-    cx.restore();
-
-    // 3) 점선 링 + 회전 문자
-    cx.save(); cx.rotate(H.rot3*.35);
-    cx.setLineDash([2, 9]); cx.strokeStyle = rgba(c, .5*b2); cx.lineWidth = 2;
-    cx.beginPath(); cx.arc(0,0,214,0,7); cx.stroke(); cx.setLineDash([]);
-    arcText('E D E N  ·  PERSONAL  AI  SYSTEM', 199, 0, 11, rgba(c, .55*b2));
-    arcText(mode.toUpperCase() + '  MODE', 199, Math.PI, 11, rgba(c, .55*b2));
-    cx.restore();
-
-    // 3a) 아크 리액터 코일 10칸 (빛이 차례로 흐름) + 사방 조준선
-    cx.save();
-    for (let i = 0; i < 10; i++){
-      const a = i*Math.PI/5 + H.rot*.8, glow = reduceMotion ? 0 : Math.max(0, Math.sin(t/260 - i*Math.PI/5));
-      cx.fillStyle = rgba(c, (.07 + glow*.2 + L*.18) * b2); cx.strokeStyle = rgba(c, (.4 + glow*.35) * b2); cx.lineWidth = 1.2;
-      cx.beginPath(); cx.arc(0,0,166,a+.07,a+Math.PI/5-.07); cx.arc(0,0,148,a+Math.PI/5-.11,a+.11,true); cx.closePath(); cx.fill(); cx.stroke();
-    }
-    cx.strokeStyle = rgba(c, .35*b2); cx.lineWidth = 1;
-    for (let i = 0; i < 4; i++){ const a = i*Math.PI/2 + Math.PI/4; cx.beginPath(); cx.moveTo(Math.cos(a)*254, Math.sin(a)*254); cx.lineTo(Math.cos(a)*296, Math.sin(a)*296); cx.stroke(); }
-    cx.restore();
-
-    // 3b) 계기 눈금 링 + 삼각 표지 + 흐르는 데이터 문자
-    cx.save(); cx.rotate(-H.rot * 1.3);
-    for (let i = 0; i < 72; i++){
-      const a = i/72*Math.PI*2, lg = i % 6 === 0, r1 = 186, r2 = r1 + (lg ? 9 : 4);
-      cx.strokeStyle = rgba(c, (lg ? .5 : .22) * b2); cx.lineWidth = lg ? 2 : 1;
-      cx.beginPath(); cx.moveTo(Math.cos(a)*r1, Math.sin(a)*r1); cx.lineTo(Math.cos(a)*r2, Math.sin(a)*r2); cx.stroke();
-    }
-    for (let i = 0; i < 4; i++){
-      cx.save(); cx.rotate(i*Math.PI/2); cx.fillStyle = rgba(c, .8*b2);
-      cx.beginPath(); cx.moveTo(0,-170); cx.lineTo(-6,-181); cx.lineTo(6,-181); cx.closePath(); cx.fill(); cx.restore();
-    }
-    cx.restore();
-    if (t - hexT > 700){ hexT = t; hexStr = Array.from({ length: 20 }, () => '0123456789ABCDEF'[Math.random()*16|0]).join(''); }
-    cx.save(); cx.rotate(H.rot * 2.2); arcText(hexStr, 158, 0, 9, rgba(c, .45*b2)); cx.restore();
-
-    // 4) 웹 검색: 레이더 스윕 + 신호점
-    const radarA = mode === 'search' ? 1 : 0;
-    H.radar = lerp(H.radar || 0, radarA, k*.4);
-    if (H.radar > .02){
-      cx.save(); cx.rotate(H.sweep);
-      const wedge = cx.createConicGradient ? cx.createConicGradient(0, 0, 0) : null;
-      if (wedge){
-        wedge.addColorStop(0, rgba(c, .55*H.radar)); wedge.addColorStop(.12, rgba(c, 0)); wedge.addColorStop(1, rgba(c, 0));
-        cx.fillStyle = wedge; cx.beginPath(); cx.moveTo(0,0); cx.arc(0,0,230,0,Math.PI*2); cx.fill();
-      }
-      cx.restore();
-      if (Math.random() < .06*H.radar) blips.push({ a: H.sweep + .05, r: 90 + Math.random()*130, life: 1 });
-    }
-    for (let i = blips.length - 1; i >= 0; i--){
-      const p = blips[i]; p.life -= dt/1400; if (p.life <= 0){ blips.splice(i,1); continue; }
-      cx.fillStyle = rgba(c, p.life); cx.beginPath(); cx.arc(Math.cos(p.a)*p.r, Math.sin(p.a)*p.r, 3 + (1-p.life)*4, 0, 7); cx.fill();
-    }
-
-    // 5) 생각/자료: 스캐너 호 (꼬리 달린 빛)
-    const scanA = (mode === 'thinking' || mode === 'file') ? 1 : 0;
-    H.scan = lerp(H.scan || 0, scanA, k*.4);
-    if (H.scan > .02){
-      for (let j = 0; j < 2; j++){
-        const base = H.rot3*2.2 + j*Math.PI;
-        for (let q = 0; q < 14; q++){
-          cx.strokeStyle = rgba(c, H.scan*(1 - q/14)*.9); cx.lineWidth = 4;
-          cx.beginPath(); cx.arc(0,0,176, base - q*.06, base - q*.06 + .05); cx.stroke();
-        }
-      }
-    }
-
-    // 6) 파동: 듣기(안으로) / 말하기(밖으로)
-    rippleT -= dt;
-    if (H.wave > .3 && rippleT <= 0){ ripples.push({ r: mode === 'listening' ? 250 : 95, d: mode === 'listening' ? -1 : 1, life: 1 }); rippleT = mode === 'speaking' ? 380 - speechPulse*200 : 620; }
-    for (let i = ripples.length - 1; i >= 0; i--){
-      const p = ripples[i]; p.r += p.d * dt * .11; p.life -= dt/1700;
-      if (p.life <= 0 || p.r < 80 || p.r > 280){ ripples.splice(i,1); continue; }
-      cx.strokeStyle = rgba(c, p.life*.6); cx.lineWidth = 2;
-      cx.beginPath(); cx.arc(0,0,p.r,0,7); cx.stroke();
-    }
-
-    // 7) 궤도 입자
-    for (const p of parts){
-      p.a += dt*.0006*p.s*H.orbit*sp;
-      const x = Math.cos(p.a)*p.r, y = Math.sin(p.a)*p.r*(.92 + .08*Math.sin(t/900));
-      cx.fillStyle = rgba(c, (.35 + .45*L) * b2);
-      cx.beginPath(); cx.arc(x, y, p.z*(1 + L), 0, 7); cx.fill();
-    }
-
-    }
-    cx.globalAlpha = 1;
-    // 8) 반응 링 (파형)
-    cx.beginPath();
-    for (let i = 0; i <= 160; i++){
-      const a = i/160*Math.PI*2;
-      const r = 128 + Math.sin(a*8 + t/220)*L*16 + Math.sin(a*13 - t/140)*L*9 + (mode === 'speaking' ? Math.sin(a*21 + t/60)*speechPulse*10 : 0);
-      i ? cx.lineTo(Math.cos(a)*r, Math.sin(a)*r) : cx.moveTo(Math.cos(a)*r, Math.sin(a)*r);
-    }
-    cx.strokeStyle = rgba(c, .6*b2); cx.lineWidth = 1.6; cx.shadowColor = rgba(c, 1); cx.shadowBlur = 8; cx.stroke();
-
-    // 9) 아크 리액터 코어: 회전 삼각형 + 맥동 구
-    const b3 = ease(B*2 - .6);
-    cx.save(); cx.rotate(-H.rot3*.8);
-    cx.strokeStyle = rgba(c, .06*b3); cx.lineWidth = 1.5;
-    for (let tri = 0; tri < 2; tri++){
-      cx.beginPath();
-      for (let i = 0; i <= 3; i++){ const a = i/3*Math.PI*2 + tri*Math.PI/3 - Math.PI/2, r = 86; i ? cx.lineTo(Math.cos(a)*r, Math.sin(a)*r) : cx.moveTo(Math.cos(a)*r, Math.sin(a)*r); }
-      cx.globalAlpha = tri ? .35 : 1; cx.stroke();
-    }
-    cx.globalAlpha = 1;
-    cx.restore();
-    cx.save(); cx.rotate(H.rot3*1.6);
-    cx.strokeStyle = rgba(c, .1*b3); cx.lineWidth = 1.5;
-    for (let i = 0; i < 10; i++){ const a = i/10*Math.PI*2; cx.beginPath(); cx.arc(0,0,112,a,a+.36); cx.stroke(); }
-    cx.restore();
-    cx.shadowBlur = 0;
-    if (orbGL && !orbGL.dead){ try { drawOrbGL(t, dt, c, L, b3, mode, box, dpr, S); } catch (e) { orbGL.dead = true; console.warn('WebGL 구슬 오류, 2D 로 전환:', e && e.message); drawOrb(t, dt, c, L, b3, mode); } }
-    else { if (orbGL && orbGL.cvs) orbGL.cvs.style.display = 'none'; drawOrb(t, dt, c, L, b3, mode); }
-
-    // 부팅 텍스트
-    if (B < 1){
-      cx.fillStyle = rgba(c, 1 - B); cx.font = '600 16px "Segoe UI", sans-serif'; cx.textAlign = 'center';
-      cx.fillText('INITIALIZING…', 0, 150);
-    }
+    if (R > 20) drawOrb(t, dt, c, L, ease(B * 1.5), mode, R);
+    drawVoice(t, c, L, mode);
     requestAnimationFrame(draw);
   }
   requestAnimationFrame(draw);
@@ -1278,51 +973,112 @@
     if ('speechSynthesis' in window) speechSynthesis.cancel();
     if (state === 'speaking') setState('idle');
   }
-  async function speak(text){
-    if (locked) return;                                        // 잠긴 동안에는 소리로 읽지 않음
-    ttsAt = Date.now();
+  // 답이 도착하는 대로 문장 단위로 읽음: push(지금까지 받은 글) → 끝난 문장부터 바로 읽기, end(전체 글) → 남은 글 마저 읽기
+  const speechText = t => {                                    // 그림·아직 안 닫힌 코드 블록은 빼고 읽을 글만
+    let v = String(t || '').replace(VIZ_RE, '').replace(/\x60\x60\x60svg[\s\S]*$/i, '');
+    if ((v.match(/\x60\x60\x60/g) || []).length % 2) v = v.slice(0, v.lastIndexOf('\x60\x60\x60'));
+    return v.replace(/\n{3,}/g, '\n\n').replace(/^\s+/, '');
+  };
+  function sentenceEnd(rest, first){                           // 읽기 시작해도 되는 곳까지의 길이 (없으면 0)
+    const re = /[.!?。…]["'”’)\]*_]*(?=\s)|\n+/g; let m, end = 0;
+    while ((m = re.exec(rest))){
+      const upto = m.index + m[0].length;
+      if (/(^|\n)\s*\d+\.$/.test(rest.slice(0, upto))) continue;       // "1." 같은 번호에서는 끊지 않음
+      end = upto;
+    }
+    if (!end && first && rest.length >= 25){ const c = rest.lastIndexOf(', '); if (c >= 12) end = c + 1; }   // 첫 문장이 길면 쉼표에서 먼저 시작
+    return end;
+  }
+  let speechNow = Promise.resolve();                           // 가장 마지막에 시작한 말하기
+  const speechDone = async () => { let p; do { p = speechNow; await p; } while (p !== speechNow); };
+  function speaker(){
+    const off = { push(){}, hold(){}, end(){ return Promise.resolve(); } };
+    if (locked) return off;                                    // 잠긴 동안에는 소리로 읽지 않음
     // 대화 모드에서는 '대화 모드 음성 대답' 설정을, 평소에는 '음성으로 대답하기' 설정을 따름
-    if (!(talk ? cfg.talkTts : cfg.tts) || !('speechSynthesis' in window || useEden()) || !text) return;
+    if (!(talk ? cfg.talkTts : cfg.tts) || !('speechSynthesis' in window || useEden())) return off;
     const my = ++speakToken;
     window.speechSynthesis?.cancel();
     edenAbort?.abort(); edenStop?.();
     const ac = edenAbort = new AbortController();
     const v = window.speechSynthesis ? pickVoice() : null;
-    let eden = useEden(), next = null;
-    let chunks = splitSpeech(text);
-    if (eden) chunks = chunks.reduce((a, c, i) => {          // 첫 문장은 바로, 뒤의 짧은 문장은 묶어서 끊김을 줄임
-      if (i > 1 && a[a.length - 1].length + c.length < 110) a[a.length - 1] += ' ' + c; else a.push(c);
-      return a;
-    }, []);
-    for (let i = 0; i < chunks.length; i++){
-      const chunk = chunks[i];
-      if (my !== speakToken) return;
-      if (eden){
-        const blob = await (next || edenFetch(chunk, ac.signal));
+    let eden = useEden(), next = null, count = 0, used = '', held = false, closed = false, wake = null, run = null;
+    const queue = [];
+    const take = () => {                                       // 첫 문장은 바로, 뒤의 짧은 문장은 묶어서 끊김을 줄임
+      let c = queue.shift();
+      if (eden && count++) while (queue.length && c.length + queue[0].length < 110) c += ' ' + queue.shift();
+      return c;
+    };
+    const prefetch = () => { if (eden && !next && queue.length){ const t = take(); next = { t, blob: edenFetch(t, ac.signal) }; } };   // 다음 문장은 미리 만들어 둠
+    const add = piece => {
+      queue.push(...splitSpeech(piece));
+      if (wake){ const w = wake; wake = null; w(); }
+      else if (run) prefetch();
+      if (!run && queue.length) run = speechNow = loop();
+    };
+    async function loop(){
+      await null;                                              // run 에 담긴 뒤에 시작
+      for (;;){
         if (my !== speakToken) return;
-        next = i + 1 < chunks.length ? edenFetch(chunks[i + 1], ac.signal) : null;   // 다음 문장은 미리 만들어 둠
-        if (blob && await edenPlay(blob, () => { if (my === speakToken) setState('speaking'); })) continue;
-        if (my !== speakToken) return;
-        eden = false;                      // 실패하면 남은 글은 기기 기본 음성으로
+        if (!next && !queue.length){
+          if (closed) break;
+          if (state === 'speaking') setState('thinking');
+          await new Promise(res => { wake = res; });
+          continue;
+        }
+        let chunk, made = null;
+        if (next){ chunk = next.t; made = next.blob; next = null; } else chunk = take();
+        if (eden){
+          made = made || edenFetch(chunk, ac.signal);
+          prefetch();
+          const blob = await made;
+          if (my !== speakToken) return;
+          if (blob && await edenPlay(blob, () => { if (my === speakToken) setState('speaking'); })){ ttsAt = Date.now(); continue; }
+          if (my !== speakToken) return;
+          eden = false;                      // 실패하면 남은 글은 기기 기본 음성으로
+          if (next){ queue.unshift(next.t); next = null; }
+        }
+        if (!window.speechSynthesis) break;
+        ttsAt = Date.now();
+        await new Promise(res => {
+          const u = new SpeechSynthesisUtterance(chunk);
+          u.lang = 'ko-KR'; u.rate = .96; u.pitch = Math.max(.1, Math.min(1.5, cfg.pitch)); if (v) u.voice = v;
+          let done = false;
+          const finish = () => { if (!done){ done = true; clearTimeout(wd); clearInterval(keep); res(); } };
+          // 끝났다는 신호가 안 와도 일정 시간 뒤 다음으로 넘어감
+          const wd = setTimeout(finish, 4000 + chunk.length * 160);
+          const keep = setInterval(() => { try { speechSynthesis.pause(); speechSynthesis.resume(); } catch {} }, 9000);
+          u.onstart = () => { if (my === speakToken) setState('speaking'); };
+          u.onboundary = () => { speechPulse = 1; };
+          u.onend = u.onerror = finish;
+          speechSynthesis.speak(u);
+        });
+        ttsAt = Date.now();
       }
-      if (!window.speechSynthesis) break;
-      await new Promise(res => {
-        const u = new SpeechSynthesisUtterance(chunk);
-        u.lang = 'ko-KR'; u.rate = .96; u.pitch = Math.max(.1, Math.min(1.5, cfg.pitch)); if (v) u.voice = v;
-        let done = false;
-        const finish = () => { if (!done){ done = true; clearTimeout(wd); clearInterval(keep); res(); } };
-        // 끝났다는 신호가 안 와도 일정 시간 뒤 다음으로 넘어감
-        const wd = setTimeout(finish, 4000 + chunk.length * 160);
-        const keep = setInterval(() => { try { speechSynthesis.pause(); speechSynthesis.resume(); } catch {} }, 9000);
-        u.onstart = () => { if (my === speakToken) setState('speaking'); };
-        u.onboundary = () => { speechPulse = 1; };
-        u.onend = u.onerror = finish;
-        speechSynthesis.speak(u);
-      });
+      ttsAt = Date.now();
+      if (my === speakToken && state === 'speaking') setState('idle');
     }
-    ttsAt = Date.now();
-    if (my === speakToken && state === 'speaking') setState('idle');
+    return {
+      push(text){                                              // 지금까지 받은 글 전체를 넘김
+        if (held || closed || my !== speakToken || locked) return;
+        const all = speechText(text);
+        if (!all.startsWith(used)) return;
+        const n = sentenceEnd(all.slice(used.length), !used);
+        if (!n) return;
+        const piece = all.slice(used.length, used.length + n); used += piece; add(piece);
+      },
+      hold(){ held = true; },                                  // 도구를 쓰기 시작하면 중간 설명은 그만 읽고 최종 답만
+      end(text){
+        if (closed) return run || Promise.resolve();
+        const all = speechText(text), head = used.trimEnd();
+        const rest = held || !used ? all : all.startsWith(head) ? all.slice(head.length) : used.includes(all.trim()) ? '' : all;   // 이미 읽은 글이면 건너뜀
+        closed = true;
+        if (my === speakToken && !locked && rest.trim()) add(rest);
+        else if (wake){ const w = wake; wake = null; w(); }
+        return run || Promise.resolve();
+      },
+    };
   }
+  function speak(text){ return text ? speaker().end(text) : Promise.resolve(); }
 
   // ---------- 음성 입력 ----------
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -1354,7 +1110,7 @@
   }
   function setTalkTts(on){
     cfg.talkTts = on; store.set('talkTts', on);
-    if (!on && state === 'speaking') stopSpeaking();
+    if (!on) stopSpeaking();                                  // 문장 사이·목소리 만드는 중에도 남은 글을 버림
     renderTalkTts();
   }
   function enterTalk(){
@@ -1594,7 +1350,7 @@
     // 3.14.5: 녹음이 시작되면 바로 '말씀하세요'로 바꿈 (예전엔 말소리가 잡힐 때까지 '마이크 준비 중…'에 머물렀음)
     const SAY = (talk ? '대화 모드 · ' : '') + '말씀하세요… (끝나면 🎙)';
     setState('listening', SAY);
-    const t0 = Date.now(), END_MS = 1200, FIRST_MS = talk ? 14000 : 9000, MAX_MS = 30000, TIME_MS = 7000;
+    const t0 = Date.now(), END_MS = 800, FIRST_MS = talk ? 14000 : 9000, MAX_MS = 30000, TIME_MS = 7000;
     let spoken = false, voiced = 0, lastVoice = 0, floor = 0, n = 0, done = false, iv = 0;
     let early = [], peak = 0, anOK = !!an, anDead = false, timeMode = false;
     sess.cleanup = () => { clearInterval(iv); try { src && src.disconnect(); } catch {} try { if (mr.state !== 'inactive'){ mr.ondataavailable = null; mr.onstop = null; mr.stop(); } } catch {} };
@@ -1832,6 +1588,7 @@
     const box = addMsg('j', '…'), el = box.querySelector('.t'), tools = box.querySelector('.tools');
     box.classList.add('streaming');
     let out = '', final = null; const tSend = performance.now(); let tFirst = 0;
+    const sp = speaker();
     try {
       const files = sending.length ? await uploadFiles(sending) : [];
       setState('thinking');
@@ -1849,13 +1606,14 @@
           const line = buf.slice(0,i); buf = buf.slice(i+1);
           if (!line.trim()) continue;
           const ev = JSON.parse(line);
-          if (ev.type === 'text'){ if (!tFirst){ tFirst = performance.now(); const r = $('dgReply'); if (r) r.textContent = ((tFirst - tSend) / 1000).toFixed(1) + 's'; } out += ev.text; el.textContent = stripViz(out).trim() || '…'; setCaption('j', el.textContent); if (toolKind && out.trim()) toolKind = null; }
+          if (ev.type === 'text'){ if (!tFirst){ tFirst = performance.now(); const r = $('dgReply'); if (r) r.textContent = ((tFirst - tSend) / 1000).toFixed(1) + 's'; } out += ev.text; el.textContent = stripViz(out).trim() || '…'; setCaption('j', el.textContent); if (toolKind && out.trim()) toolKind = null; sp.push(out); }
           else if (ev.type === 'office'){ trackOffice(ev.id, ev.title, box); }
           else if (ev.type === 'reminder'){ setTimeout(loadReminders, 300); }
           else if (ev.type === 'pcfiles'){ showPcFiles(box, ev.items || []); }
           else if (ev.type === 'schedule'){ showSchedule(box, ev.items || []); }
           else if (ev.type === 'camshots'){ showCamShots(box, ev.items || []); }
           else if (ev.type === 'tool'){
+            sp.hold();
             const d = document.createElement('div');
             d.textContent = ev.label + (ev.detail ? ': ' + ev.detail : '');
             tools.appendChild(d);
@@ -1876,9 +1634,10 @@
       setCaption('j', el.textContent);
       box.classList.remove('streaming');
       busy = false;
-      setState('idle');
-      speak(stripViz(answer)).then(() => { if (talk) talkContinue(); else if (cfg.wake && !busy && !rec) startRec('wake'); });
+      if (state !== 'speaking') setState('idle');
+      sp.end(stripViz(answer)).then(speechDone).then(() => { if (talk) talkContinue(); else if (cfg.wake && !busy && !rec) startRec('wake'); });
     } catch (e){
+      stopSpeaking(); sp.end('');
       if (e.pinLocked){ const u = { text: typed, files: sending }; if (!putBack(u)){ unsent.push(u); renderUnsent(); } }
       box.classList.add('err');
       act('ERROR', e.message);
@@ -1957,8 +1716,8 @@
   // ---------- 사무실 자료 보여주기 ----------
   function lightbox(src){
     const ov = document.createElement('div');
-    ov.style.cssText = 'position:fixed;inset:0;z-index:99;background:rgba(10,1,1,.92);display:flex;align-items:center;justify-content:center;cursor:zoom-out;padding:16px';
-    ov.innerHTML = '<img style="max-width:100%;max-height:100%;background:#fff;box-shadow:0 0 40px rgba(204,20,20,.4)">';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:99;background:rgba(2,4,7,.92);display:flex;align-items:center;justify-content:center;cursor:zoom-out;padding:16px';
+    ov.innerHTML = '<img style="max-width:100%;max-height:100%;background:#fff;box-shadow:0 0 40px rgba(195,230,255,.4)">';
     ov.firstChild.src = src; ov.onclick = () => ov.remove(); document.body.appendChild(ov);
   }
   async function showOfficeDocs(text, pickId){
@@ -2070,7 +1829,7 @@
       if (!r.ok) return;                                       // 잠깐 끊긴 것이면 패널을 숨기지 않고 다음 조회를 기다림
       $('officePanel').style.display = '';
       const s = await r.json(), jobs = s.jobs.slice(0, 4);
-      $('ofCount').textContent = s.jobs.filter(j => j.status === 'working' || j.status === 'queued').length + ' ACTIVE';
+      $('ofCount').textContent = s.jobs.filter(j => j.status === 'working' || j.status === 'queued').length + '건 진행';
       const list = $('ofList'); list.innerHTML = '';
       if (!jobs.length) list.innerHTML = '<div class="jb"><div class="jt">업무 없음</div><div class="js">대화창에 서류 업무를 말해 보세요</div></div>';
       for (const j of jobs){
@@ -2217,7 +1976,7 @@
     const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, cw, ch);
     hCur.forEach(p => {   // 손 전체: 손바닥 면 + 다섯 손가락 뼈대 + 집는 지점
       const q = p.pts, col = p.sel ? '#ffd36a' : p.pin ? '#ffb347' : '#fff';
-      g.save(); g.shadowColor = 'rgba(255,120,60,.95)'; g.shadowBlur = 10; g.lineWidth = 3; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = col;
+      g.save(); g.shadowColor = 'rgba(201,232,255,.95)'; g.shadowBlur = 10; g.lineWidth = 3; g.lineCap = g.lineJoin = 'round'; g.strokeStyle = col;
       g.fillStyle = p.sel ? 'rgba(255,211,106,.35)' : 'rgba(255,150,60,.22)';
       g.beginPath(); HAND_PALM.forEach((n, i) => i ? g.lineTo(q[n][0], q[n][1]) : g.moveTo(q[n][0], q[n][1])); g.closePath(); g.fill();
       g.beginPath(); HAND_BONES.forEach(line => line.forEach((n, i) => i ? g.lineTo(q[n][0], q[n][1]) : g.moveTo(q[n][0], q[n][1]))); g.stroke();
@@ -2233,12 +1992,12 @@
       const p = visSm['o' + i] = s ? s.map((x, j) => x + (t[j] - x) * 0.5) : t;
       const [x1, y1, x2, y2] = p, L = Math.max(6, Math.min(26, (x2 - x1) / 4, (y2 - y1) / 4));
       const ready = hOn && o.score >= VIS_CAP_MIN;
-      g.save(); g.strokeStyle = ready ? '#5dff9b' : '#fff'; g.lineWidth = ready ? 5 : 3; g.lineCap = 'round'; g.shadowColor = 'rgba(255,40,30,.9)'; g.shadowBlur = 10; g.beginPath();
+      g.save(); g.strokeStyle = ready ? '#5dff9b' : '#fff'; g.lineWidth = ready ? 5 : 3; g.lineCap = 'round'; g.shadowColor = 'rgba(195,230,255,.9)'; g.shadowBlur = 10; g.beginPath();
       for (const [cx, cy, sx, sy] of [[x1, y1, 1, 1], [x2, y1, -1, 1], [x1, y2, 1, -1], [x2, y2, -1, -1]]) { g.moveTo(cx, cy + sy * L); g.lineTo(cx, cy); g.lineTo(cx + sx * L, cy); }
       g.stroke(); g.shadowBlur = 0;
       const label = (JVision.KO[o.class] || o.class) + ' ' + Math.round(o.score * 100) + '%' + (ready ? ' · 집으면 캡처' : '');
       g.font = '600 14px "Malgun Gothic",system-ui,sans-serif'; const w = g.measureText(label).width + 20;
-      g.fillStyle = 'rgba(20,0,0,.78)'; g.beginPath(); g.roundRect(x1, y1 - 34, w, 26, 13); g.fill();
+      g.fillStyle = 'rgba(4,9,14,.78)'; g.beginPath(); g.roundRect(x1, y1 - 34, w, 26, 13); g.fill();
       g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText(label, x1 + 10, y1 - 21); g.restore();
     });
     for (let i = objs.length; i < 3; i++) delete visSm['o' + i];
@@ -2432,7 +2191,7 @@
     if (!visionMode) return;   // 캡처하는 사이 비전 모드가 꺼졌으면 버림
     if (!blob) return addMsg('err', '카메라 화면을 잡지 못했습니다. 잠시 뒤 다시 눌러 주세요.');
     const c = vcAdd(blob, label, '', at);
-    $('visCap').animate([{ boxShadow: '0 0 60px #fff' }, { boxShadow: '0 0 18px rgba(255,59,48,.5)' }], { duration: 350 });
+    $('visCap').animate([{ boxShadow: '0 0 60px #fff' }, { boxShadow: '0 0 18px rgba(199,232,255,.5)' }], { duration: 350 });
     try {   // 캡처 보관함에 저장 (카메라보관 폴더, 30일 뒤 자동 삭제)
       const r = await api('/api/camera/snap?kind=user&label=' + encodeURIComponent(label), { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: blob });
       const j = await r.json().catch(() => ({})); if (j.path) c.path = j.path;
@@ -2570,8 +2329,6 @@
   briefSoon();
 
   // ---------- 오늘 일정 + 날씨 ----------
-  const wxIcon = c => c === 113 ? '☀️' : c === 116 ? '⛅' : c === 119 || c === 122 ? '☁️' : [143,248,260].includes(c) ? '🌫️' : [200,386,389,392,395].includes(c) ? '⛈️'
-    : [179,227,230,323,326,329,332,335,338,368,371].includes(c) ? '❄️' : c >= 176 ? '🌧️' : '🌤️';
   const esc2 = t => String(t).replace(/[&<>]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
   const wxKo = c => c === 113 ? '맑음' : c === 116 ? '구름 조금' : c === 119 ? '구름 많음' : c === 122 ? '흐림' : [143,248,260].includes(c) ? '안개' : [200,386,389,392,395].includes(c) ? '천둥·번개'
     : [179,227,230,323,326,329,332,335,338,368,371].includes(c) ? '눈' : c >= 176 ? '비' : '';
@@ -2581,9 +2338,9 @@
     const now = new Date(), nm = now.getHours() * 60 + now.getMinutes();
     $('todayAt').textContent = pad2(now.getMonth() + 1) + '/' + pad2(now.getDate());
     const w = d.weather;
-    $('wxBox').innerHTML = w ? '<span class="ic">' + wxIcon(w.code) + '</span><span class="tp">' + w.temp + '°</span><div class="ds">' + esc2(wxKo(w.code) || w.desc || '') +
-      '<small>' + w.min + '° / ' + w.max + '° · 강수 ' + w.rain + '%</small>' + '</div>'
-      : '<span class="ic">🌐</span><div class="ds">날씨를 가져오지 못했습니다</div>';
+    const wr = (a, b) => '<div class="r"><span>' + a + '</span><b>' + b + '</b></div>';
+    $('wxBox').innerHTML = w ? wr('지금', esc2((wxKo(w.code) || w.desc || '') + ' ' + w.temp + '°')) + wr('최저 / 최고', esc2(w.min + '° / ' + w.max + '°')) + wr('비 올 확률', esc2(w.rain + '%'))
+      : '<div class="mt none">날씨를 가져오지 못했습니다</div>';
     const box = $('mtList');
     if (d.loading){ box.innerHTML = '<div class="mt none">일정 불러오는 중…</div>'; return; }
     if (!d.meetings){ box.innerHTML = '<div class="mt none">일정을 가져오지 못했습니다 (구글 캘린더 연결 확인)</div>'; return; }
@@ -2675,7 +2432,7 @@
   // 가운데 구슬을 누르면 대화 모드 켜기/끄기
   (() => {
     const hud = $('hud');
-    const onOrb = e => { const r = hud.getBoundingClientRect(); return Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)) < 140 * (orbGeo.S || 1); };
+    const onOrb = e => { const r = hud.getBoundingClientRect(); return Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2)) < (orbGeo.R || 100); };
     hud.addEventListener('pointermove', e => { hud.style.cursor = onOrb(e) ? 'pointer' : ''; });
     hud.addEventListener('click', e => {
       if (!onOrb(e)) return;
@@ -2991,6 +2748,7 @@
     cfg.tts = $('tts').checked; cfg.talkTts = $('talkTts').checked; cfg.wake = $('wake').checked; cfg.pitch = Number($('pitch').value); store.set('pitch', cfg.pitch); store.set('edenVoice', $('edenVoiceChk').checked); cfg.autoBrief = $('autoBriefChk').checked; store.set('autoBrief', cfg.autoBrief); cfg.visual = $('visualChk').checked; store.set('visual', cfg.visual); if (!cfg.visual) closeViz();
     store.set('tts', cfg.tts); store.set('talkTts', cfg.talkTts); store.set('wake', cfg.wake); store.set('calm', $('calmChk').checked); store.set('stt', $('sttChk').checked); sttFails = 0;
     renderTalkTts();
+    if (!(talk ? cfg.talkTts : cfg.tts)) stopSpeaking();
     if (cfg.wake) startRec('wake'); else if (recMode === 'wake') stopRec();
   };
 
@@ -3008,7 +2766,7 @@
       store.set('siriHint', true);
       setTimeout(() => addMsg('j', '__EDEN_USER__님, 아이폰에서는 "시리야, 이든"로도 저를 부르실 수 있습니다. 설정 → 📱 연결 안내를 눌러 보세요.'), 600);
     }
-    addMsg('j', '시스템 온라인. 안녕하세요, __EDEN_USER__님. 무엇을 도와드릴까요?' + (i.hasSession ? '\n(이전 대화를 이어갑니다. 새로 시작하려면 "새 대화"를 누르세요.)' : ''));
+    addMsg('j', (h => h < 5 ? '늦은 밤입니다' : h < 12 ? '좋은 아침입니다' : h < 18 ? '좋은 오후입니다' : '좋은 저녁입니다')(new Date().getHours()) + ', __EDEN_USER__님.' + (i.hasSession ? '\n(이전 대화를 이어갑니다. 새로 시작하려면 "새 대화"를 누르세요.)' : ''));
   }).catch(() => { bootFailed = true; addMsg('err', '로컬 서버에 연결할 수 없습니다. start 파일로 이든을 실행했는지 확인해 주세요.'); setState('offline'); });
 })();
 </script>
